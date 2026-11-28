@@ -3,6 +3,10 @@ site_description: Declarative device management for Linux clients
 site_author: Malte Kiefer
 # Set SITE_URL in the build environment once the custom domain exists.
 site_url: !ENV [SITE_URL, ""]
+exclude_docs: |
+  !.well-known/
+not_in_nav: |
+  .well-known/
 edit_uri: https://github.com/MalteKiefer/limdm-docu/edit/main/docs/
 copyright: LiMDM is MIT licensed. Copyright &copy; 2026 Malte Kiefer.
 
