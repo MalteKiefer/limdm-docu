@@ -1,5 +1,7 @@
 ---
+title: "Agent API"
 description: "The API between agent and server: versioning, check in and the remote shell relay."
+sidebar_position: 7
 ---
 
 # Agent API

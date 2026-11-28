@@ -1,5 +1,7 @@
 ---
+title: "Development"
 description: "Build, test and lint LiMDM from source."
+sidebar_position: 1
 ---
 
 # Development

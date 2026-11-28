@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.softwarestore"
 description: "Restrict Flathub and the software stores on the desktop."
+sidebar_position: 8
+sidebar_label: "com.limdm.softwarestore"
 ---
 
 # `com.limdm.softwarestore`
@@ -32,11 +35,15 @@ Console: **Software store policy**. What users may install from the software sto
 | `stores_read_only` | boolean | **Stores read only** GNOME Software and KDE Discover cannot install. |  |
 | `only_managed_remotes` | boolean | **Only managed remotes** Every other Flatpak remote is switched off. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "restrict_flathub": true,
-      "stores_read_only": true
-    }
-    ```
+```json
+{
+  "restrict_flathub": true,
+  "stores_read_only": true
+}
+```
+
+</details>
+

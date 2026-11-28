@@ -1,5 +1,7 @@
 ---
+title: "Restore"
 description: "Restore an archive and test the restore."
+sidebar_position: 3
 ---
 
 # Restore

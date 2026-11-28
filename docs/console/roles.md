@@ -1,5 +1,7 @@
 ---
+title: "Users, roles and permissions"
 description: "Console users, roles and the permissions of each role."
+sidebar_position: 2
 ---
 
 # Users, roles and permissions

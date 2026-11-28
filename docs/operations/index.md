@@ -1,5 +1,7 @@
 ---
+title: "Operations"
 description: "Running LiMDM: backup, key rotation, restore and several instances in short."
+sidebar_position: 1
 ---
 
 # Operations

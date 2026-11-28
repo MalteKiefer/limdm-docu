@@ -1,5 +1,7 @@
 ---
+title: "Desktop login reference"
 description: "Desktop login details: removed users, the console view, files, login managers and security notes."
+sidebar_position: 10
 ---
 
 # Desktop login reference

@@ -1,5 +1,7 @@
 ---
+title: "Key rotation and compromise"
 description: "Rotate the server keys in two steps and act on a key compromise."
+sidebar_position: 4
 ---
 
 # Key rotation and compromise

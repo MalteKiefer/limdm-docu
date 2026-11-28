@@ -1,5 +1,7 @@
 ---
+title: "Database"
 description: "PostgreSQL setup, database security and one database for several instances."
+sidebar_position: 4
 ---
 
 # Database

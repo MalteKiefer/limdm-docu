@@ -1,5 +1,7 @@
 ---
+title: "Roles and device scopes"
 description: "The console roles admin, helpdesk and auditor and how device scopes limit them."
+sidebar_position: 7
 ---
 
 # Roles and device scopes

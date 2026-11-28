@@ -1,5 +1,7 @@
 ---
+title: "Proxmox VE"
 description: "How the agent handles Proxmox VE nodes: inventory, updates, protected packages and reboots."
+sidebar_position: 5
 ---
 
 # Proxmox VE

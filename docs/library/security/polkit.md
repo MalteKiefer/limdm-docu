@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.polkit (list)"
 description: "polkit rules for privileged desktop actions."
+sidebar_position: 7
+sidebar_label: "com.limdm.polkit (list)"
 ---
 
 # `com.limdm.polkit` (list)
@@ -49,31 +52,35 @@ Console: **polkit rules**. polkit rules that allow or deny system actions to gro
 | `rules[].result` | string | **Result** | one of `"yes"` (Allow), `"no"` (Deny), `"auth_self"` (Own password), `"auth_self_keep"` (Own password, remembered), `"auth_admin"` (Admin password), `"auth_admin_keep"` (Admin password, remembered) |
 | `rules[].local_active_only` | boolean | **Local active session only** |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "rules": [
     {
-      "rules": [
-        {
-          "name": "network",
-          "actions": [
-            "org.freedesktop.NetworkManager.*"
-          ],
-          "groups": [
-            "netdev"
-          ],
-          "result": "yes",
-          "local_active_only": true
-        },
-        {
-          "name": "printers",
-          "actions": [
-            "org.opensuse.cupspkhelper.mechanism.*"
-          ],
-          "groups": [],
-          "result": "auth_self_keep",
-          "local_active_only": true
-        }
-      ]
+      "name": "network",
+      "actions": [
+        "org.freedesktop.NetworkManager.*"
+      ],
+      "groups": [
+        "netdev"
+      ],
+      "result": "yes",
+      "local_active_only": true
+    },
+    {
+      "name": "printers",
+      "actions": [
+        "org.opensuse.cupspkhelper.mechanism.*"
+      ],
+      "groups": [],
+      "result": "auth_self_keep",
+      "local_active_only": true
     }
-    ```
+  ]
+}
+```
+
+</details>
+

@@ -1,5 +1,7 @@
 ---
+title: "Software catalog"
 description: "The software catalog users install from in the desktop app, and how IT fills it."
+sidebar_position: 1
 ---
 
 # Software catalog

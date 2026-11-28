@@ -1,5 +1,7 @@
 ---
+title: "Log management"
 description: "Collect journal, container and file logs from devices without extra software."
+sidebar_position: 1
 ---
 
 # Log management

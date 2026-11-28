@@ -1,5 +1,7 @@
 ---
+title: "Console"
 description: "The web console: its areas, the console app and former addresses."
+sidebar_position: 1
 ---
 
 # Console

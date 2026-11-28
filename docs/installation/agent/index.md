@@ -1,5 +1,7 @@
 ---
+title: "Agent installation"
 description: "Install the agent on a device and the dependencies it needs."
+sidebar_position: 1
 ---
 
 # Agent installation

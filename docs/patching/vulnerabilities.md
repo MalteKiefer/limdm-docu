@@ -1,5 +1,7 @@
 ---
+title: "Vulnerabilities"
 description: "The Vulnerabilities page: findings, severity, CVSS, KEV and risk acceptance."
+sidebar_position: 4
 ---
 
 # Vulnerabilities

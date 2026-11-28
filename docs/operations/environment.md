@@ -1,5 +1,7 @@
 ---
+title: "Environment variables"
 description: "Environment variables for the database, listeners and keys."
+sidebar_position: 1
 ---
 
 # Environment variables

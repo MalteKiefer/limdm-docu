@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.firewall (list)"
 description: "Host firewall rules on ufw, firewalld or nftables, with zones and templates."
+sidebar_position: 1
+sidebar_label: "com.limdm.firewall (list)"
 ---
 
 # `com.limdm.firewall` (list)
@@ -105,13 +108,17 @@ Console: **Firewall**. Host firewall: inbound traffic denied except the listed p
 | `keep` | list of string | **Exceptions** Rules LiMDM did not add that stay on the device, as set in the firewall tab of a device. Nothing removes them. |  |
 | `remove` | list of string | **Rules to remove** Rules LiMDM did not add that the agent deletes whenever it finds them, also after a reboot, as set with Discard in the firewall tab of a device. Rules of LiMDM, of container, VPN and protection tools and exceptions are never removed. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "enforce": true,
-      "allow": [
-        "22/tcp"
-      ]
-    }
-    ```
+```json
+{
+  "enforce": true,
+  "allow": [
+    "22/tcp"
+  ]
+}
+```
+
+</details>
+

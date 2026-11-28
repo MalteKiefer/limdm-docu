@@ -1,5 +1,7 @@
 ---
+title: "Supported distributions"
 description: "Supported distributions and the feature differences between the families."
+sidebar_position: 2
 ---
 
 # Supported distributions

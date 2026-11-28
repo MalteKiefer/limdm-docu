@@ -1,5 +1,7 @@
 ---
+title: "Authentication and tokens"
 description: "API tokens, their audit trail and their limits."
+sidebar_position: 2
 ---
 
 # Authentication and tokens

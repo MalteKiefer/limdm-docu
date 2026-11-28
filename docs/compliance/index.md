@@ -1,5 +1,7 @@
 ---
+title: "Compliance"
 description: "How the agent runs checks, remediates and reports results per compliance level."
+sidebar_position: 1
 ---
 
 # Compliance

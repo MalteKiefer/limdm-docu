@@ -1,5 +1,7 @@
 ---
+title: "Directory sync"
 description: "Connect the console to SCIM or Google Workspace to sync people and groups."
+sidebar_position: 4
 ---
 
 # Directory sync

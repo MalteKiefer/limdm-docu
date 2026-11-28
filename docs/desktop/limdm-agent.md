@@ -1,5 +1,7 @@
 ---
+title: "Agent command line"
 description: "The subcommands of limdm-agent for root."
+sidebar_position: 3
 ---
 
 # Agent command line

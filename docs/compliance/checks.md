@@ -1,5 +1,7 @@
 ---
+title: "Check catalog"
 description: "Every built in check of the catalog with its framework references."
+sidebar_position: 2
 ---
 
 # Check catalog

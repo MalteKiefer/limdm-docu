@@ -1,5 +1,7 @@
 ---
+title: "License"
 description: "LiMDM is released under the MIT License."
+sidebar_position: 8
 ---
 
 # License

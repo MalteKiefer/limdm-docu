@@ -1,5 +1,7 @@
 ---
+title: "Option A: Docker Compose"
 description: "Run the server with Docker Compose."
+sidebar_position: 1
 ---
 
 # Option A: Docker Compose

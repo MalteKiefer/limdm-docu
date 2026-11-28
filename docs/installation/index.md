@@ -1,5 +1,7 @@
 ---
+title: "Installation"
 description: "Supported systems, ports, files, requirements and the security model before you install."
+sidebar_position: 1
 ---
 
 # Installation

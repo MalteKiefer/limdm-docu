@@ -1,5 +1,7 @@
 ---
+title: "TPM unlock"
 description: "Bind LUKS volumes to the TPM 2.0 so the disk opens at boot without a passphrase."
+sidebar_position: 5
 ---
 
 # TPM unlock

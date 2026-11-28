@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.ssh (list), com.limdm.banner"
 description: "SSH server options and the login banner."
+sidebar_position: 2
+sidebar_label: "com.limdm.ssh, com.limdm.banner (list)"
 ---
 
 # `com.limdm.ssh` (list), `com.limdm.banner`
@@ -42,16 +45,19 @@ Console: **SSH server options**. SSH server options that cannot weaken the basel
 |---|---|---|---|
 | `options` | map of string | **Options** sshd_config option and value; options that weaken the baseline are refused. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "options": {
-        "AllowGroups": "ssh-users",
-        "Banner": "/etc/issue.net"
-      }
-    }
-    ```
+```json
+{
+  "options": {
+    "AllowGroups": "ssh-users",
+    "Banner": "/etc/issue.net"
+  }
+}
+```
+
+</details>
 
 ### `com.limdm.banner`
 
@@ -62,11 +68,15 @@ Console: **Login banner**. Text shown before login on the console, over SSH and 
 | `issue` | string | **Before login** Shown on the console, over SSH and on the login screen. |  |
 | `motd` | string | **After login** Message of the day. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "issue": "Authorized use only.",
-      "motd": "Managed by IT."
-    }
-    ```
+```json
+{
+  "issue": "Authorized use only.",
+  "motd": "Managed by IT."
+}
+```
+
+</details>
+

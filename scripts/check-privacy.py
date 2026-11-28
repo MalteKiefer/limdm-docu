@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when the built site loads anything from another host.
 
-Usage: scripts/check-privacy.py [site]
+Usage: scripts/check-privacy.py [build]
 
 Checks every resource reference a browser fetches on its own: src, srcset, poster and data
 attributes, <link href> (stylesheets, icons, preloads), CSS url() and @import, and
@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-SITE = sys.argv[1] if len(sys.argv) > 1 else "site"
+SITE = sys.argv[1] if len(sys.argv) > 1 else "build"
 EXTERNAL = r"(?:https?:)?//[^\s\"'()<>]+"
 
 HTML_RES = [
@@ -30,7 +30,7 @@ JS_RES = [
     re.compile(r"\.open\(\s*[\"'][A-Z]+[\"']\s*,\s*[\"'`](" + EXTERNAL + ")", re.I),
 ]
 ALLOWED = ("http://www.w3.org/",)  # XML namespaces, never fetched
-# the site's own origin (canonical links and the sitemap use site_url)
+# the site's own origin (canonical links, og:image and the sitemap use the site url)
 if os.environ.get("SITE_URL"):
     _own = re.match(r"https?://[^/]+/", os.environ["SITE_URL"].rstrip("/") + "/")
     if _own:
@@ -47,7 +47,7 @@ def scan(path, patterns, text):
 
 def main():
     if not os.path.isdir(SITE):
-        sys.exit(f"{SITE}: not a directory, run mkdocs build first")
+        sys.exit(f"{SITE}: not a directory, run npm run build first")
     hits = []
     for root, _, files in os.walk(SITE):
         for f in files:

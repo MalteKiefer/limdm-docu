@@ -1,5 +1,7 @@
 ---
+title: "Releases and agent updates"
 description: "Release builds, the release key and how agents get their updates."
+sidebar_position: 10
 ---
 
 # Releases and agent updates

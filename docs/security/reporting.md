@@ -1,5 +1,7 @@
 ---
+title: "Reporting vulnerabilities"
 description: "How to report a security issue privately."
+sidebar_position: 12
 ---
 
 # Reporting vulnerabilities

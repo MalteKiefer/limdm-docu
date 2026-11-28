@@ -1,5 +1,7 @@
 ---
+title: "Desktop login (PAM)"
 description: "Sign in to the desktop with SSO through PAM, with local password and offline lock options."
+sidebar_position: 9
 ---
 
 # Desktop login (PAM)

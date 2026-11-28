@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.network (list)"
 description: "WLAN, wired 802.1X and VPN profiles for NetworkManager."
+sidebar_position: 7
+sidebar_label: "com.limdm.network (list)"
 ---
 
 # `com.limdm.network` (list)
@@ -62,52 +65,56 @@ Console: **Network profiles**. WLAN, wired 802.1X, WireGuard and OpenVPN profile
 | `profiles[].openvpn` | object | **OpenVPN** |  |
 | `profiles[].openvpn.content` | string | **Configuration (.ovpn)** Inline certificates and keys allowed. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "profiles": [
     {
-      "profiles": [
-        {
-          "name": "office",
-          "type": "wifi",
-          "ssid": "Corp",
-          "security": "wpa2-enterprise",
-          "eap": {
-            "method": "tls",
-            "ca_cert": "corp-root",
-            "server_domain": "radius.example.com"
-          }
-        },
-        {
-          "name": "guest",
-          "type": "wifi",
-          "ssid": "Corp Guest",
-          "security": "wpa3-personal",
-          "psk": "change me please",
-          "auto_connect": false
-        },
-        {
-          "name": "vpn",
-          "type": "wireguard",
-          "wireguard": {
-            "addresses": [
-              "10.8.0.2/32"
+      "name": "office",
+      "type": "wifi",
+      "ssid": "Corp",
+      "security": "wpa2-enterprise",
+      "eap": {
+        "method": "tls",
+        "ca_cert": "corp-root",
+        "server_domain": "radius.example.com"
+      }
+    },
+    {
+      "name": "guest",
+      "type": "wifi",
+      "ssid": "Corp Guest",
+      "security": "wpa3-personal",
+      "psk": "change me please",
+      "auto_connect": false
+    },
+    {
+      "name": "vpn",
+      "type": "wireguard",
+      "wireguard": {
+        "addresses": [
+          "10.8.0.2/32"
+        ],
+        "dns": [
+          "10.8.0.1"
+        ],
+        "peers": [
+          {
+            "public_key": "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=",
+            "endpoint": "vpn.example.com:51820",
+            "allowed_ips": [
+              "10.0.0.0/8"
             ],
-            "dns": [
-              "10.8.0.1"
-            ],
-            "peers": [
-              {
-                "public_key": "xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=",
-                "endpoint": "vpn.example.com:51820",
-                "allowed_ips": [
-                  "10.0.0.0/8"
-                ],
-                "persistent_keepalive": 25
-              }
-            ]
+            "persistent_keepalive": 25
           }
-        }
-      ]
+        ]
+      }
     }
-    ```
+  ]
+}
+```
+
+</details>
+

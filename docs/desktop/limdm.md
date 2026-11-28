@@ -1,5 +1,7 @@
 ---
+title: "Command line for users"
 description: "The limdm command: what the desktop app does, on a terminal."
+sidebar_position: 2
 ---
 
 # Command line for users

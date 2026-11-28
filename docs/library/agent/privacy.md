@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.privacy"
 description: "Switch off reported items such as network details and logged in users."
+sidebar_position: 4
+sidebar_label: "com.limdm.privacy"
 ---
 
 # `com.limdm.privacy`
@@ -35,11 +38,15 @@ Console: **Privacy**. Which inventory data the agent collects (network details, 
 | `network_info` | boolean | **Network details** Collect IP addresses, routes and DNS. |  |
 | `logged_in_users` | boolean | **Signed in users** Collect the user names of active sessions. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "network_info": true,
-      "logged_in_users": true
-    }
-    ```
+```json
+{
+  "network_info": true,
+  "logged_in_users": true
+}
+```
+
+</details>
+

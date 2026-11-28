@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.hostname"
 description: "Set the host name from a fixed name, a template or the device data."
+sidebar_position: 9
+sidebar_label: "com.limdm.hostname"
 ---
 
 # `com.limdm.hostname`
@@ -110,17 +113,21 @@ Console: **Host name**. Host name from reverse DNS, DNS, the serial number, a te
 | `mailname` | boolean | **Manage /etc/mailname** Writes the FQDN where the file or an MTA exists; MTA settings are never changed. |  |
 | `pretty` | string | **Pretty name** Optional, shown by desktops (systemd only). |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "source": "template",
-      "template": "pc-{{lower .Serial}}",
-      "domain": "corp.example",
-      "lowercase": true,
-      "max_length": 63,
-      "fallback": "keep",
-      "hosts": true,
-      "mailname": true
-    }
-    ```
+```json
+{
+  "source": "template",
+  "template": "pc-{{lower .Serial}}",
+  "domain": "corp.example",
+  "lowercase": true,
+  "max_length": 63,
+  "fallback": "keep",
+  "hosts": true,
+  "mailname": true
+}
+```
+
+</details>
+

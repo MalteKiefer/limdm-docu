@@ -1,5 +1,7 @@
 ---
+title: "Upgrades"
 description: "Upgrade the server with Docker or packages."
+sidebar_position: 8
 ---
 
 # Upgrades

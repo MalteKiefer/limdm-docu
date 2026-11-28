@@ -1,5 +1,7 @@
 ---
+title: "Update rings and pending updates"
 description: "Stage updates with rings and waves and review pending updates per device."
+sidebar_position: 2
 ---
 
 # Update rings and pending updates

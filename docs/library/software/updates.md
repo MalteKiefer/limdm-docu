@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.updates"
 description: "How and when devices install updates: mode, maintenance window and reboots."
+sidebar_position: 1
+sidebar_label: "com.limdm.updates"
 ---
 
 # `com.limdm.updates`
@@ -114,12 +117,16 @@ Console: **Software updates**. Automatic operating system updates: mode, time wi
 | `rules[].repos` | list of string | **Repositories** Third party only: dnf or zypper repo IDs, apt origins (glob). Empty is every third party repository. |  |
 | `security_max_days` | integer | **Security updates pending at most (days)** The check updates.security_age fails after this many days, 14 when empty. | min 0; max 365 |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "mode": "security",
-      "window": "02:00-05:00",
-      "reboot": false
-    }
-    ```
+```json
+{
+  "mode": "security",
+  "window": "02:00-05:00",
+  "reboot": false
+}
+```
+
+</details>
+

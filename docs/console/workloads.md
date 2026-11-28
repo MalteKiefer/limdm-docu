@@ -1,5 +1,7 @@
 ---
+title: "Containers and VMs"
 description: "Containers and VMs per device, with start, shut down and restart."
+sidebar_position: 7
 ---
 
 # Containers and VMs

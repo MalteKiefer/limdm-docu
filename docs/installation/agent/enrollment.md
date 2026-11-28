@@ -1,5 +1,7 @@
 ---
+title: "Enrollment"
 description: "Enroll devices with tokens, the install script or enroll.conf for mass deployment."
+sidebar_position: 3
 ---
 
 # Enrollment

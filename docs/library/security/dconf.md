@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.dconf (list)"
 description: "Set and lock GNOME settings through dconf."
+sidebar_position: 5
+sidebar_label: "com.limdm.dconf (list)"
 ---
 
 # `com.limdm.dconf` (list)
@@ -35,15 +38,19 @@ Console: **GNOME settings (dconf)**. GNOME (dconf) defaults for every user, opti
 | `settings` | map of string | **Settings** dconf path and GVariant value, for example /org/gnome/desktop/session/idle-delay = uint32 300. |  |
 | `locks` | list of string | **Locked keys** Users cannot change these keys. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "settings": {
-        "/org/gnome/desktop/interface/clock-show-seconds": "true"
-      },
-      "locks": [
-        "/org/gnome/desktop/interface/clock-show-seconds"
-      ]
-    }
-    ```
+```json
+{
+  "settings": {
+    "/org/gnome/desktop/interface/clock-show-seconds": "true"
+  },
+  "locks": [
+    "/org/gnome/desktop/interface/clock-show-seconds"
+  ]
+}
+```
+
+</details>
+

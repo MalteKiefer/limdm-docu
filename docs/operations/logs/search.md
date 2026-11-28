@@ -1,5 +1,7 @@
 ---
+title: "Log transport, storage and search"
 description: "How logs travel to the server, where they are stored and how to search them."
+sidebar_position: 2
 ---
 
 # Log transport, storage and search

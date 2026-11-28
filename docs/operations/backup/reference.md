@@ -1,5 +1,7 @@
 ---
+title: "Backup reference"
 description: "Backup settings, command line and Docker reference."
+sidebar_position: 4
 ---
 
 # Backup reference

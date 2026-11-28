@@ -1,5 +1,7 @@
 ---
+title: "Notifications"
 description: "Events, channels (email, Slack, Discord, webhooks) and delivery of notifications."
+sidebar_position: 7
 ---
 
 # Notifications

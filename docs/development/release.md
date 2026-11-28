@@ -1,5 +1,7 @@
 ---
+title: "Release"
 description: "How a LiMDM release is made."
+sidebar_position: 4
 ---
 
 # Release

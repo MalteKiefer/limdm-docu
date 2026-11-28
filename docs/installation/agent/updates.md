@@ -1,5 +1,7 @@
 ---
+title: "Agent updates"
 description: "Agent self updates with signed checksums and automatic rollback."
+sidebar_position: 7
 ---
 
 # Agent updates

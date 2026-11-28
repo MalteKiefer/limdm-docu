@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.osversion (list)"
 description: "Minimum OS versions per distribution as a compliance requirement."
+sidebar_position: 12
+sidebar_label: "com.limdm.osversion (list)"
 ---
 
 # `com.limdm.osversion` (list)
@@ -29,14 +32,18 @@ Console: **OS versions**. Minimum operating system versions per distribution.
 |---|---|---|---|
 | `min` | map of string | **Minimum versions** os-release ID as key (ubuntu, debian, fedora) and the minimum VERSION_ID as value. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "min": {
-        "ubuntu": "22.04",
-        "debian": "12",
-        "fedora": "41"
-      }
-    }
-    ```
+```json
+{
+  "min": {
+    "ubuntu": "22.04",
+    "debian": "12",
+    "fedora": "41"
+  }
+}
+```
+
+</details>
+

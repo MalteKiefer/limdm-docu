@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.files (list)"
 description: "Put files on devices, optionally rendered per device from a template."
+sidebar_position: 2
+sidebar_label: "com.limdm.files (list)"
 ---
 
 # `com.limdm.files` (list)
@@ -92,16 +95,20 @@ Console: **Files**. Files with fixed content, owner and mode.
 | `files[].group` | string | **Group** Group name, root when empty. |  |
 | `files[].template` | boolean | **Template** Render the content per device: {{.Hostname}}, {{.ID}}, {{.Tenant}}, {{.PrimaryUser}}, {{.Tags}}, {{.Attributes.name}}; check it with the preview. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "files": [
     {
-      "files": [
-        {
-          "path": "/etc/motd",
-          "content": "...",
-          "mode": "0644"
-        }
-      ]
+      "path": "/etc/motd",
+      "content": "...",
+      "mode": "0644"
     }
-    ```
+  ]
+}
+```
+
+</details>
+

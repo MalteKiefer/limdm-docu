@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.diskencryption"
 description: "Escrow LUKS recovery keys and rotate them after they were viewed."
+sidebar_position: 10
+sidebar_label: "com.limdm.diskencryption"
 ---
 
 # `com.limdm.diskencryption`
@@ -50,15 +53,19 @@ Console: **Disk encryption recovery**. Escrow of LUKS recovery keys with the ser
 | `tpm2.pin` | boolean | **PIN at boot** The user sets it with limdm-agent recovery-key. |  |
 | `tpm2.require` | boolean | **Require TPM binding** The compliance check fails while a volume is not bound. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "escrow": true,
-      "rotate_after_view": true,
-      "require_all": true,
-      "exclude": [
-        "/boot"
-      ]
-    }
-    ```
+```json
+{
+  "escrow": true,
+  "rotate_after_view": true,
+  "require_all": true,
+  "exclude": [
+    "/boot"
+  ]
+}
+```
+
+</details>
+

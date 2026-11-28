@@ -1,5 +1,7 @@
 ---
+title: "After the first sign in"
 description: "What to set up in the console right after the first sign in."
+sidebar_position: 3
 ---
 
 # After the first sign in

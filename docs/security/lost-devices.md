@@ -1,5 +1,7 @@
 ---
+title: "Lost and stolen devices"
 description: "Lost mode, lock and wipe for lost or stolen devices."
+sidebar_position: 6
 ---
 
 # Lost and stolen devices

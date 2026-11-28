@@ -1,5 +1,7 @@
 ---
+title: "Manual installation and other systems"
 description: "Install the agent by hand, verify the release signature and run it on other systems."
+sidebar_position: 4
 ---
 
 # Manual installation and other systems

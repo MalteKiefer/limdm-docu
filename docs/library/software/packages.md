@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.packages (list)"
 description: "Install and remove distribution packages."
+sidebar_position: 2
+sidebar_label: "com.limdm.packages (list)"
 ---
 
 # `com.limdm.packages` (list)
@@ -32,11 +35,15 @@ Console: **Packages**. System packages to install or remove.
 | `install` | list of string | **Install** Package names of the distribution. |  |
 | `remove` | list of string | **Remove** Package names that must not be installed. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "install": [],
-      "remove": []
-    }
-    ```
+```json
+{
+  "install": [],
+  "remove": []
+}
+```
+
+</details>
+

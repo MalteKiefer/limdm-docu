@@ -1,5 +1,7 @@
 ---
+title: "Four eyes approval"
 description: "Make a second administrator approve sensitive changes and commands."
+sidebar_position: 8
 ---
 
 # Four eyes approval

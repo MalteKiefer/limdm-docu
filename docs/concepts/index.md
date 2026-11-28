@@ -1,5 +1,7 @@
 ---
+title: "Concepts"
 description: "The declarative model behind LiMDM: the agent cycle, device status and help in the console."
+sidebar_position: 1
 ---
 
 # Concepts

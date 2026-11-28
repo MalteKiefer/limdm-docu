@@ -1,5 +1,7 @@
 ---
+title: "Schedules and retention of archives"
 description: "Backup schedules and how long archives are kept."
+sidebar_position: 2
 ---
 
 # Schedules and retention of archives

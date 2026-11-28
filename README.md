@@ -1,27 +1,25 @@
 # LiMDM documentation
 
-Source of the LiMDM documentation site, built with MkDocs and Material for MkDocs and
-published with GitHub Pages. The product lives in
-[MalteKiefer/limdm](https://github.com/MalteKiefer/limdm).
+Source of the LiMDM documentation site at [docs.limdm.com](https://docs.limdm.com), built
+with [Docusaurus](https://docusaurus.io) and published with GitHub Pages. The product lives
+in [MalteKiefer/limdm](https://github.com/MalteKiefer/limdm).
 
 ## Build and preview
 
-Python 3.12 or newer.
+Node.js LTS (24 or newer) and Python 3 for the scripts.
 
 ```sh
-python3 -m venv .venv
-.venv/bin/pip install --require-hashes -r requirements.txt
-.venv/bin/mkdocs serve            # http://127.0.0.1:8000, reloads on change
-.venv/bin/mkdocs build --strict   # writes site/, fails on any warning
-python3 scripts/check-privacy.py site
+npm ci
+npm start                 # http://localhost:3000, reloads on change (search works only in a build)
+npm run build             # writes build/, fails on broken links and anchors
+npm run serve             # serves build/ on http://localhost:3000
+npm run check-privacy     # scans build/ for third party resources
 ```
 
-`--strict` turns broken links, missing anchors and pages missing from the navigation into
-errors. `check-privacy.py` fails when a page loads anything from another host: fonts, Swagger
-UI and every script are served from the site itself.
-
-`SITE_URL` sets `site_url` (for example `SITE_URL=https://docs.example.com mkdocs build`).
-The workflow takes it from the repository variable `SITE_URL`, else from the Pages URL.
+`onBrokenLinks`, `onBrokenAnchors` and `onBrokenMarkdownLinks` are set to `throw`, so a
+broken link or anchor fails the build. `check-privacy.py` fails when a page loads anything
+from another host: fonts, search, Swagger UI and every script are served from the site
+itself. There is no analytics and no CDN.
 
 ## Sync from the product
 
@@ -29,9 +27,10 @@ The workflow takes it from the repository variable `SITE_URL`, else from the Pag
 python3 scripts/sync.py /path/to/limdm
 ```
 
-Re-imports `CHANGELOG.md` (with links into the product docs turned into site links),
-`LICENSE`, `internal/server/openapi.json` and the vendored Swagger UI
-(`internal/server/web/static/vendor/swagger-ui`). Build with `--strict` afterwards.
+Re-imports `CHANGELOG.md` (with links into the product docs turned into site links) and
+`LICENSE` into `docs/`, `internal/server/openapi.json` and the vendored Swagger UI
+(`internal/server/web/static/vendor/swagger-ui`) into `static/api/`. Run `npm run build`
+afterwards.
 
 Everything else under `docs/` is maintained here. The pages were imported from the
 product's `docs/` folder, split into one topic per page; the library field references and
@@ -42,35 +41,39 @@ the check catalog were generated from the product code (payload schemas and
 
 | Path | Content |
 |---|---|
-| `mkdocs.yml` | site configuration and navigation |
-| `docs/` | pages, `assets/` (logo, self hosted Inter and JetBrains Mono), `stylesheets/` |
-| `docs/api/swagger/` | Swagger UI page for `docs/api/openapi.json` |
-| `overrides/` | help center templates: `home.html`, `collection.html`, `main.html` (articles), header and search band |
-| `hooks/helpcenter.py` | builds collections, article lists and breadcrumbs from the navigation |
+| `docusaurus.config.ts` | site configuration (docs at the site root, local search, no blog) |
+| `sidebars.ts` | navigation: one category per collection, `customProps` (icon, description) feed the home page cards |
+| `docs/` | pages (Markdown; MDX only where JSX is needed, for example `api/reference.mdx`) |
+| `src/pages/index.tsx` | home page: search band and collection cards |
+| `src/pages/_home-about.md` | the about text below the cards (status, features, distributions, limitations) |
+| `src/components/icons.ts` | inlined Material Design Icons of the collections |
+| `src/css/custom.css` | LiMDM colours, self hosted Inter and JetBrains Mono, home page styles |
+| `static/assets/` | logo, favicon, fonts |
+| `static/api/` | `openapi.json` and the Swagger UI page under `swagger/` |
+| `static/.well-known/security.txt` | security contact (RFC 9116) |
 | `scripts/sync.py` | import from a LiMDM checkout |
 | `scripts/check-privacy.py` | third party resource scan of the built site |
-| `.github/workflows/pages.yml` | strict build, privacy scan, deployment to GitHub Pages |
+| `.github/workflows/pages.yml` | build, privacy scan, deployment to GitHub Pages |
 
-## Help center layout
+## Writing pages
 
-Every top level section of `nav` is a collection: a card on the home page and, through its
-`index.md`, a collection page listing its articles (subsections become groups). Articles
-have no left sidebar, only "On this page". Every page needs a one line `description` in its
-front matter; it fills the cards, the article lists and the lead under the title, and a
-missing one fails the strict build. A new collection needs an icon in `ICONS` of
-`hooks/helpcenter.py` (a Material bundled icon, inlined at build time).
+Every page has `title`, a one line `description` and `sidebar_position` in its front
+matter; the description of a collection's `index.md` is the text of its card. URLs follow
+the file path with a trailing slash (`docs/concepts/blueprints.md` is
+`/concepts/blueprints/`). Link other pages by their relative `.md` path. A new page also
+needs an entry in `sidebars.ts`, a new collection an icon in `src/components/icons.ts`.
+
+Admonitions are `:::note`, `:::tip`, `:::warning` and so on; collapsible examples use
+`<details>` with a `<summary>`.
 
 ## Publish
 
-1. Push to `github.com/MalteKiefer/limdm-docu`.
-2. **Settings, Pages, Build and deployment, Source:** GitHub Actions.
-3. Every push to `main` builds and deploys. Pull requests build and check only.
-
-A custom domain is set under **Settings, Pages**; then set the repository variable
-`SITE_URL` to its URL.
+Every push to `main` builds and deploys through GitHub Actions. Pull requests build and
+check only. The custom domain is set under **Settings, Pages**.
 
 ## License
 
 The documentation is part of LiMDM and under the MIT License. Inter and JetBrains Mono are
-under the SIL Open Font License 1.1 (`docs/assets/fonts/`), Swagger UI under the Apache
-License 2.0 (`docs/api/swagger/vendor/swagger-ui/`).
+under the SIL Open Font License 1.1 (`static/assets/fonts/`), Swagger UI under the Apache
+License 2.0 (`static/api/swagger/vendor/swagger-ui/`), Material Design Icons under the Apache
+License 2.0.

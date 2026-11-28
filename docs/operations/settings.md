@@ -1,5 +1,7 @@
 ---
+title: "Console settings"
 description: "Every tab of the console settings and who may change it."
+sidebar_position: 2
 ---
 
 # Console settings

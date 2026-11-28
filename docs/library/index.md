@@ -1,5 +1,7 @@
 ---
+title: "Library reference"
 description: "Every library item with an example, its fields and the behaviour per distribution."
+sidebar_position: 1
 ---
 
 # Library reference

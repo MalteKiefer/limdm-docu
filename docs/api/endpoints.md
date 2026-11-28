@@ -1,5 +1,7 @@
 ---
+title: "Endpoints"
 description: "The admin API endpoints with device filters and the query language."
+sidebar_position: 4
 ---
 
 # Endpoints

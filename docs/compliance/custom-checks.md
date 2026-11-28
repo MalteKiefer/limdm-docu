@@ -1,5 +1,7 @@
 ---
+title: "Custom checks: com.limdm.customchecks"
 description: "Define your own compliance checks as a library item."
+sidebar_position: 5
 ---
 
 # Custom checks: `com.limdm.customchecks`

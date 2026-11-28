@@ -1,5 +1,7 @@
 ---
+title: "API reference"
 description: "Browse every admin API endpoint interactively, rendered by Swagger UI from the OpenAPI document."
+sidebar_position: 6
 ---
 
 # API reference
@@ -10,7 +12,9 @@ the documentation, so requests cannot be sent. Your own server serves the same r
 `/api/v1/docs`, where requests run under your role, tenant and scope
 ([Trying it out](index.md#trying-it-out)).
 
-[Open the reference in a full window](swagger/index.html){ .md-button }
-[Download openapi.json](openapi.json){ .md-button }
+<p>
+  <a className="button button--primary margin-right--sm" href="/api/swagger/index.html">Open the reference in a full window</a>
+  <a className="button button--secondary" href="/api/openapi.json" download>Download openapi.json</a>
+</p>
 
-<iframe class="limdm-swagger" src="../swagger/index.html" title="LiMDM Admin API reference" loading="lazy"></iframe>
+<iframe className="limdm-swagger" src="/api/swagger/index.html" title="LiMDM Admin API reference" loading="lazy"></iframe>

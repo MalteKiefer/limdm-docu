@@ -1,5 +1,7 @@
 ---
+title: "Layout and conventions"
 description: "Repository layout and code conventions."
+sidebar_position: 2
 ---
 
 # Layout and conventions

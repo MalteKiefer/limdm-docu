@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.compliance"
 description: "The compliance level, remediation, excluded checks and advisory checks."
+sidebar_position: 2
+sidebar_label: "com.limdm.compliance"
 ---
 
 # `com.limdm.compliance`
@@ -43,19 +46,23 @@ Console: **Compliance**. Compliance level (L1 or L2), automatic remediation, exc
 | `lock_after_hours` | integer | **Lock after (hours)** Lock the device this long after it became non-compliant; 0 never locks. Not shorter than the grace period. | min 0; max 2160 |
 | `unlock_when_compliant` | boolean | **Unlock when compliant** Lift an automatic lock once every counted check passes again. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "level": 1,
-      "remediate": true,
-      "exclude": [],
-      "advisory": [
-        "boot.secureboot"
-      ],
-      "grace_hours": 72,
-      "notify": true,
-      "lock_after_hours": 0,
-      "unlock_when_compliant": true
-    }
-    ```
+```json
+{
+  "level": 1,
+  "remediate": true,
+  "exclude": [],
+  "advisory": [
+    "boot.secureboot"
+  ],
+  "grace_hours": 72,
+  "notify": true,
+  "lock_after_hours": 0,
+  "unlock_when_compliant": true
+}
+```
+
+</details>
+
