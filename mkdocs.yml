@@ -1,0 +1,252 @@
+site_name: LiMDM documentation
+site_description: Declarative device management for Linux clients
+site_author: Malte Kiefer
+# Set SITE_URL in the build environment once the custom domain exists.
+site_url: !ENV [SITE_URL, ""]
+edit_uri: https://github.com/MalteKiefer/limdm-docu/edit/main/docs/
+copyright: LiMDM is MIT licensed. Copyright &copy; 2026 Malte Kiefer.
+
+theme:
+  name: material
+  language: en
+  font: false
+  logo: assets/logo.svg
+  favicon: assets/favicon.svg
+  icon:
+    edit: material/pencil
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - navigation.tracking
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/MalteKiefer/limdm
+      name: LiMDM on GitHub
+
+plugins:
+  - search
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+nav:
+  - Home:
+    - index.md
+    - Getting started: getting-started.md
+  - Concepts:
+    - concepts/index.md
+    - concepts/declarations-and-library.md
+    - concepts/blueprints.md
+    - concepts/directory.md
+    - concepts/commands.md
+    - concepts/tenants.md
+    - concepts/roles-and-scopes.md
+    - concepts/four-eyes.md
+    - concepts/audit-log.md
+    - concepts/agent-channel.md
+  - Installation:
+    - installation/index.md
+    - Server:
+      - installation/docker.md
+      - installation/packages.md
+      - installation/after-first-sign-in.md
+      - installation/database.md
+      - installation/keys.md
+      - installation/load-balancer.md
+      - installation/high-availability.md
+      - installation/high-availability-recovery.md
+      - installation/hardening.md
+    - Agent:
+      - installation/agent/index.md
+      - installation/agent/distributions.md
+      - installation/agent/enrollment.md
+      - installation/agent/manual.md
+      - installation/agent/proxmox.md
+      - installation/agent/behaviour.md
+      - installation/agent/updates.md
+      - installation/agent/files.md
+      - installation/desktop-login.md
+      - installation/desktop-login-reference.md
+  - Console guide:
+    - console/index.md
+    - console/roles.md
+    - console/profile.md
+    - console/directory.md
+    - console/devices.md
+    - Software:
+      - console/software/index.md
+      - console/software/requests.md
+      - console/software/policy.md
+      - console/software/packages.md
+    - console/workloads.md
+    - console/reports.md
+  - Library reference:
+    - library/index.md
+    - Agent and compliance:
+      - 'com.limdm.agent': library/agent/agent.md
+      - 'com.limdm.compliance': library/agent/compliance.md
+      - 'com.limdm.customchecks (list)': library/agent/customchecks.md
+      - 'com.limdm.privacy': library/agent/privacy.md
+    - Software:
+      - 'com.limdm.updates': library/software/updates.md
+      - 'com.limdm.packages (list)': library/software/packages.md
+      - 'com.limdm.flatpak (list)': library/software/flatpak.md
+      - 'com.limdm.repositories (list)': library/software/repositories.md
+      - 'com.limdm.artifacts (list)': library/software/artifacts.md
+    - System:
+      - 'com.limdm.services (list)': library/system/services.md
+      - 'com.limdm.files (list)': library/system/files.md
+      - 'com.limdm.certificates (list)': library/system/certificates.md
+      - 'com.limdm.sysctl, com.limdm.kernelmodules (list)': library/system/sysctl-kernelmodules.md
+      - 'com.limdm.dns, com.limdm.ntp, com.limdm.proxy': library/system/dns-ntp-proxy.md
+      - 'com.limdm.scripts (list)': library/system/scripts.md
+      - 'com.limdm.network (list)': library/system/network.md
+      - 'com.limdm.printers': library/system/printers.md
+      - 'com.limdm.hostname': library/system/hostname.md
+      - 'com.limdm.logging': library/system/logging.md
+    - Security:
+      - 'com.limdm.firewall (list)': library/security/firewall.md
+      - 'com.limdm.ssh, com.limdm.banner (list)': library/security/ssh-banner.md
+      - 'com.limdm.screenlock': library/security/screenlock.md
+      - 'com.limdm.localusers (list)': library/security/localusers.md
+      - 'com.limdm.dconf (list)': library/security/dconf.md
+      - 'com.limdm.sudo (list)': library/security/sudo.md
+      - 'com.limdm.polkit (list)': library/security/polkit.md
+      - 'com.limdm.softwarestore': library/security/softwarestore.md
+      - 'com.limdm.bootloader': library/security/bootloader.md
+      - 'com.limdm.diskencryption': library/security/diskencryption.md
+      - 'com.limdm.login': library/security/login.md
+      - 'com.limdm.osversion (list)': library/security/osversion.md
+  - Compliance:
+    - compliance/index.md
+    - compliance/checks.md
+    - compliance/frameworks.md
+    - compliance/policy.md
+    - compliance/custom-checks.md
+    - compliance/evidence.md
+  - Patching:
+    - patching/index.md
+    - patching/rings.md
+    - patching/cve-data.md
+    - patching/vulnerabilities.md
+    - patching/rollback.md
+  - Security:
+    - security/index.md
+    - security/console.md
+    - security/devices.md
+    - security/disk-encryption.md
+    - security/tpm.md
+    - security/lost-devices.md
+    - security/remote-shell.md
+    - security/firewall-inventory.md
+    - security/network.md
+    - security/sso.md
+    - security/privacy.md
+    - security/reporting.md
+  - Operations:
+    - operations/index.md
+    - Configuration:
+      - operations/environment.md
+      - operations/settings.md
+    - Backup:
+      - operations/backup/index.md
+      - operations/backup/schedules.md
+      - operations/backup/restore.md
+      - operations/backup/reference.md
+    - operations/key-rotation.md
+    - operations/retention.md
+    - Logs:
+      - operations/logs/index.md
+      - operations/logs/search.md
+      - operations/logs/archive.md
+    - operations/notifications.md
+    - operations/upgrades.md
+    - operations/dns-name.md
+    - operations/releases.md
+    - operations/monitoring.md
+    - operations/sizing.md
+    - operations/command-line.md
+    - operations/troubleshooting.md
+    - operations/faq.md
+  - API:
+    - api/index.md
+    - api/authentication.md
+    - api/conventions.md
+    - api/endpoints.md
+    - api/metrics.md
+    - api/reference.md
+    - api/agent-api.md
+  - Desktop and CLI:
+    - desktop/index.md
+    - desktop/limdm.md
+    - desktop/limdm-agent.md
+  - Development:
+    - development/index.md
+    - development/layout.md
+    - development/console-app.md
+    - development/release.md
+    - development/i18n.md
+    - development/brand.md
+    - changelog.md
+    - license.md
