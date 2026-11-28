@@ -1,3 +1,7 @@
+---
+description: "All notable changes per release, newest first."
+---
+
 # Changelog
 
 All notable changes, newest first. Versions follow [Semantic Versioning](https://semver.org).

@@ -1,3 +1,7 @@
+---
+description: "Browse every admin API endpoint interactively, rendered by Swagger UI from the OpenAPI document."
+---
+
 # API reference
 
 The interactive reference of the admin API, rendered by Swagger UI from the server's OpenAPI

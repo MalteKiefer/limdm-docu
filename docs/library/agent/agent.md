@@ -1,3 +1,7 @@
+---
+description: "Agent settings: check in interval, offline lock, remote shell and workload control."
+---
+
 # `com.limdm.agent`
 
 Console: **Agent**.

@@ -1,3 +1,7 @@
+---
+description: "How a LiMDM release is made."
+---
+
 # Release
 
 Requirements in the GitHub repository, both in the protected `release` environment:

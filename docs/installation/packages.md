@@ -1,3 +1,7 @@
+---
+description: "Install the server from a deb or rpm package with PostgreSQL, behind Caddy."
+---
+
 # Option B: deb or rpm package behind Caddy
 
 Download `limdm-server_<version>_linux_<arch>.deb` or `.rpm` and `limdm_<version>_SHA256SUMS`

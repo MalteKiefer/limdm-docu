@@ -1,3 +1,7 @@
+---
+description: "Install packages, scripts and files an admin uploaded to the package repository."
+---
+
 # `com.limdm.artifacts` (list)
 
 Console: **Uploaded packages**. Installs packages, scripts and files an admin uploaded under

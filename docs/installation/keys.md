@@ -1,3 +1,7 @@
+---
+description: "The server keys, where they live and how to keep them in a PKCS#11 HSM."
+---
+
 # Keys and HSM
 
 Every private key of LiMDM, where it lives, how to move it into an HSM, and how to rotate

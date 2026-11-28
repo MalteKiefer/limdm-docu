@@ -1,3 +1,7 @@
+---
+description: "Create, change and remove local accounts."
+---
+
 # `com.limdm.localusers` (list)
 
 Console: **Local accounts**.

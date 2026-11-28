@@ -1,3 +1,7 @@
+---
+description: "Your own compliance checks, run by the agent like the built in ones."
+---
+
 # `com.limdm.customchecks` (list)
 
 Console: **Custom compliance checks**.

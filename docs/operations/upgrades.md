@@ -1,3 +1,7 @@
+---
+description: "Upgrade the server with Docker or packages."
+---
+
 # Upgrades
 ## Upgrading the server
 

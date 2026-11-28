@@ -1,3 +1,7 @@
+---
+description: "The limdm command: what the desktop app does, on a terminal."
+---
+
 # Command line for users
 
 `limdm` does on a terminal what the desktop app does in its window. It runs as the signed

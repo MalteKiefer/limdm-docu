@@ -1,3 +1,7 @@
+---
+description: "Put a reverse proxy or load balancer in front of the console and the agent listener."
+---
+
 # Reverse proxy and load balancer
 ## Load balancer
 

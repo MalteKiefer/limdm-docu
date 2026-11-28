@@ -1,3 +1,7 @@
+---
+description: "Agent self updates with signed checksums and automatic rollback."
+---
+
 # Agent updates
 
 Agents are updated from the console, page **Agents**:

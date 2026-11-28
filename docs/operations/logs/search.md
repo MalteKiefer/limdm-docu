@@ -1,3 +1,7 @@
+---
+description: "How logs travel to the server, where they are stored and how to search them."
+---
+
 # Log transport, storage and search
 ## Transport
 

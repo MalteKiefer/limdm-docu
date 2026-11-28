@@ -1,3 +1,7 @@
+---
+description: "One off device actions, how they are signed and how they reach the device."
+---
+
 # Commands
 ## Device commands
 

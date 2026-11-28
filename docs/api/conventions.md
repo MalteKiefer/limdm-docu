@@ -1,3 +1,7 @@
+---
+description: "Formats, errors and other rules shared by all endpoints."
+---
+
 # Conventions
 
 * JSON (RFC 8259), UTF-8, times RFC 3339. Requests with a body send

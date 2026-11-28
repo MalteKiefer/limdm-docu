@@ -1,3 +1,7 @@
+---
+description: "The declarative model behind LiMDM: the agent cycle, device status and help in the console."
+---
+
 # Concepts
 
 LiMDM follows the model of Apple's Declarative Device Management: the server describes the

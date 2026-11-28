@@ -1,9 +1,8 @@
 ---
-hide:
-  - navigation
+description: "Declarative device management for Linux fleets: features, supported distributions and limitations."
 ---
 
-# Welcome to LiMDM
+# About LiMDM
 
 **Manage your Linux fleet the declarative way.** You describe the desired state once, every
 device works towards it on its own, also offline, and reports back. Compliance checks map to
@@ -12,58 +11,6 @@ BSI IT-Grundschutz, CIS Benchmarks (Level 1 and 2) and ISO/IEC 27001:2022 Annex 
 LiMDM consists of `limdm-server` (console and agent API on PostgreSQL) and `limdm-agent` on
 every device. Agent and server talk only over mTLS (TLS 1.3, private device CA, pinned
 fingerprint).
-
-<div class="grid cards" markdown>
-
--   :material-rocket-launch:{ .lg .middle } **Get started**
-
-    ---
-
-    One server and one device in about 15 minutes.
-
-    [:octicons-arrow-right-24: Getting started](getting-started.md)
-
--   :material-lightbulb-on-outline:{ .lg .middle } **Understand the model**
-
-    ---
-
-    Declarations, library, blueprints, tenants, four eyes and the audit log.
-
-    [:octicons-arrow-right-24: Concepts](concepts/index.md)
-
--   :material-server:{ .lg .middle } **Install**
-
-    ---
-
-    The server, then the agent on Debian, Ubuntu, Fedora, SUSE, Arch, Alpine and Proxmox VE.
-
-    [:octicons-arrow-right-24: Installation](installation/index.md)
-
--   :material-book-open-variant:{ .lg .middle } **Configure devices**
-
-    ---
-
-    Every library item with example, fields and per distribution behaviour.
-
-    [:octicons-arrow-right-24: Library reference](library/index.md)
-
--   :material-shield-check-outline:{ .lg .middle } **Stay compliant**
-
-    ---
-
-    The full check catalog, frameworks and evidence exports.
-
-    [:octicons-arrow-right-24: Compliance](compliance/index.md)
-
--   :material-api:{ .lg .middle } **Automate**
-
-    ---
-
-    The admin API with an interactive reference.
-
-    [:octicons-arrow-right-24: API](api/index.md)
-
-</div>
 
 !!! note "Status"
     LiMDM is young. Server and agent run on a Debian 13 installation; desktop features (login,

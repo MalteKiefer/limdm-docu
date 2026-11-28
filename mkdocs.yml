@@ -12,6 +12,7 @@ copyright: LiMDM is MIT licensed. Copyright &copy; 2026 Malte Kiefer.
 
 theme:
   name: material
+  custom_dir: overrides
   language: en
   font: false
   logo: assets/logo.svg
@@ -38,8 +39,6 @@ theme:
         icon: material/brightness-4
         name: Switch to system preference
   features:
-    - navigation.indexes
-    - navigation.path
     - navigation.top
     - navigation.footer
     - navigation.tracking
@@ -51,6 +50,12 @@ theme:
 
 extra_css:
   - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/hc.js
+
+hooks:
+  - hooks/helpcenter.py
 
 extra:
   generator: false
@@ -83,6 +88,7 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+      title: On this page
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
@@ -97,9 +103,10 @@ markdown_extensions:
       custom_checkbox: true
 
 nav:
-  - Home:
-    - index.md
-    - Getting started: getting-started.md
+  - index.md
+  - Getting started:
+    - getting-started.md
+    - operations/faq.md
   - Concepts:
     - concepts/index.md
     - concepts/declarations-and-library.md
@@ -234,7 +241,6 @@ nav:
     - operations/sizing.md
     - operations/command-line.md
     - operations/troubleshooting.md
-    - operations/faq.md
   - API:
     - api/index.md
     - api/authentication.md

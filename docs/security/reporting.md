@@ -1,3 +1,7 @@
+---
+description: "How to report a security issue privately."
+---
+
 # Reporting vulnerabilities
 
 Please report security issues privately, never in a public issue, pull request or discussion.

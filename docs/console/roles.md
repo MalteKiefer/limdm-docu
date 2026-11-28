@@ -1,3 +1,7 @@
+---
+description: "Console users, roles and the permissions of each role."
+---
+
 # Users, roles and permissions
 ## Roles and permissions
 

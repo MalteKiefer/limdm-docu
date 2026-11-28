@@ -1,3 +1,7 @@
+---
+description: "Retention periods for every data type and the retention job."
+---
+
 # Data retention
 
 Every data type LiMDM stores about devices and people has a retention period, set under

@@ -45,9 +45,20 @@ the check catalog were generated from the product code (payload schemas and
 | `mkdocs.yml` | site configuration and navigation |
 | `docs/` | pages, `assets/` (logo, self hosted Inter and JetBrains Mono), `stylesheets/` |
 | `docs/api/swagger/` | Swagger UI page for `docs/api/openapi.json` |
+| `overrides/` | help center templates: `home.html`, `collection.html`, `main.html` (articles), header and search band |
+| `hooks/helpcenter.py` | builds collections, article lists and breadcrumbs from the navigation |
 | `scripts/sync.py` | import from a LiMDM checkout |
 | `scripts/check-privacy.py` | third party resource scan of the built site |
 | `.github/workflows/pages.yml` | strict build, privacy scan, deployment to GitHub Pages |
+
+## Help center layout
+
+Every top level section of `nav` is a collection: a card on the home page and, through its
+`index.md`, a collection page listing its articles (subsections become groups). Articles
+have no left sidebar, only "On this page". Every page needs a one line `description` in its
+front matter; it fills the cards, the article lists and the lead under the title, and a
+missing one fails the strict build. A new collection needs an icon in `ICONS` of
+`hooks/helpcenter.py` (a Material bundled icon, inlined at build time).
 
 ## Publish
 

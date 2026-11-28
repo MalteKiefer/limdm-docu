@@ -1,3 +1,7 @@
+---
+description: "The compliance level, remediation, excluded checks and advisory checks."
+---
+
 # `com.limdm.compliance`
 
 Console: **Compliance**.

@@ -1,3 +1,7 @@
+---
+description: "Fixes for common problems with devices, the agent and the server."
+---
+
 # Troubleshooting
 
 | Symptom | Check |

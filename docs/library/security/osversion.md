@@ -1,3 +1,7 @@
+---
+description: "Minimum OS versions per distribution as a compliance requirement."
+---
+
 # `com.limdm.osversion` (list)
 
 Console: **OS versions**.

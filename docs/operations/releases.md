@@ -1,3 +1,7 @@
+---
+description: "Release builds, the release key and how agents get their updates."
+---
+
 # Releases and agent updates
 
 Tagged releases (`vX.Y.Z`, signed tags) build for amd64 and arm64:

@@ -1,3 +1,7 @@
+---
+description: "People and groups from SCIM 2.0 or Google Workspace and how they relate to devices."
+---
+
 # Directory
 
 People and groups come from SCIM 2.0 or Google Workspace ([Directory](../console/directory.md#directory)).

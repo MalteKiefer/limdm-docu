@@ -1,3 +1,7 @@
+---
+description: "Your profile, password changes and the password policy."
+---
+
 # Profile and passwords
 ## Profile
 

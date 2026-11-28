@@ -1,3 +1,7 @@
+---
+description: "Install the agent by hand, verify the release signature and run it on other systems."
+---
+
 # Manual installation and other systems
 
 ```sh

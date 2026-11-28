@@ -1,3 +1,7 @@
+---
+description: "Build, test and lint LiMDM from source."
+---
+
 # Development
 
 Go (version in `go.mod`), no cgo: every release binary builds with `CGO_ENABLED=0` for

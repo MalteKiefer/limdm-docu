@@ -75,10 +75,12 @@ def main():
     src = sys.argv[1]
     log = open(os.path.join(src, "CHANGELOG.md"), encoding="utf-8").read()
     log = re.sub(r"(\[[^\]]*\])\(([^)\s]+)\)", link, log)
-    open(os.path.join(DOCS, "changelog.md"), "w", encoding="utf-8").write(log)
+    front = '---\ndescription: "All notable changes per release, newest first."\n---\n\n'
+    open(os.path.join(DOCS, "changelog.md"), "w", encoding="utf-8").write(front + log)
 
     lic = open(os.path.join(src, "LICENSE"), encoding="utf-8").read()
     with open(os.path.join(DOCS, "license.md"), "w", encoding="utf-8") as f:
+        f.write('---\ndescription: "LiMDM is released under the MIT License."\n---\n\n')
         f.write("# License\n\nLiMDM is released under the MIT License.\n\n```text\n" + lic.strip() + "\n```\n")
 
     shutil.copyfile(os.path.join(src, "internal/server/openapi.json"), os.path.join(DOCS, "api/openapi.json"))

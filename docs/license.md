@@ -1,3 +1,7 @@
+---
+description: "LiMDM is released under the MIT License."
+---
+
 # License
 
 LiMDM is released under the MIT License.

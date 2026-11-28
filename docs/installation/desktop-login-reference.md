@@ -1,3 +1,7 @@
+---
+description: "Desktop login details: removed users, the console view, files, login managers and security notes."
+---
+
 # Desktop login reference
 ## Users removed or deactivated
 

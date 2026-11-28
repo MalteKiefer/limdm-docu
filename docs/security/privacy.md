@@ -1,3 +1,7 @@
+---
+description: "What the agent reports, what is redacted and which data collection is opt in."
+---
+
 # Privacy
 
 * **Diagnostics.** Log bundles (the **Collect logs** command) are redacted on the device

@@ -1,3 +1,7 @@
+---
+description: "polkit rules for privileged desktop actions."
+---
+
 # `com.limdm.polkit` (list)
 
 Console: **polkit rules**.

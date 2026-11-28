@@ -1,3 +1,7 @@
+---
+description: "Define your own compliance checks as a library item."
+---
+
 # Custom checks: `com.limdm.customchecks`
 
 IT defines its own checks as a library item. They are reported, counted, excepted

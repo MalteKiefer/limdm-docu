@@ -1,3 +1,7 @@
+---
+description: "How the checks map to BSI IT-Grundschutz, CIS Benchmarks and ISO/IEC 27001."
+---
+
 # Framework mapping
 
 The catalog has a version (`CatalogVersion` in `internal/agent/checks.go`, currently

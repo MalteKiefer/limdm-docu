@@ -1,3 +1,7 @@
+---
+description: "sudo rules and the sudo timestamp timeout."
+---
+
 # `com.limdm.sudo` (list)
 
 Console: **sudo rules**.

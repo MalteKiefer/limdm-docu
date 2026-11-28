@@ -1,3 +1,7 @@
+---
+description: "Package sources managed by LiMDM and unmanaged sources to switch off."
+---
+
 # `com.limdm.repositories` (list)
 
 Console: **Package sources**. Package sources managed by LiMDM, and unmanaged sources to

@@ -1,3 +1,7 @@
+---
+description: "Single sign on for the console with OIDC, for example Google Workspace."
+---
+
 # Single sign on
 ## Google Workspace as identity provider
 

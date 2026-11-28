@@ -1,3 +1,7 @@
+---
+description: "Run scripts on devices on a schedule."
+---
+
 # `com.limdm.scripts` (list)
 
 Console: **Recurring scripts**.

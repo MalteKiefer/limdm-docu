@@ -1,3 +1,7 @@
+---
+description: "How users request apps outside the catalog and how admins decide."
+---
+
 # Software requests
 ## Requests for apps outside the catalog
 

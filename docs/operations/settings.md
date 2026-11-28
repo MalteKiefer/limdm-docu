@@ -1,3 +1,7 @@
+---
+description: "Every tab of the console settings and who may change it."
+---
+
 # Console settings
 
 **Settings** is open to admins (edit) and auditors (read). It has the tabs General,

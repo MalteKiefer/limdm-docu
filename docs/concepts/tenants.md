@@ -1,3 +1,7 @@
+---
+description: "Serve several companies from one server with tenant accounts, shared items and branding."
+---
+
 # Tenants
 
 One LiMDM server can serve several companies: an MSP with its customers, or a group of

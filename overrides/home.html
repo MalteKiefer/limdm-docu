@@ -1,0 +1,30 @@
+{#- Home: large search band, collection cards, then the about text of index.md. -#}
+{% extends "main.html" %}
+{% import "partials/hc.html" as hc_ui with context %}
+
+{% block hero %}{{ hc_ui.band(true) }}{% endblock %}
+
+{% block site_nav %}{% endblock %}
+
+{% block container %}
+  <div class="md-content hc-home" data-md-component="content">
+    <h2 class="hc-heading">Collections</h2>
+    <ul class="hc-cards">
+      {% for c in hc.collections %}
+        <li>
+          <a class="hc-card" href="{{ c.page.url | url }}">
+            {{ hc_ui.icon(c.icon) }}
+            <span class="hc-card__body">
+              <span class="hc-card__title">{{ c.title }}</span>
+              <span class="hc-card__desc">{{ c.page.meta.description }}</span>
+              <span class="hc-meta">{{ hc_ui.count(c.count) }}</span>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    <article class="md-content__inner md-typeset hc-about">
+      {{ page.content }}
+    </article>
+  </div>
+{% endblock %}

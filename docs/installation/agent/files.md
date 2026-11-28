@@ -1,3 +1,7 @@
+---
+description: "Every file and directory the agent keeps on a device."
+---
+
 # Files on the device
 
 | Path | Content |

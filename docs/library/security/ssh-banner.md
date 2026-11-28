@@ -1,3 +1,7 @@
+---
+description: "SSH server options and the login banner."
+---
+
 # `com.limdm.ssh` (list), `com.limdm.banner`
 
 Console: **SSH server options** and **Login banner**.

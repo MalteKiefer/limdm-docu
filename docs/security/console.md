@@ -1,3 +1,7 @@
+---
+description: "HTTPS, sessions and sign in protection of the console."
+---
+
 # Console security
 ## Sessions and sign in
 

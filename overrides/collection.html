@@ -1,0 +1,41 @@
+{#- Collection page (a section index): icon, title, description, article list per
+    subsection, then the overview text of the index page itself. -#}
+{% extends "main.html" %}
+{% import "partials/hc.html" as hc_ui with context %}
+
+{% block container %}
+  <div class="md-content" data-md-component="content">
+    {{ hc_ui.crumbs(hc.title) }}
+    <div class="hc-collection">
+      <header class="hc-collection__head">
+        {{ hc_ui.icon(hc.collection.icon) }}
+        <h1>{{ hc.title }}</h1>
+        <p class="hc-lead">{{ page.meta.description }}</p>
+        <p class="hc-meta">{{ hc_ui.count(hc.count) }}</p>
+      </header>
+      {% for g in hc.groups %}
+        <section class="hc-group">
+          {% if g.title %}<h2 class="hc-group__title">{{ g.title }}</h2>{% endif %}
+          <ul class="hc-list">
+            {% for p in g.pages %}
+              <li>
+                <a class="hc-row" href="{{ p.url | url }}">
+                  <span class="hc-row__text">
+                    <span class="hc-row__title">{{ p.title }}</span>
+                    <span class="hc-row__desc">{{ p.meta.description }}</span>
+                  </span>
+                  {% include ".icons/material/chevron-right.svg" %}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endfor %}
+    </div>
+    <article class="md-content__inner md-typeset hc-overview">
+      {% include "partials/actions.html" %}
+      <p class="hc-kicker">Overview</p>
+      {{ page.content.split("</h1>", 1) | last }}
+    </article>
+  </div>
+{% endblock %}

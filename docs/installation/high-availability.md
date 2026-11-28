@@ -1,3 +1,7 @@
+---
+description: "Run several server instances: requirements, shared state, background jobs and upgrades."
+---
+
 # High availability
 
 LiMDM runs as several identical server instances behind a load balancer, all connected to

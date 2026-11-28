@@ -1,3 +1,7 @@
+---
+description: "Turn on log collection for journal, container and file logs."
+---
+
 # `com.limdm.logging`
 
 Console: **Log collection**. Off unless an item enables it; see [Log management](../../operations/logs/index.md) for

@@ -1,3 +1,7 @@
+---
+description: "Enroll devices with tokens, the install script or enroll.conf for mass deployment."
+---
+
 # Enrollment
 ## Enrollment tokens
 

@@ -1,3 +1,7 @@
+---
+description: "Blueprints assign library items to devices with conditions, inheritance, versions and merging."
+---
+
 # Blueprints
 
 A blueprint is an **assignment map**: a tree of

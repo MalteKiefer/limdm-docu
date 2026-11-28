@@ -1,3 +1,7 @@
+---
+description: "How LiMDM installs updates, with rules per update source."
+---
+
 # Patch management
 
 How LiMDM installs updates: rules per update source, update rings with

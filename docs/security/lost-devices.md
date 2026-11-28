@@ -1,3 +1,7 @@
+---
+description: "Lost mode, lock and wipe for lost or stolen devices."
+---
+
 # Lost and stolen devices
 ## Disk encryption on lost devices
 

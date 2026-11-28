@@ -1,3 +1,7 @@
+---
+description: "Host firewall rules on ufw, firewalld or nftables, with zones and templates."
+---
+
 # `com.limdm.firewall` (list)
 
 Console: **Firewall**.

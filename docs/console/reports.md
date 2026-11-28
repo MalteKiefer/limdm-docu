@@ -1,3 +1,7 @@
+---
+description: "Run saved report presets on a daily, weekly or monthly schedule."
+---
+
 # Scheduled reports
 
 A saved report preset (a saved view of the list `reports`, query

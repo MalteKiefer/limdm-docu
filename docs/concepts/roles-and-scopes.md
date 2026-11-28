@@ -1,3 +1,7 @@
+---
+description: "The console roles admin, helpdesk and auditor and how device scopes limit them."
+---
+
 # Roles and device scopes
 
 Console roles are `admin`, `helpdesk` and `auditor` ([Console users and roles](../console/roles.md#console-users-and-roles)).

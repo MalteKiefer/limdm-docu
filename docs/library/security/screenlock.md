@@ -1,3 +1,7 @@
+---
+description: "Idle time, user list and autologin settings of the screen lock."
+---
+
 # `com.limdm.screenlock`
 
 Console: **Screen lock**.

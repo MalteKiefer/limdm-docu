@@ -1,3 +1,7 @@
+---
+description: "Run the server with Docker Compose."
+---
+
 # Option A: Docker Compose
 
 [`deploy/docker/compose.yaml`](https://github.com/MalteKiefer/limdm/blob/main/deploy/docker/compose.yaml) runs PostgreSQL (unix socket

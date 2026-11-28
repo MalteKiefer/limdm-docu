@@ -1,3 +1,7 @@
+---
+description: "Stage updates with rings and waves and review pending updates per device."
+---
+
 # Update rings and pending updates
 ## Update rings
 

@@ -1,3 +1,7 @@
+---
+description: "Compliance checks for pending updates, and rolling back packages."
+---
+
 # Compliance and rollback
 ## Compliance
 

@@ -1,3 +1,7 @@
+---
+description: "Events, channels (email, Slack, Discord, webhooks) and delivery of notifications."
+---
+
 # Notifications
 
 **Settings**, **Notifications** has two ways to hear about events:

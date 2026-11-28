@@ -1,3 +1,7 @@
+---
+description: "Collect journal, container and file logs from devices without extra software."
+---
+
 # Log management
 
 LiMDM collects the logs of managed devices without extra software on them: the agent

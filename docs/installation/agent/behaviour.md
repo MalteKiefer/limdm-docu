@@ -1,3 +1,7 @@
+---
+description: "What the agent does on a device: its loop and its tamper protection."
+---
+
 # What the agent does
 ## Agent loop
 
