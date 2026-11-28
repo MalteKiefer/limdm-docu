@@ -1,3 +1,7 @@
+---
+description: "Connect the console to SCIM or Google Workspace to sync people and groups."
+---
+
 # Directory sync
 ## Directory
 

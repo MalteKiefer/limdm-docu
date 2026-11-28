@@ -1,3 +1,7 @@
+---
+description: "An audited interactive terminal from the console to a device, for support."
+---
+
 # Remote shell
 
 An interactive terminal from the console to a device, for support. Off by default; every

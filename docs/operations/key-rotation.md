@@ -1,3 +1,7 @@
+---
+description: "Rotate the server keys in two steps and act on a key compromise."
+---
+
 # Key rotation and compromise
 ## Rotation
 

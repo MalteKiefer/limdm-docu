@@ -1,3 +1,7 @@
+---
+description: "LUKS checks and recovery keys created on the device and escrowed on the server."
+---
+
 # Disk encryption recovery keys
 
 LiMDM checks that the system disk is encrypted with LUKS (`disk.encryption`) and stores a

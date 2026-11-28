@@ -1,3 +1,7 @@
+---
+description: "Enable and disable systemd or OpenRC services."
+---
+
 # `com.limdm.services` (list)
 
 Console: **Services**.

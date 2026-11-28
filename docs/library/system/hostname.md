@@ -1,3 +1,7 @@
+---
+description: "Set the host name from a fixed name, a template or the device data."
+---
+
 # `com.limdm.hostname`
 
 Console: **Host name**.

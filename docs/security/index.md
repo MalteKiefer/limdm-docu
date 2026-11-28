@@ -1,3 +1,7 @@
+---
+description: "How LiMDM protects the console, the agent channel, the devices and the data."
+---
+
 # Security
 
 How LiMDM protects the console, the agent channel, the devices and the data, and the security

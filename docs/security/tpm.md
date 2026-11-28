@@ -1,3 +1,7 @@
+---
+description: "Bind LUKS volumes to the TPM 2.0 so the disk opens at boot without a passphrase."
+---
+
 # TPM unlock
 
 With a `tpm2` entry the agent binds LUKS volumes to the TPM 2.0, so the disk opens at boot

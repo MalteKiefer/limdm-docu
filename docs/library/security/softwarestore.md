@@ -1,3 +1,7 @@
+---
+description: "Restrict Flathub and the software stores on the desktop."
+---
+
 # `com.limdm.softwarestore`
 
 Console: **Software store policy**.

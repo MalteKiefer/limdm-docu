@@ -1,3 +1,7 @@
+---
+description: "Install the agent on a device and the dependencies it needs."
+---
+
 # Agent installation
 
 `limdm-agent` runs as a root service on every device (systemd, OpenRC on Alpine). Every

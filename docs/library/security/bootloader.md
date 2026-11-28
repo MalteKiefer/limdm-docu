@@ -1,3 +1,7 @@
+---
+description: "Protect the boot loader with a superuser password."
+---
+
 # `com.limdm.bootloader`
 
 Console: **Boot loader password**.

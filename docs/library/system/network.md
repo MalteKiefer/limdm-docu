@@ -1,3 +1,7 @@
+---
+description: "WLAN, wired 802.1X and VPN profiles for NetworkManager."
+---
+
 # `com.limdm.network` (list)
 
 Console: **Network profiles**.

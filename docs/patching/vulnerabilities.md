@@ -1,3 +1,7 @@
+---
+description: "The Vulnerabilities page: findings, severity, CVSS, KEV and risk acceptance."
+---
+
 # Vulnerabilities
 
 The console page **Vulnerabilities** (main navigation, between Compliance

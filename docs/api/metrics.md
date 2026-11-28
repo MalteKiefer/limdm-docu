@@ -1,3 +1,7 @@
+---
+description: "Prometheus metrics at /metrics."
+---
+
 # Metrics
 
 `GET /metrics` answers in the Prometheus text format (`text/plain; version=0.0.4`). It

@@ -1,3 +1,7 @@
+---
+description: "The subcommands of limdm-agent for root."
+---
+
 # Agent command line
 
 All subcommands except `version` and `pam-auth` need root.

@@ -1,3 +1,7 @@
+---
+description: "What a backup archive holds and how to set up backups."
+---
+
 # Backup
 
 LiMDM backs itself up: a scheduled job writes an encrypted, signed archive to one or more

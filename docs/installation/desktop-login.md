@@ -1,3 +1,7 @@
+---
+description: "Sign in to the desktop with SSO through PAM, with local password and offline lock options."
+---
+
 # Desktop login (PAM)
 
 Centrally managed users sign in to their Linux device with their identity provider account

@@ -1,3 +1,7 @@
+---
+description: "Server and database size estimates for different fleet sizes."
+---
+
 # Sizing
 
 Estimates for the default intervals (check in every 5 minutes, poll every minute, a metric

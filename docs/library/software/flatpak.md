@@ -1,3 +1,7 @@
+---
+description: "Install and remove Flatpak apps and manage their remotes."
+---
+
 # `com.limdm.flatpak` (list)
 
 Console: **Flatpak apps**.

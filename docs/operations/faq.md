@@ -1,3 +1,7 @@
+---
+description: "Short answers to common questions, each with a link to the page that has the details."
+---
+
 # FAQ
 
 Short answers with the page that has the details.

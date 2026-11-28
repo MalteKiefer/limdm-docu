@@ -1,3 +1,7 @@
+---
+description: "Send commands to devices from the device page or the device list."
+---
+
 # Device commands
 ## Other commands
 

@@ -1,3 +1,7 @@
+---
+description: "What to set up in the console right after the first sign in."
+---
+
 # After the first sign in
 
 1. **Settings:** configure OIDC (for example Google Workspace) under SSO, branding (company

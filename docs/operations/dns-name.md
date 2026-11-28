@@ -1,3 +1,7 @@
+---
+description: "Move the server to another DNS name without enrolling devices again."
+---
+
 # Moving to another DNS name
 
 Agents keep the server URL they enrolled with and pin the device CA, not the host name.

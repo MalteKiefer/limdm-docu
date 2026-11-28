@@ -1,3 +1,7 @@
+---
+description: "The admin API endpoints with device filters and the query language."
+---
+
 # Endpoints
 
 | Method and path | Level | Request | Answer |

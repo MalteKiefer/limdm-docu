@@ -1,3 +1,7 @@
+---
+description: "Grace periods, notifications, automatic lock and risk exceptions."
+---
+
 # Policy and risk exceptions
 ## Policy: `com.limdm.compliance`
 

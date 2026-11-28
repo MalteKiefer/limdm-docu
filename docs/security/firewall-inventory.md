@@ -1,3 +1,7 @@
+---
+description: "The read only inventory of every host firewall rule on a device."
+---
+
 # Firewall inventory
 ## Inventory
 

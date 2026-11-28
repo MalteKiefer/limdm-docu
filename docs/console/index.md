@@ -1,3 +1,7 @@
+---
+description: "The web console: its areas, the console app and former addresses."
+---
+
 # Console
 
 The web console runs on the console listener (`LIMDM_PUBLIC_URL`). After sign in the

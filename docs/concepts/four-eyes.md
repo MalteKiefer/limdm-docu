@@ -1,3 +1,7 @@
+---
+description: "Make a second administrator approve sensitive changes and commands."
+---
+
 # Four eyes approval
 
 **Settings**, **Security**, **Four eyes approval** makes a second administrator approve:

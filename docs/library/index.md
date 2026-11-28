@@ -1,3 +1,7 @@
+---
+description: "Every library item with an example, its fields and the behaviour per distribution."
+---
+
 # Library reference
 
 Every library item has one of these types. The console shows the example payload when you

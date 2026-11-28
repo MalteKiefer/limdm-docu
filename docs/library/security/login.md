@@ -1,3 +1,7 @@
+---
+description: "Desktop login with OIDC: issuer, client and sign in options."
+---
+
 # `com.limdm.login`
 
 Console: **Desktop login (OIDC)**.

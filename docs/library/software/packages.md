@@ -1,3 +1,7 @@
+---
+description: "Install and remove distribution packages."
+---
+
 # `com.limdm.packages` (list)
 
 Console: **Packages**.

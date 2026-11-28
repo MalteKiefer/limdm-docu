@@ -1,3 +1,7 @@
+---
+description: "Every built in check of the catalog with its framework references."
+---
+
 # Check catalog
 
 Every built in check of catalog version `2026.11.3`, read from the agent's catalog (`internal/agent/checks.go`). CIS numbers refer to the CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0; BSI to the IT-Grundschutz-Kompendium Edition 2023; ISO to ISO/IEC 27001:2022 Annex A. The mapping is explained in [Framework mapping](frameworks.md), levels and results in [Compliance](index.md).

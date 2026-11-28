@@ -1,3 +1,7 @@
+---
+description: "Supported distributions and the feature differences between the families."
+---
+
 # Supported distributions
 
 | Family | Distributions | Packages | Init | Notes |

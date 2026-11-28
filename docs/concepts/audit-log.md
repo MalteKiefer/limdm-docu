@@ -1,3 +1,7 @@
+---
+description: "The append only, hash chained audit log and what it records."
+---
+
 # Audit log
 
 Append only (a trigger blocks `UPDATE` and `TRUNCATE` always, `DELETE` outside the retention

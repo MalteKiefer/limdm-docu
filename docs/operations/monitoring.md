@@ -1,3 +1,7 @@
+---
+description: "Health check endpoints and monitoring of the server."
+---
+
 # Health checks and monitoring
 ## Health checks
 

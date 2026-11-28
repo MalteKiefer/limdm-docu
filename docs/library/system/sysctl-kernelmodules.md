@@ -1,3 +1,7 @@
+---
+description: "Set kernel parameters and block kernel modules."
+---
+
 # `com.limdm.sysctl` (list), `com.limdm.kernelmodules` (list)
 
 Console: **Kernel parameters** and **Blocked kernel modules**.

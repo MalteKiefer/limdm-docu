@@ -1,3 +1,7 @@
+---
+description: "Harden the server host and the server process."
+---
+
 # Hardening the host
 ## Host setup
 

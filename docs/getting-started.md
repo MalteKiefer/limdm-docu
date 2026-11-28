@@ -1,3 +1,7 @@
+---
+description: "Start a server, enroll your first device and check the result in about 15 minutes."
+---
+
 # Getting started
 
 A server with Docker Compose, PostgreSQL and Caddy (automatic HTTPS) and a first device.

@@ -1,3 +1,7 @@
+---
+description: "Set and lock GNOME settings through dconf."
+---
+
 # `com.limdm.dconf` (list)
 
 Console: **GNOME settings (dconf)**.

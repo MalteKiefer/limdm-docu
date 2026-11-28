@@ -1,3 +1,7 @@
+---
+description: "DNS servers and domains, time servers and the system proxy."
+---
+
 # `com.limdm.dns`, `com.limdm.ntp`, `com.limdm.proxy`
 
 Console: **DNS**, **Time servers** and **Proxy**.

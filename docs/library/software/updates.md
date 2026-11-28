@@ -1,3 +1,7 @@
+---
+description: "How and when devices install updates: mode, maintenance window and reboots."
+---
+
 # `com.limdm.updates`
 
 Console: **Software updates**.

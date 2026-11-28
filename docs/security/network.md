@@ -1,3 +1,7 @@
+---
+description: "Network profiles for WLAN, 802.1X and VPN, and device certificates for EAP-TLS."
+---
+
 # Network profiles and device certificates
 
 The `com.limdm.network` declaration puts WLAN, wired 802.1X and VPN connections on

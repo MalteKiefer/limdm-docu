@@ -1,3 +1,7 @@
+---
+description: "Supported systems, ports, files, requirements and the security model before you install."
+---
+
 # Installation
 
 LiMDM consists of `limdm-server` (console and agent API, PostgreSQL) and `limdm-agent` on

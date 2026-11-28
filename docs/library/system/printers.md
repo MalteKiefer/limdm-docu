@@ -1,3 +1,7 @@
+---
+description: "Install CUPS and add printers."
+---
+
 # `com.limdm.printers`
 
 Console: **Printers**.

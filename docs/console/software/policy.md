@@ -1,3 +1,7 @@
+---
+description: "Manage Flatpak remotes and the store policy of the desktop app."
+---
+
 # Flatpak remotes and store policy
 ## Flatpak remotes
 

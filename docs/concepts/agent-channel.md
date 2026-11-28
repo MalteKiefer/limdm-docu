@@ -1,3 +1,7 @@
+---
+description: "How agent and server talk: mTLS with TLS 1.3, a private device CA and a pinned fingerprint."
+---
+
 # Agent channel and mTLS
 ## Agent channel
 

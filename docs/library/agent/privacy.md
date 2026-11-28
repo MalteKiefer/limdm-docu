@@ -1,3 +1,7 @@
+---
+description: "Switch off reported items such as network details and logged in users."
+---
+
 # `com.limdm.privacy`
 
 Console: **Privacy**.

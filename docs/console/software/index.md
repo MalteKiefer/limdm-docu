@@ -1,3 +1,7 @@
+---
+description: "The software catalog users install from in the desktop app, and how IT fills it."
+---
+
 # Software catalog
 
 Users install approved software from the **Software** page of the LiMDM desktop app. They

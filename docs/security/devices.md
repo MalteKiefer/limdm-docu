@@ -1,3 +1,7 @@
+---
+description: "How the agent protects the device and validates every payload on its own."
+---
+
 # Device security
 ## Device protection
 

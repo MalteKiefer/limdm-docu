@@ -1,3 +1,7 @@
+---
+description: "The admin REST API for scripts, ticket systems and other integrations."
+---
+
 # Admin API
 
 The console offers a REST API under `<LIMDM_PUBLIC_URL>/api/v1/` for scripts, ticket systems

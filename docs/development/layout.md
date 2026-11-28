@@ -1,3 +1,7 @@
+---
+description: "Repository layout and code conventions."
+---
+
 # Layout and conventions
 ## Layout
 

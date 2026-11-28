@@ -1,3 +1,7 @@
+---
+description: "Environment variables for the database, listeners and keys."
+---
+
 # Environment variables
 
 Bootstrap values (database, listeners, keys) come from the environment. Everything else is

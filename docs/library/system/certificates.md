@@ -1,3 +1,7 @@
+---
+description: "Add CA certificates to the system trust store."
+---
+
 # `com.limdm.certificates` (list)
 
 Console: **CA certificates**.

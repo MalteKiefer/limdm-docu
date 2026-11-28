@@ -1,3 +1,7 @@
+---
+description: "Upload your own packages, scripts and files and deliver them to devices."
+---
+
 # Package repository
 
 Admins upload their own packages, scripts and files under **Software, Packages** and install

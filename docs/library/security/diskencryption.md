@@ -1,3 +1,7 @@
+---
+description: "Escrow LUKS recovery keys and rotate them after they were viewed."
+---
+
 # `com.limdm.diskencryption`
 
 Console: **Disk encryption recovery**.

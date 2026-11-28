@@ -1,3 +1,7 @@
+---
+description: "How the agent handles Proxmox VE nodes: inventory, updates, protected packages and reboots."
+---
+
 # Proxmox VE
 
 Proxmox VE 8 (Debian 12) and 9 (Debian 13) nodes run the normal Debian agent. Their

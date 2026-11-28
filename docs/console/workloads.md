@@ -1,3 +1,7 @@
+---
+description: "Containers and VMs per device, with start, shut down and restart."
+---
+
 # Containers and VMs
 
 The device page has a tab **Containers and VMs**. It lists the containers and virtual machines

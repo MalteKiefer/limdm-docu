@@ -1,3 +1,7 @@
+---
+description: "The desktop app and tray icon users see in every graphical session."
+---
+
 # Desktop app and tray
 
 `limdm-desktop` runs as the user in every graphical session. It shows a tray icon, opens the

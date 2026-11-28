@@ -1,3 +1,7 @@
+---
+description: "The API between agent and server: versioning, check in and the remote shell relay."
+---
+
 # Agent API
 
 This page covers the agent API. The REST API for administrators and integrations is in

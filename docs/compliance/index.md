@@ -1,3 +1,7 @@
+---
+description: "How the agent runs checks, remediates and reports results per compliance level."
+---
+
 # Compliance
 
 The agent runs the checks of the declared level, remediates where that is safe and reports

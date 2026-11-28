@@ -1,3 +1,7 @@
+---
+description: "Put files on devices, optionally rendered per device from a template."
+---
+
 # `com.limdm.files` (list)
 
 Console: **Files**.

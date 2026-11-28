@@ -1,3 +1,7 @@
+---
+description: "Export finished log days to an encrypted archive, and the privacy rules for logs."
+---
+
 # Log archive and privacy
 ## Archive
 

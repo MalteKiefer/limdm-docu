@@ -1,3 +1,7 @@
+---
+description: "How declarations describe desired state and how the library keeps them as reusable items."
+---
+
 # Declarations and library
 ## Declarations
 

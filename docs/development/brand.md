@@ -1,3 +1,7 @@
+---
+description: "Voice, colour, typography and the mark of the LiMDM brand."
+---
+
 # LiMDM brand guidelines
 
 LiMDM is an operations console for security and compliance teams. The interface
