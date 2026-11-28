@@ -30,6 +30,11 @@ JS_RES = [
     re.compile(r"\.open\(\s*[\"'][A-Z]+[\"']\s*,\s*[\"'`](" + EXTERNAL + ")", re.I),
 ]
 ALLOWED = ("http://www.w3.org/",)  # XML namespaces, never fetched
+# the site's own origin (canonical links and the sitemap use site_url)
+if os.environ.get("SITE_URL"):
+    _own = re.match(r"https?://[^/]+/", os.environ["SITE_URL"].rstrip("/") + "/")
+    if _own:
+        ALLOWED += (_own.group(0),)
 
 
 def scan(path, patterns, text):
