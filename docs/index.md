@@ -1,32 +1,79 @@
-# LiMDM
+---
+hide:
+  - navigation
+---
 
-LiMDM is declarative device management for Linux clients, modelled on Apple's Declarative
-Device Management. Administrators describe the desired state; the agent on every device
-converges to it on its own, also while offline, and reports back. Compliance checks map to
+# Welcome to LiMDM
+
+**Manage your Linux fleet the declarative way.** You describe the desired state once, every
+device works towards it on its own, also offline, and reports back. Compliance checks map to
 BSI IT-Grundschutz, CIS Benchmarks (Level 1 and 2) and ISO/IEC 27001:2022 Annex A.
-
-!!! warning "Status"
-    Early. Server and agent run on a Debian 13 test installation. Desktop features (login,
-    disk recovery keys, desktop helper) are not yet verified on real Ubuntu and Fedora
-    desktops. See [Limitations](#limitations).
 
 LiMDM consists of `limdm-server` (console and agent API on PostgreSQL) and `limdm-agent` on
 every device. Agent and server talk only over mTLS (TLS 1.3, private device CA, pinned
 fingerprint).
 
-## Quick links
+<div class="grid cards" markdown>
 
-| I want to | Read |
-|---|---|
-| try LiMDM with one server and one device | [Getting started](getting-started.md) |
-| understand the model | [Concepts](concepts/index.md) |
-| install the server | [Installation](installation/index.md) |
-| roll out the agent | [Agent installation](installation/agent/index.md), [Enrollment](installation/agent/enrollment.md) |
-| look up a library item | [Library reference](library/index.md) |
-| see every compliance check | [Check catalog](compliance/checks.md) |
-| configure the server | [Environment variables](operations/environment.md), [Console settings](operations/settings.md) |
-| automate | [Admin API](api/index.md), [API reference](api/reference.md) |
-| see what changed | [Changelog](changelog.md) |
+-   :material-rocket-launch:{ .lg .middle } **Get started**
+
+    ---
+
+    One server and one device in about 15 minutes.
+
+    [:octicons-arrow-right-24: Getting started](getting-started.md)
+
+-   :material-lightbulb-on-outline:{ .lg .middle } **Understand the model**
+
+    ---
+
+    Declarations, library, blueprints, tenants, four eyes and the audit log.
+
+    [:octicons-arrow-right-24: Concepts](concepts/index.md)
+
+-   :material-server:{ .lg .middle } **Install**
+
+    ---
+
+    The server, then the agent on Debian, Ubuntu, Fedora, SUSE, Arch, Alpine and Proxmox VE.
+
+    [:octicons-arrow-right-24: Installation](installation/index.md)
+
+-   :material-book-open-variant:{ .lg .middle } **Configure devices**
+
+    ---
+
+    Every library item with example, fields and per distribution behaviour.
+
+    [:octicons-arrow-right-24: Library reference](library/index.md)
+
+-   :material-shield-check-outline:{ .lg .middle } **Stay compliant**
+
+    ---
+
+    The full check catalog, frameworks and evidence exports.
+
+    [:octicons-arrow-right-24: Compliance](compliance/index.md)
+
+-   :material-api:{ .lg .middle } **Automate**
+
+    ---
+
+    The admin API with an interactive reference.
+
+    [:octicons-arrow-right-24: API](api/index.md)
+
+</div>
+
+!!! note "Status"
+    LiMDM is young. Server and agent run on a Debian 13 installation; desktop features (login,
+    disk recovery keys, desktop helper) are not yet verified on every desktop. See
+    [Limitations](#limitations).
+
+!!! tip "Found a security issue?"
+    Write to [security@limdm.com](mailto:security@limdm.com) or use
+    [GitHub private vulnerability reporting](https://github.com/MalteKiefer/limdm/security/advisories/new).
+    Details: [Reporting vulnerabilities](security/reporting.md).
 
 ## Features
 
