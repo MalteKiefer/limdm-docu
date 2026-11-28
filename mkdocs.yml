@@ -3,6 +3,10 @@ site_description: Declarative device management for Linux clients
 site_author: Malte Kiefer
 # Set SITE_URL in the build environment once the custom domain exists.
 site_url: !ENV [SITE_URL, ""]
+exclude_docs: |
+  !.well-known/
+not_in_nav: |
+  .well-known/
 edit_uri: https://github.com/MalteKiefer/limdm-docu/edit/main/docs/
 copyright: LiMDM is MIT licensed. Copyright &copy; 2026 Malte Kiefer.
 
@@ -34,9 +38,8 @@ theme:
         icon: material/brightness-4
         name: Switch to system preference
   features:
-    - navigation.tabs
-    - navigation.sections
     - navigation.indexes
+    - navigation.path
     - navigation.top
     - navigation.footer
     - navigation.tracking
@@ -80,6 +83,9 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.details
   - pymdownx.highlight:
       anchor_linenums: true
