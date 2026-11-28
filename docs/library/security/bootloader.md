@@ -1,0 +1,57 @@
+# `com.limdm.bootloader`
+
+Console: **Boot loader password**.
+
+```json
+{"superuser": "bootadmin", "password": "a new password with 12 or more characters", "unrestricted": true}
+```
+
+| Field | Type | Rules |
+|---|---|---|
+| `superuser` | text | GRUB user name (`a-z`, digits, `_`, `-`) |
+| `password` | text | 12 to 128 characters; only in the editor, replaced on save |
+| `password_pbkdf2` | text | the stored hash, `grub.pbkdf2.sha512.…` |
+| `unrestricted` | true or false | the default boot entries start without password; editing entries and the GRUB console need it |
+
+* When the item is saved, the console replaces `password` with `password_pbkdf2` (PBKDF2
+  SHA-512, 100000 iterations, the `grub-mkpasswd-pbkdf2` format). The clear text is never
+  stored and never sent to devices. To change it, enter `password` again.
+* Debian, Ubuntu, Arch and others: `/etc/grub.d/01_limdm_password`, `--unrestricted` in
+  `10_linux`, `grub-mkconfig`, `grub.cfg` set to 0600. SUSE uses `grub2-mkconfig` and
+  `/boot/grub2/grub.cfg`. Fedora family: `/boot/grub2/user.cfg` in the format of
+  `grub2-setpassword` (superuser `root`, `superuser` is ignored).
+* systemd-boot and Limine (8 and later, `limine.conf`) have no password. The agent turns their
+  editor off instead (`editor no` in `loader.conf`, `editor_enabled: no` at the top of
+  `limine.conf`, marked with a `# LiMDM` comment), so nobody changes the kernel command line at
+  boot. The configs are looked up in `/boot`, `/efi` and `/boot/efi`. Removing the item removes
+  only the lines the agent added. The password fields stay required, for devices with GRUB.
+* extlinux and syslinux (Alpine with BIOS): `ALLOWOPTIONS 0` at the top of `extlinux.conf`, so
+  only the configured entries boot, without options. `update-extlinux` rewrites the file on
+  kernel updates; the agent sets the line again in its next cycle.
+* A unified kernel image started through systemd-stub with Secure Boot on needs nothing: the
+  stub uses only the signed command line in the image.
+
+## Field reference
+
+Generated from the payload schema of the server (`GET /api/v1/schemas/{type}`), the same reference the console editor shows. Unknown fields are rejected.
+
+### `com.limdm.bootloader`
+
+Console: **Boot loader password**. GRUB password against editing boot entries.
+
+| Field | Type | Meaning | Limits |
+|---|---|---|---|
+| `superuser` | string | **Superuser** GRUB user name. |  |
+| `password_pbkdf2` | string | **Password hash** grub.pbkdf2 hash; filled in from the password. |  |
+| `unrestricted` | boolean | **Boot without password** Booting the default entries needs no password, editing does. |  |
+| `password` | string | **Password** Hashed by the console when saved; never stored in clear. | secret (sealed on the server) |
+
+??? example "Example payload"
+
+    ```json
+    {
+      "superuser": "bootadmin",
+      "password": "replace with a new password, stored as PBKDF2 hash",
+      "unrestricted": true
+    }
+    ```
