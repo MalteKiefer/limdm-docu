@@ -293,6 +293,7 @@ const sidebars: SidebarsConfig = {
         "security/disk-encryption",
         "security/tpm",
         "security/lost-devices",
+        "security/wipe",
         "security/remote-shell",
         "security/firewall-inventory",
         "security/network",

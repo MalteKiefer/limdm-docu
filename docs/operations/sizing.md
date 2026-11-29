@@ -6,14 +6,14 @@ sidebar_position: 12
 
 # Sizing
 
-Estimates for the default intervals (check in every 5 minutes, poll every minute, a metric
+Estimates for the default intervals (check in every 5 minutes, poll every 30 seconds, a metric
 sample every 15 minutes) with package lists of 150 to 300 KB per device. They are a starting
 point; measure with `limdm_http_request_duration_seconds` and the PostgreSQL statistics.
 
 | | 1,000 devices | 10,000 devices | 50,000 devices |
 |---|---|---|---|
 | Check ins per second | 3 | 32 | 160 |
-| Polls per second | 15 | 150 | 770 |
+| Polls per second | 33 | 330 | 1,670 |
 | Server instances (2 CPU, 2 GB each) | 1 (2 for HA) | 2 | 4 to 6 |
 | `LIMDM_DB_MAX_CONNS` per instance | 32 | 32 | 24 to 32 |
 | PostgreSQL | 2 CPU, 4 GB RAM | 4 CPU, 16 GB RAM | 8 to 16 CPU, 32 to 64 GB RAM, `max_connections` 300 |

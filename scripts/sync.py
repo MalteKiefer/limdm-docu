@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Re-import the generated parts of the site from a LiMDM checkout.
+"""Re-import the parts of the site that come from a LiMDM checkout.
 
 Usage: scripts/sync.py /path/to/limdm
 
-Copies CHANGELOG.md (links into the product docs become site links) and LICENSE to docs/,
-internal/server/openapi.json and the vendored Swagger UI to static/api/. Run `npm run build`
-afterwards: a link to a product page that moved fails the build.
+Copies CHANGELOG.md and LICENSE to docs/, internal/server/openapi.json and the vendored
+Swagger UI to static/api/. Every other page is maintained in this repository, which is the
+source of truth for the documentation; the product has no docs/ folder any more.
+
+Changelog links to https://docs.limdm.com/ become site paths, so `npm run build` fails on a
+page or anchor that does not exist; other relative links point to the product on GitHub.
 """
 import os
 import re
@@ -15,58 +18,16 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
 STATIC = os.path.join(ROOT, "static")
+SITE = "https://docs.limdm.com/"
 GH = "https://github.com/MalteKiefer/limdm/blob/main/"
-
-# product document -> site page (for links in the changelog)
-PAGES = {
-    "README.md": "/",  # the home page
-    "admin-api.md": "api/index.md",
-    "agent.md": "installation/agent/index.md",
-    "api.md": "api/agent-api.md",
-    "backup.md": "operations/backup/index.md",
-    "brand-guidelines.md": "development/brand.md",
-    "compliance.md": "compliance/index.md",
-    "concepts.md": "concepts/index.md",
-    "configuration.md": "operations/environment.md",
-    "console.md": "console/index.md",
-    "declarations.md": "library/index.md",
-    "desktop-login.md": "installation/desktop-login.md",
-    "development.md": "development/index.md",
-    "disk-encryption.md": "security/disk-encryption.md",
-    "high-availability.md": "installation/high-availability.md",
-    "i18n.md": "development/i18n.md",
-    "installation.md": "installation/index.md",
-    "keys.md": "installation/keys.md",
-    "logs.md": "operations/logs/index.md",
-    "network.md": "security/network.md",
-    "notifications.md": "operations/notifications.md",
-    "operations.md": "operations/index.md",
-    "packages.md": "console/software/packages.md",
-    "patching.md": "patching/index.md",
-    "proxmox.md": "installation/agent/proxmox.md",
-    "remote-shell.md": "security/remote-shell.md",
-    "retention.md": "operations/retention.md",
-    "security.md": "security/index.md",
-    "software.md": "console/software/index.md",
-    "tenants.md": "concepts/tenants.md",
-    "vulnerabilities.md": "patching/vulnerabilities.md",
-    "workloads.md": "console/workloads.md",
-}
-# anchors that moved to another page than the document's main page
-ANCHORS = {
-    ("operations.md", "upgrading-from-015-to-016"): "operations/upgrades.md",
-    ("operations.md", "upgrading-from-016-to-017"): "operations/upgrades.md",
-}
 
 
 def link(m):
     target = m.group(2)
+    if target.startswith(SITE):
+        return f"{m.group(1)}(/{target[len(SITE):]})"
     if re.match(r"^(https?:|mailto:|#)", target):
         return m.group(0)
-    path, _, frag = target.partition("#")
-    if path.startswith("docs/") and path[5:] in PAGES:
-        page = ANCHORS.get((path[5:], frag), PAGES[path[5:]])
-        return f"{m.group(1)}({page}{'#' + frag if frag else ''})"
     return f"{m.group(1)}({GH}{target})"
 
 

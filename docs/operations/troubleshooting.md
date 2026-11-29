@@ -16,7 +16,7 @@ sidebar_position: 14
 | `/install.sh` answers 404 "release signing key not configured" | the server was built without the release key: set `LIMDM_RELEASE_PUBLIC_KEY` |
 | `/install.sh` stops with "release signature ... invalid" | the release lacks `SHA256SUMS.sig` or was changed, or the host has no OpenSSL 3 |
 | Agent update fails with "built without a release signing key" | the agent was built without `UPDATE_PUBKEY`; update with the package manager ([release key](releases.md#release-key)) |
-| Desktop helper does not ask | `limdm-desktop --now` in the session; zenity or kdialog installed; `/run/limdm/agent.sock` exists. Compositors without XDG autostart (sway, Hyprland) get the dialog from the agent together with the daily notification |
+| Desktop helper does not ask | log out and in again (the dialog opens half a minute after login) or use **Set Up Recovery Key…** in the tray; zenity or kdialog installed; `/run/limdm/agent.sock` exists. Compositors without XDG autostart (sway, Hyprland) get the dialog from the agent together with the daily notification |
 | Device locked unexpectedly | `/etc/nologin` text: manual lock, compliance lock or offline lock; check in from the device unlocks the offline lock |
 | Console sign in loops | clock skew (TOTP), cookies blocked, `LIMDM_PUBLIC_URL` differs from the URL in the browser; with several instances: different `LIMDM_SESSION_KEY` |
 | Every request comes from the proxy address (lockouts, network lists, audit) | the proxy is not on loopback: set `LIMDM_TRUSTED_PROXIES` |

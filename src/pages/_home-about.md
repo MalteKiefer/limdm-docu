@@ -49,8 +49,10 @@ Details: [Reporting vulnerabilities](/security/reporting/).
   [Compliance](/compliance/).
 * **Device commands** for lock and unlock, lost mode, wipe, restart, scripts, updates,
   software removal, local accounts, log collection and an audited remote support shell.
-  Every command is signed with Ed25519 and checked by the agent before it runs. See
-  [Commands](/concepts/commands/).
+  Every command is signed with Ed25519 and checked by the agent before it runs, and reaches
+  the device within one poll. A wipe erases the LUKS headers or, without an encrypted root,
+  uses a firmware erase or a best effort deletion. See [Commands](/concepts/commands/) and
+  [Wipe](/security/wipe/).
 * **Single sign on** for the console (OIDC, for example Google Workspace) and for the
   desktop login. See [Single sign on](/security/sso/) and
   [Desktop login](/installation/desktop-login/).

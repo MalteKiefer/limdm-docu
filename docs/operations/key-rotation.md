@@ -127,7 +127,7 @@ the token (`LIMDM_PKCS11_*` as above).
 Act on the key that leaked; the order matters when several did.
 
 * **Device CA key.** Someone can issue client certificates and a listener certificate that
-  agents trust. Rotate the CA now, push agents to check in (they poll every minute), and
+  agents trust. Rotate the CA now, push agents to check in (they poll every 30 seconds), and
   finish as soon as the moved count allows, with `force` if needed: until `finish` the old
   CA stays trusted. Check the audit log for enrollments and renewals you do not know. If the
   attacker could also reach the agent port path, treat devices as possibly commanded and

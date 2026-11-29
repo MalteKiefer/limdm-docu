@@ -34,9 +34,10 @@ login and within a minute of the agent reporting the volume. Closing it postpone
 minutes, and it comes back at the next login, until the key is escrowed. A lock in
 `$XDG_RUNTIME_DIR` keeps it to one dialog per user. The agent adds a notification once a
 day; **Set Up Recovery Key…** in the tray and the page **Disk Encryption** of the app ask
-for the same passphrase. Until the agent finished its first cycle after a start the socket
-answers that it is starting, so the helper never mistakes an unknown volume list for "every
-disk has a key".
+for the same passphrase. The socket serves the escrow state from the agent's start, so the
+dialog works before the first cycle ends. The dialogs show the agent's reason when escrow
+fails and ask again only for a rejected passphrase. While a wiped device waits for its
+restart (`/run/limdm/wiped`) nobody is asked for a recovery key.
 
 ## Tray
 

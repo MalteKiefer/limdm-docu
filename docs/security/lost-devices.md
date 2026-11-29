@@ -25,13 +25,24 @@ on the device page says so.
 with the recovery key at boot and set a new passphrase, for example with
 `cryptsetup luksAddKey` using the recovery key, then rotate the viewed recovery key.
 
-**Wipe** erases the LUKS headers of all volumes (`cryptsetup luksErase`), which makes the data
-unrecoverable, and restarts the device two minutes later, after reporting the result. The
-restart is forced: sleep is blocked until then, a device that slept through the two minutes
-restarts as soon as it wakes up, inhibitors are ignored and, if systemd refuses, the agent
-reboots through the kernel (`/proc/sysrq-trigger`). After the restart the disk cannot be
-unlocked any more. Devices
-without LUKS are refused, because there is no fast way to guarantee deletion; use lost mode.
+**Wipe** of a device whose root file system is on LUKS erases the LUKS headers of all volumes
+(`cryptsetup luksErase`), which makes the data unrecoverable, and restarts the device two
+minutes later, after reporting the result (the agent reports it with a quick check in right
+away and waits up to one more minute for it). The restart also follows when an erase failed:
+the disks then need their passphrase again. The restart is forced: sleep is blocked until
+then, a device that slept through the two minutes restarts as soon as it wakes up, inhibitors
+are ignored, and the agent tries one way after the other: `systemctl reboot --force` (30
+seconds), `systemctl reboot --force --force` (15 seconds), `reboot -f` (15 seconds), then the
+kernel directly through `/proc/sysrq-trigger` (sync, remount read only, reboot). The command
+result names the planned restart time; every attempt and its error is an agent event in the
+device's activity and in the journal. While `/run/limdm/wiped` exists the agent asks nobody
+for a recovery key (the key slots are gone on purpose) and the tray and the LiMDM app show
+that IT wiped the device and it restarts. The marker is on tmpfs, so the restart removes it.
+After the restart the disk cannot be unlocked any more. The result names the root volume when
+its erase failed. Devices whose root file system is not on a LUKS volume (no LUKS at all, or
+only a USB stick or a second disk is encrypted) get a firmware erase of the root disk or a
+best effort deletion and power off instead (agent 0.26 and later, [Wipe](wipe.md)); older
+agents refuse them.
 
 ## Lock and unlock
 

@@ -31,7 +31,7 @@ up to 10 percent random delay so a fleet does not check in at the same moment) t
 
 When something changed (new declarations, new users, a command), the agent runs the next
 cycle after 5 to 60 seconds instead of waiting for the interval. Besides the cycle it asks
-the server every minute whether a command or an agent update waits
+the server every 30 seconds whether a command or an agent update waits
 ([Command delivery](commands.md#command-delivery)).
 
 When the server is unreachable the agent keeps enforcing the stored declarations.
