@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.login"
 description: "Desktop login with OIDC: issuer, client and sign in options."
+sidebar_position: 11
+sidebar_label: "com.limdm.login"
 ---
 
 # `com.limdm.login`
@@ -50,16 +53,20 @@ Console: **Desktop login (OIDC)**. Desktop login with the central identity provi
 | `grace_hours` | integer | **Grace period (hours)** Session mode: 168 when empty, at most 2160. | max 2160 |
 | `offline_grace_hours` | integer | **Offline grace (hours)** Login mode: extra time while the server is unreachable, 0 to 720. | min 0; max 720 |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "issuer": "https://accounts.google.com",
-      "client_id": "",
-      "client_secret": "",
-      "allowed_domain": "",
-      "mode": "session",
-      "reverify_hours": 720,
-      "grace_hours": 168
-    }
-    ```
+```json
+{
+  "issuer": "https://accounts.google.com",
+  "client_id": "",
+  "client_secret": "",
+  "allowed_domain": "",
+  "mode": "session",
+  "reverify_hours": 720,
+  "grace_hours": 168
+}
+```
+
+</details>
+

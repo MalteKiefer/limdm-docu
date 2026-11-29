@@ -1,5 +1,7 @@
 ---
+title: "Health checks and monitoring"
 description: "Health check endpoints and monitoring of the server."
+sidebar_position: 11
 ---
 
 # Health checks and monitoring

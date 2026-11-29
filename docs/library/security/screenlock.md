@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.screenlock"
 description: "Idle time, user list and autologin settings of the screen lock."
+sidebar_position: 3
+sidebar_label: "com.limdm.screenlock"
 ---
 
 # `com.limdm.screenlock`
@@ -60,10 +63,14 @@ Console: **Screen lock**. Screen lock after idle time, and login screen privacy.
 | `hide_users` | boolean | **Hide user list** The login screen asks for the user name instead of listing users. |  |
 | `allow_autologin` | boolean | **Allow automatic login** Off switches automatic login off. | default `true` |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "idle_seconds": 300
-    }
-    ```
+```json
+{
+  "idle_seconds": 300
+}
+```
+
+</details>
+

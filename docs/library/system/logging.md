@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.logging"
 description: "Turn on log collection for journal, container and file logs."
+sidebar_position: 10
+sidebar_label: "com.limdm.logging"
 ---
 
 # `com.limdm.logging`
@@ -67,31 +70,35 @@ Console: **Log collection**. Ships journal, container and file logs to the serve
 | `mb_per_day` | integer | **MB per day** Default 100. | min 0; max 10240 |
 | `buffer_mb` | integer | **Offline buffer (MB)** On disk while the server is not reachable; the oldest lines go first. Default 32. | min 0; max 1024 |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "enabled": true,
-      "journald": true,
-      "exclude_units": [
-        "systemd-logind.service"
-      ],
-      "min_priority": "info",
-      "containers": true,
-      "exclude_containers": [
-        "*-tmp"
-      ],
-      "files": [
-        "/var/log/nginx/error.log"
-      ],
-      "exclude": [
-        "healthcheck"
-      ],
-      "mask": [
-        "customer-[0-9]+"
-      ],
-      "lines_per_second": 20,
-      "mb_per_day": 100,
-      "buffer_mb": 32
-    }
-    ```
+```json
+{
+  "enabled": true,
+  "journald": true,
+  "exclude_units": [
+    "systemd-logind.service"
+  ],
+  "min_priority": "info",
+  "containers": true,
+  "exclude_containers": [
+    "*-tmp"
+  ],
+  "files": [
+    "/var/log/nginx/error.log"
+  ],
+  "exclude": [
+    "healthcheck"
+  ],
+  "mask": [
+    "customer-[0-9]+"
+  ],
+  "lines_per_second": 20,
+  "mb_per_day": 100,
+  "buffer_mb": 32
+}
+```
+
+</details>
+

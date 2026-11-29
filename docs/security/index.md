@@ -1,5 +1,7 @@
 ---
+title: "Security"
 description: "How LiMDM protects the console, the agent channel, the devices and the data."
+sidebar_position: 1
 ---
 
 # Security

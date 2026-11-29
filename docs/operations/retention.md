@@ -1,5 +1,7 @@
 ---
+title: "Data retention"
 description: "Retention periods for every data type and the retention job."
+sidebar_position: 5
 ---
 
 # Data retention

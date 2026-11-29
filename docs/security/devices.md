@@ -1,5 +1,7 @@
 ---
+title: "Device security"
 description: "How the agent protects the device and validates every payload on its own."
+sidebar_position: 3
 ---
 
 # Device security

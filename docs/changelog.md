@@ -1,5 +1,7 @@
 ---
+title: "Changelog"
 description: "All notable changes per release, newest first."
+sidebar_position: 7
 ---
 
 # Changelog

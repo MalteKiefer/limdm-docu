@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.artifacts (list)"
 description: "Install packages, scripts and files an admin uploaded to the package repository."
+sidebar_position: 5
+sidebar_label: "com.limdm.artifacts (list)"
 ---
 
 # `com.limdm.artifacts` (list)
@@ -53,17 +56,21 @@ Console: **Uploaded packages**. Uploaded packages, scripts and files to install 
 | `artifacts[].path` | string | **Path** Files only: where it is written. |  |
 | `artifacts[].mode` | string | **Mode** Files only: octal, 0644 when empty. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "artifacts": [
     {
-      "artifacts": [
-        {
-          "sha256": "<from Software, Packages>",
-          "name": "vendor-vpn",
-          "kind": "deb",
-          "size": 1048576
-        }
-      ]
+      "sha256": "<from Software, Packages>",
+      "name": "vendor-vpn",
+      "kind": "deb",
+      "size": 1048576
     }
-    ```
+  ]
+}
+```
+
+</details>
+

@@ -1,5 +1,7 @@
 ---
+title: "Sizing"
 description: "Server and database size estimates for different fleet sizes."
+sidebar_position: 12
 ---
 
 # Sizing

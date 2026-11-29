@@ -1,5 +1,7 @@
 ---
+title: "Getting started"
 description: "Start a server, enroll your first device and check the result in about 15 minutes."
+sidebar_position: 1
 ---
 
 # Getting started

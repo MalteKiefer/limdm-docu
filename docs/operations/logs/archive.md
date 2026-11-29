@@ -1,5 +1,7 @@
 ---
+title: "Log archive and privacy"
 description: "Export finished log days to an encrypted archive, and the privacy rules for logs."
+sidebar_position: 3
 ---
 
 # Log archive and privacy

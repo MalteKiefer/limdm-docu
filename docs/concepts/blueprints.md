@@ -1,5 +1,7 @@
 ---
+title: "Blueprints"
 description: "Blueprints assign library items to devices with conditions, inheritance, versions and merging."
+sidebar_position: 3
 ---
 
 # Blueprints

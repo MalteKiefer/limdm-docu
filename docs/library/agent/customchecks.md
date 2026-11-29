@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.customchecks (list)"
 description: "Your own compliance checks, run by the agent like the built in ones."
+sidebar_position: 3
+sidebar_label: "com.limdm.customchecks (list)"
 ---
 
 # `com.limdm.customchecks` (list)
@@ -77,48 +80,52 @@ Console: **Custom compliance checks**. Own compliance checks: read only osquery 
 | `checks[].service.state` | string | **State** | one of `"active"` (Active), `"inactive"` (Inactive) |
 | `checks[].service.enabled` | boolean | **Enabled** Checked only when set. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "checks": [
     {
-      "checks": [
-        {
-          "id": "custom.no_telnet",
-          "title": "Telnet client is not installed",
-          "severity": "medium",
-          "level": 1,
-          "refs": {
-            "bsi": [
-              "SYS.2.3.A1"
-            ]
-          },
-          "package": {
-            "name": "telnet",
-            "state": "absent"
-          }
-        },
-        {
-          "id": "custom.shadow_mode",
-          "title": "/etc/shadow is not readable by others",
-          "severity": "high",
-          "level": 1,
-          "file": {
-            "path": "/etc/shadow",
-            "state": "present",
-            "max_mode": "0640",
-            "owner": "root"
-          }
-        },
-        {
-          "id": "custom.no_uid0",
-          "title": "Only root has UID 0",
-          "severity": "critical",
-          "level": 1,
-          "query": {
-            "sql": "SELECT username FROM users WHERE uid = 0 AND username <> 'root'",
-            "expect": "no_rows"
-          }
-        }
-      ]
+      "id": "custom.no_telnet",
+      "title": "Telnet client is not installed",
+      "severity": "medium",
+      "level": 1,
+      "refs": {
+        "bsi": [
+          "SYS.2.3.A1"
+        ]
+      },
+      "package": {
+        "name": "telnet",
+        "state": "absent"
+      }
+    },
+    {
+      "id": "custom.shadow_mode",
+      "title": "/etc/shadow is not readable by others",
+      "severity": "high",
+      "level": 1,
+      "file": {
+        "path": "/etc/shadow",
+        "state": "present",
+        "max_mode": "0640",
+        "owner": "root"
+      }
+    },
+    {
+      "id": "custom.no_uid0",
+      "title": "Only root has UID 0",
+      "severity": "critical",
+      "level": 1,
+      "query": {
+        "sql": "SELECT username FROM users WHERE uid = 0 AND username <> 'root'",
+        "expect": "no_rows"
+      }
     }
-    ```
+  ]
+}
+```
+
+</details>
+

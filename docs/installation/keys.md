@@ -1,5 +1,7 @@
 ---
+title: "Keys and HSM"
 description: "The server keys, where they live and how to keep them in a PKCS#11 HSM."
+sidebar_position: 5
 ---
 
 # Keys and HSM

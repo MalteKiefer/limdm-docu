@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.bootloader"
 description: "Protect the boot loader with a superuser password."
+sidebar_position: 9
+sidebar_label: "com.limdm.bootloader"
 ---
 
 # `com.limdm.bootloader`
@@ -50,12 +53,16 @@ Console: **Boot loader password**. GRUB password against editing boot entries.
 | `unrestricted` | boolean | **Boot without password** Booting the default entries needs no password, editing does. |  |
 | `password` | string | **Password** Hashed by the console when saved; never stored in clear. | secret (sealed on the server) |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "superuser": "bootadmin",
-      "password": "replace with a new password, stored as PBKDF2 hash",
-      "unrestricted": true
-    }
-    ```
+```json
+{
+  "superuser": "bootadmin",
+  "password": "replace with a new password, stored as PBKDF2 hash",
+  "unrestricted": true
+}
+```
+
+</details>
+

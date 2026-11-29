@@ -1,5 +1,7 @@
 ---
+title: "Admin API"
 description: "The admin REST API for scripts, ticket systems and other integrations."
+sidebar_position: 1
 ---
 
 # Admin API

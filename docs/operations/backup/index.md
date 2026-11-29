@@ -1,5 +1,7 @@
 ---
+title: "Backup"
 description: "What a backup archive holds and how to set up backups."
+sidebar_position: 1
 ---
 
 # Backup

@@ -1,5 +1,7 @@
 ---
+title: "Disk encryption recovery keys"
 description: "LUKS checks and recovery keys created on the device and escrowed on the server."
+sidebar_position: 4
 ---
 
 # Disk encryption recovery keys

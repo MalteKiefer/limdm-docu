@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.printers"
 description: "Install CUPS and add printers."
+sidebar_position: 8
+sidebar_label: "com.limdm.printers"
 ---
 
 # `com.limdm.printers`
@@ -62,21 +65,25 @@ Console: **Printers**. CUPS print queues, driverless IPP Everywhere or with a PP
 | `printers[].paper_size` | string | **Paper size** For example A4 or Letter. |  |
 | `install_cups` | boolean | **Install CUPS** Where it is missing; otherwise such devices are skipped. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "printers": [
     {
-      "printers": [
-        {
-          "name": "office",
-          "uri": "ipps://printer.example.com/ipp/print",
-          "location": "2nd floor",
-          "description": "Office printer",
-          "default": true,
-          "duplex": "two-sided-long-edge",
-          "paper_size": "A4"
-        }
-      ],
-      "install_cups": false
+      "name": "office",
+      "uri": "ipps://printer.example.com/ipp/print",
+      "location": "2nd floor",
+      "description": "Office printer",
+      "default": true,
+      "duplex": "two-sided-long-edge",
+      "paper_size": "A4"
     }
-    ```
+  ],
+  "install_cups": false
+}
+```
+
+</details>
+

@@ -1,5 +1,7 @@
 ---
+title: "Policy and risk exceptions"
 description: "Grace periods, notifications, automatic lock and risk exceptions."
+sidebar_position: 4
 ---
 
 # Policy and risk exceptions

@@ -1,5 +1,7 @@
 ---
+title: "Profile and passwords"
 description: "Your profile, password changes and the password policy."
+sidebar_position: 3
 ---
 
 # Profile and passwords

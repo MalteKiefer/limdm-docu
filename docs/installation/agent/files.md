@@ -1,5 +1,7 @@
 ---
+title: "Files on the device"
 description: "Every file and directory the agent keeps on a device."
+sidebar_position: 8
 ---
 
 # Files on the device

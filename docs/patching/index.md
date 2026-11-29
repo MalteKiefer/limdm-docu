@@ -1,5 +1,7 @@
 ---
+title: "Patch management"
 description: "How LiMDM installs updates, with rules per update source."
+sidebar_position: 1
 ---
 
 # Patch management

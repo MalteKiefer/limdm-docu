@@ -1,5 +1,7 @@
 ---
+title: "Desktop app and tray"
 description: "The desktop app and tray icon users see in every graphical session."
+sidebar_position: 1
 ---
 
 # Desktop app and tray

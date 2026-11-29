@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.sudo (list)"
 description: "sudo rules and the sudo timestamp timeout."
+sidebar_position: 6
+sidebar_label: "com.limdm.sudo (list)"
 ---
 
 # `com.limdm.sudo` (list)
@@ -48,24 +51,28 @@ Console: **sudo rules**. sudo rules for users and groups.
 | `rules[].nopasswd` | boolean | **Without password** |  |
 | `timestamp_timeout` | integer | **Password remembered (minutes)** 0 asks every time, at most 60. | min 0; max 60 |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "rules": [
     {
-      "rules": [
-        {
-          "name": "developers",
-          "principals": [
-            "%developers"
-          ],
-          "run_as": "",
-          "commands": [
-            "/usr/bin/apt-get update",
-            "/usr/bin/systemctl restart nginx"
-          ],
-          "nopasswd": false
-        }
+      "name": "developers",
+      "principals": [
+        "%developers"
       ],
-      "timestamp_timeout": 5
+      "run_as": "",
+      "commands": [
+        "/usr/bin/apt-get update",
+        "/usr/bin/systemctl restart nginx"
+      ],
+      "nopasswd": false
     }
-    ```
+  ],
+  "timestamp_timeout": 5
+}
+```
+
+</details>
+

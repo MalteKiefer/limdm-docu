@@ -1,5 +1,7 @@
 ---
+title: "Troubleshooting"
 description: "Fixes for common problems with devices, the agent and the server."
+sidebar_position: 14
 ---
 
 # Troubleshooting

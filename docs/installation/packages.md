@@ -1,5 +1,7 @@
 ---
+title: "Option B: deb or rpm package behind Caddy"
 description: "Install the server from a deb or rpm package with PostgreSQL, behind Caddy."
+sidebar_position: 2
 ---
 
 # Option B: deb or rpm package behind Caddy

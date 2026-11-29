@@ -1,5 +1,7 @@
 ---
+title: "Conventions"
 description: "Formats, errors and other rules shared by all endpoints."
+sidebar_position: 3
 ---
 
 # Conventions

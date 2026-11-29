@@ -1,5 +1,7 @@
 ---
+title: "Network profiles and device certificates"
 description: "Network profiles for WLAN, 802.1X and VPN, and device certificates for EAP-TLS."
+sidebar_position: 9
 ---
 
 # Network profiles and device certificates

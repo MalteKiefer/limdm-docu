@@ -1,5 +1,7 @@
 ---
+title: "Reverse proxy and load balancer"
 description: "Put a reverse proxy or load balancer in front of the console and the agent listener."
+sidebar_position: 6
 ---
 
 # Reverse proxy and load balancer

@@ -1,5 +1,7 @@
 ---
+title: "Single sign on"
 description: "Single sign on for the console with OIDC, for example Google Workspace."
+sidebar_position: 10
 ---
 
 # Single sign on

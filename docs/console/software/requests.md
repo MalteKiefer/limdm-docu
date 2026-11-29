@@ -1,5 +1,7 @@
 ---
+title: "Software requests"
 description: "How users request apps outside the catalog and how admins decide."
+sidebar_position: 2
 ---
 
 # Software requests

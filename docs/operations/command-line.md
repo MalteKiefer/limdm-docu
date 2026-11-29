@@ -1,5 +1,7 @@
 ---
+title: "Server command line"
 description: "The subcommands of limdm-server."
+sidebar_position: 13
 ---
 
 # Server command line

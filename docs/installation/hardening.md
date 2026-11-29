@@ -1,5 +1,7 @@
 ---
+title: "Hardening the host"
 description: "Harden the server host and the server process."
+sidebar_position: 9
 ---
 
 # Hardening the host

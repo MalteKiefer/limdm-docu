@@ -1,5 +1,7 @@
 ---
+title: "Console security"
 description: "HTTPS, sessions and sign in protection of the console."
+sidebar_position: 2
 ---
 
 # Console security

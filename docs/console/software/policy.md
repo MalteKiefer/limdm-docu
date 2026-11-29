@@ -1,5 +1,7 @@
 ---
+title: "Flatpak remotes and store policy"
 description: "Manage Flatpak remotes and the store policy of the desktop app."
+sidebar_position: 3
 ---
 
 # Flatpak remotes and store policy

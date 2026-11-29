@@ -1,5 +1,7 @@
 ---
+title: "Backup and recovery with several instances"
 description: "Backup, RTO, RPO and restore tests when several server instances run."
+sidebar_position: 8
 ---
 
 # Backup and recovery with several instances

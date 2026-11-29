@@ -1,5 +1,7 @@
 ---
+title: "Privacy"
 description: "What the agent reports, what is redacted and which data collection is opt in."
+sidebar_position: 11
 ---
 
 # Privacy

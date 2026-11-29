@@ -1,5 +1,7 @@
 ---
+title: "Moving to another DNS name"
 description: "Move the server to another DNS name without enrolling devices again."
+sidebar_position: 9
 ---
 
 # Moving to another DNS name

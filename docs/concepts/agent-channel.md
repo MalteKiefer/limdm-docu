@@ -1,5 +1,7 @@
 ---
+title: "Agent channel and mTLS"
 description: "How agent and server talk: mTLS with TLS 1.3, a private device CA and a pinned fingerprint."
+sidebar_position: 10
 ---
 
 # Agent channel and mTLS

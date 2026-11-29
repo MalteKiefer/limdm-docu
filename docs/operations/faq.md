@@ -1,5 +1,7 @@
 ---
+title: "FAQ"
 description: "Short answers to common questions, each with a link to the page that has the details."
+sidebar_position: 2
 ---
 
 # FAQ

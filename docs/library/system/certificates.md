@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.certificates (list)"
 description: "Add CA certificates to the system trust store."
+sidebar_position: 3
+sidebar_label: "com.limdm.certificates (list)"
 ---
 
 # `com.limdm.certificates` (list)
@@ -44,15 +47,19 @@ Console: **CA certificates**. CA certificates added to the system trust store.
 | `certificates[].name` | string | **Name** |  |
 | `certificates[].pem` | string | **Certificate (PEM)** |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "certificates": [
     {
-      "certificates": [
-        {
-          "name": "corp-root",
-          "pem": "-----BEGIN CERTIFICATE-----..."
-        }
-      ]
+      "name": "corp-root",
+      "pem": "-----BEGIN CERTIFICATE-----..."
     }
-    ```
+  ]
+}
+```
+
+</details>
+

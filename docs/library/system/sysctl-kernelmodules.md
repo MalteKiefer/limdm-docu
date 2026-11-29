@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.sysctl (list), com.limdm.kernelmodules (list)"
 description: "Set kernel parameters and block kernel modules."
+sidebar_position: 4
+sidebar_label: "com.limdm.sysctl, com.limdm.kernelmodules (list)"
 ---
 
 # `com.limdm.sysctl` (list), `com.limdm.kernelmodules` (list)
@@ -35,15 +38,18 @@ Console: **Kernel parameters**. Kernel parameters (sysctl).
 |---|---|---|---|
 | `settings` | map of string | **Parameters** sysctl key and value, for example net.ipv4.ip_forward = 0. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "settings": {
-        "vm.swappiness": "10"
-      }
-    }
-    ```
+```json
+{
+  "settings": {
+    "vm.swappiness": "10"
+  }
+}
+```
+
+</details>
 
 ### `com.limdm.kernelmodules`
 
@@ -53,13 +59,17 @@ Console: **Blocked kernel modules**. Kernel modules that must not load.
 |---|---|---|---|
 | `block` | list of string | **Blocked modules** Kernel modules that must not load, for example usb-storage. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "block": [
-        "firewire_core",
-        "thunderbolt"
-      ]
-    }
-    ```
+```json
+{
+  "block": [
+    "firewire_core",
+    "thunderbolt"
+  ]
+}
+```
+
+</details>
+

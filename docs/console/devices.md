@@ -1,5 +1,7 @@
 ---
+title: "Device commands"
 description: "Send commands to devices from the device page or the device list."
+sidebar_position: 5
 ---
 
 # Device commands

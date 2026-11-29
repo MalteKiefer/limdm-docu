@@ -1,5 +1,7 @@
 ---
+title: "Commands"
 description: "One off device actions, how they are signed and how they reach the device."
+sidebar_position: 5
 ---
 
 # Commands

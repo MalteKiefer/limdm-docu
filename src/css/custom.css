@@ -1,0 +1,292 @@
+/* LiMDM branding. Colours from docs/brand-guidelines.md of the product, fonts self hosted
+   (static/assets/fonts/, no external requests). */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/assets/fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/assets/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("/assets/fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("/assets/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --ifm-font-family-base: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ifm-font-family-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ifm-color-primary: #0f6e6e;
+  --ifm-color-primary-dark: #0e6363;
+  --ifm-color-primary-darker: #0d5e5e;
+  --ifm-color-primary-darkest: #0a4d4d;
+  --ifm-color-primary-light: #277d7d;
+  --ifm-color-primary-lighter: #338484;
+  --ifm-color-primary-lightest: #579a9a;
+  --ifm-font-color-base: #16191d;
+  --ifm-code-font-size: 92%;
+  --ifm-navbar-background-color: #0f6e6e;
+  --ifm-navbar-link-color: #ffffff;
+  --ifm-navbar-link-hover-color: #ffffff;
+  --ifm-footer-background-color: #15191c;
+  --docusaurus-highlighted-code-line-bg: rgba(15, 110, 110, 0.12);
+  --hc-band: #0f6e6e;
+  --hc-band-fg: #ffffff;
+  --hc-field: #ffffff;
+  --hc-surface: #ffffff;
+  --hc-line: #e1e4e7;
+  --hc-soft: #e7f1f1;
+  --hc-accent: #0f6e6e;
+  --hc-text-2: #4b535c;
+  --hc-text-3: #6b737c;
+}
+
+[data-theme="dark"] {
+  --ifm-color-primary: #3fb5ad;
+  --ifm-color-primary-dark: #39a39c;
+  --ifm-color-primary-darker: #369a93;
+  --ifm-color-primary-darkest: #2c7f79;
+  --ifm-color-primary-light: #52bcb5;
+  --ifm-color-primary-lighter: #5cc0b9;
+  --ifm-color-primary-lightest: #79cbc6;
+  --ifm-background-color: #0e1113;
+  --ifm-background-surface-color: #15191c;
+  --ifm-font-color-base: #e6e9ec;
+  --ifm-navbar-background-color: #15191c;
+  --ifm-navbar-link-color: #e6e9ec;
+  --ifm-navbar-link-hover-color: #3fb5ad;
+  --ifm-footer-background-color: #0a0c0e;
+  --docusaurus-highlighted-code-line-bg: rgba(63, 181, 173, 0.18);
+  --hc-band: #15191c;
+  --hc-band-fg: #e6e9ec;
+  --hc-field: #0e1113;
+  --hc-surface: #15191c;
+  --hc-line: #2a3036;
+  --hc-soft: #17302f;
+  --hc-accent: #3fb5ad;
+  --hc-text-2: #aab2ba;
+  --hc-text-3: #7f8891;
+}
+
+/* navbar on the brand band */
+.navbar {
+  box-shadow: none;
+  border-bottom: 1px solid transparent;
+}
+[data-theme="dark"] .navbar {
+  border-bottom-color: var(--hc-line);
+}
+.navbar__title {
+  font-weight: 700;
+}
+.navbar .navbar__toggle,
+.navbar .clean-btn {
+  color: var(--ifm-navbar-link-color);
+}
+.navbar__link--active {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+.navbar__link:hover {
+  opacity: 0.85;
+}
+
+table {
+  font-variant-numeric: tabular-nums;
+}
+h1 code {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-size: 0.9em;
+}
+
+.limdm-swagger {
+  width: 100%;
+  height: 80vh;
+  border: 1px solid var(--hc-line);
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------- home */
+
+.hc-band {
+  background-color: var(--hc-band);
+  color: var(--hc-band-fg);
+  padding: 3rem 1rem 3.5rem;
+  text-align: center;
+}
+[data-theme="dark"] .hc-band {
+  border-bottom: 1px solid var(--hc-line);
+}
+.hc-band__logo {
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 1rem;
+}
+.hc-band__title {
+  margin: 0 0 0.5rem;
+  font-size: 2.2rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: inherit;
+}
+.hc-band__sub {
+  max-width: 34rem;
+  margin: 0 auto 1.8rem;
+  font-size: 1.05rem;
+  opacity: 0.85;
+}
+.hc-search {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background-color: var(--hc-field);
+  color: var(--hc-text-3);
+  font: inherit;
+  font-size: 1.05rem;
+  text-align: left;
+  cursor: text;
+}
+[data-theme="dark"] .hc-search {
+  border-color: var(--hc-line);
+}
+.hc-search:hover {
+  border-color: var(--hc-accent);
+}
+.hc-search:focus-visible {
+  outline: 2px solid var(--hc-band-fg);
+  outline-offset: 2px;
+}
+.hc-search svg {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: currentColor;
+}
+.hc-search kbd {
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+@media (hover: none) {
+  .hc-search kbd {
+    display: none;
+  }
+}
+
+.hc-home {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 2.5rem 1rem 3rem;
+}
+.hc-heading {
+  margin: 0 0 1rem;
+  color: var(--hc-text-3);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.hc-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 1rem;
+  margin: 0 0 3rem;
+  padding: 0;
+  list-style: none;
+}
+.hc-card {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  height: 100%;
+  padding: 1.25rem;
+  border: 1px solid var(--hc-line);
+  border-radius: 0.75rem;
+  background-color: var(--hc-surface);
+  color: var(--ifm-font-color-base);
+  transition: border-color 0.15s;
+}
+.hc-card:hover,
+.hc-card:focus-visible {
+  border-color: var(--hc-accent);
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+.hc-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.6rem;
+  background-color: var(--hc-soft);
+  color: var(--hc-accent);
+}
+.hc-icon svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: currentColor;
+}
+.hc-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.hc-card__title {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.hc-card__desc {
+  color: var(--hc-text-2);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.hc-meta {
+  color: var(--hc-text-3);
+  font-size: 0.8rem;
+}
+.hc-about {
+  max-width: 48rem;
+}
+
+@media (max-width: 600px) {
+  .hc-band {
+    padding: 2rem 1rem 2.5rem;
+  }
+  .hc-band__title {
+    font-size: 1.7rem;
+  }
+  .hc-cards {
+    grid-template-columns: 1fr;
+  }
+}

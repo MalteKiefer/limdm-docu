@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.flatpak (list)"
 description: "Install and remove Flatpak apps and manage their remotes."
+sidebar_position: 3
+sidebar_label: "com.limdm.flatpak (list)"
 ---
 
 # `com.limdm.flatpak` (list)
@@ -49,19 +52,23 @@ Console: **Flatpak apps**. Flatpak remotes and apps to install or remove.
 | `install` | list of string | **Install** Flatpak application IDs, for example org.mozilla.firefox. |  |
 | `remove` | list of string | **Remove** |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "remotes": [
     {
-      "remotes": [
-        {
-          "name": "flathub",
-          "url": "https://dl.flathub.org/repo/flathub.flatpakrepo"
-        }
-      ],
-      "install": [
-        "org.mozilla.firefox"
-      ],
-      "remove": []
+      "name": "flathub",
+      "url": "https://dl.flathub.org/repo/flathub.flatpakrepo"
     }
-    ```
+  ],
+  "install": [
+    "org.mozilla.firefox"
+  ],
+  "remove": []
+}
+```
+
+</details>
+

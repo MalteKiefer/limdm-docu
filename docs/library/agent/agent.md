@@ -1,5 +1,9 @@
 ---
+title: "com.limdm.agent"
 description: "Agent settings: check in interval, offline lock, remote shell and workload control."
+sidebar_position: 1
+sidebar_label: "com.limdm.agent"
+slug: "/library/agent/agent/"
 ---
 
 # `com.limdm.agent`
@@ -34,10 +38,14 @@ Console: **Agent**. How often the agent checks in, and the offline lock after a 
 | `remote_shell` | boolean | **Remote shell** Devices accept remote shell sessions from the console. Who may start them, root and four eyes are set under Settings, Remote shell. |  |
 | `workload_control` | boolean | **Workload control** The console may start, stop and restart containers and VMs (Docker, Podman, LXC, Incus, Proxmox, libvirt) on devices. Off by default; the inventory is shown either way. Helpdesk access and four eyes are set under Settings, Approvals. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "checkin_seconds": 300
-    }
-    ```
+```json
+{
+  "checkin_seconds": 300
+}
+```
+
+</details>
+

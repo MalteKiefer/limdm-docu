@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.services (list)"
 description: "Enable and disable systemd or OpenRC services."
+sidebar_position: 1
+sidebar_label: "com.limdm.services (list)"
 ---
 
 # `com.limdm.services` (list)
@@ -32,11 +35,15 @@ Console: **Services**. systemd services to enable or disable.
 | `enable` | list of string | **Enable** systemd units that are enabled and started, for example sshd.service. |  |
 | `disable` | list of string | **Disable** systemd units that are stopped and disabled. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "enable": [],
-      "disable": []
-    }
-    ```
+```json
+{
+  "enable": [],
+  "disable": []
+}
+```
+
+</details>
+

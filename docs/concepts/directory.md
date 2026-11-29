@@ -1,5 +1,7 @@
 ---
+title: "Directory"
 description: "People and groups from SCIM 2.0 or Google Workspace and how they relate to devices."
+sidebar_position: 4
 ---
 
 # Directory

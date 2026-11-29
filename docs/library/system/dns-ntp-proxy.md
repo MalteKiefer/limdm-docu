@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.dns, com.limdm.ntp, com.limdm.proxy"
 description: "DNS servers and domains, time servers and the system proxy."
+sidebar_position: 5
+sidebar_label: "com.limdm.dns, com.limdm.ntp, com.limdm.proxy"
 ---
 
 # `com.limdm.dns`, `com.limdm.ntp`, `com.limdm.proxy`
@@ -51,19 +54,22 @@ Console: **DNS**. DNS servers and search domains.
 | `domains` | list of string | **Search domains** |  |
 | `dnssec` | boolean | **DNSSEC** Validate DNS answers. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "servers": [
-        "10.0.0.53"
-      ],
-      "domains": [
-        "corp.example.com"
-      ],
-      "dnssec": true
-    }
-    ```
+```json
+{
+  "servers": [
+    "10.0.0.53"
+  ],
+  "domains": [
+    "corp.example.com"
+  ],
+  "dnssec": true
+}
+```
+
+</details>
 
 ### `com.limdm.ntp`
 
@@ -73,16 +79,19 @@ Console: **Time servers**.
 |---|---|---|---|
 | `servers` | list of string | **Servers** Host names or addresses of time servers. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "servers": [
-        "ntp1.example.com",
-        "ntp2.example.com"
-      ]
-    }
-    ```
+```json
+{
+  "servers": [
+    "ntp1.example.com",
+    "ntp2.example.com"
+  ]
+}
+```
+
+</details>
 
 ### `com.limdm.proxy`
 
@@ -94,12 +103,16 @@ Console: **Proxy**. System wide HTTP and HTTPS proxy.
 | `https` | string | **HTTPS proxy** |  |
 | `no_proxy` | string | **Exceptions** Comma separated hosts and domains without proxy. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
-    {
-      "http": "http://proxy.example.com:3128",
-      "https": "http://proxy.example.com:3128",
-      "no_proxy": "localhost,127.0.0.1,.example.com"
-    }
-    ```
+```json
+{
+  "http": "http://proxy.example.com:3128",
+  "https": "http://proxy.example.com:3128",
+  "no_proxy": "localhost,127.0.0.1,.example.com"
+}
+```
+
+</details>
+

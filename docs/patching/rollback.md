@@ -1,5 +1,7 @@
 ---
+title: "Compliance and rollback"
 description: "Compliance checks for pending updates, and rolling back packages."
+sidebar_position: 5
 ---
 
 # Compliance and rollback

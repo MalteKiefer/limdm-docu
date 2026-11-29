@@ -1,5 +1,7 @@
 ---
+title: "High availability"
 description: "Run several server instances: requirements, shared state, background jobs and upgrades."
+sidebar_position: 7
 ---
 
 # High availability

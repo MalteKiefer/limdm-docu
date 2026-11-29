@@ -1,5 +1,7 @@
 ---
+title: "Tenants"
 description: "Serve several companies from one server with tenant accounts, shared items and branding."
+sidebar_position: 6
 ---
 
 # Tenants

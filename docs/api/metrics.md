@@ -1,5 +1,7 @@
 ---
+title: "Metrics"
 description: "Prometheus metrics at /metrics."
+sidebar_position: 5
 ---
 
 # Metrics

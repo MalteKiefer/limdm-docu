@@ -1,5 +1,7 @@
 ---
+title: "What the agent does"
 description: "What the agent does on a device: its loop and its tamper protection."
+sidebar_position: 6
 ---
 
 # What the agent does

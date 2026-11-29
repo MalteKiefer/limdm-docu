@@ -1,5 +1,7 @@
 ---
+title: "Scheduled reports"
 description: "Run saved report presets on a daily, weekly or monthly schedule."
+sidebar_position: 8
 ---
 
 # Scheduled reports

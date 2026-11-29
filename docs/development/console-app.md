@@ -1,5 +1,7 @@
 ---
+title: "Console app"
 description: "Build the React console app and its vendored xterm.js and Swagger UI."
+sidebar_position: 3
 ---
 
 # Console app

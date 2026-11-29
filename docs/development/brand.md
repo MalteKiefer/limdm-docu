@@ -1,5 +1,7 @@
 ---
+title: "LiMDM brand guidelines"
 description: "Voice, colour, typography and the mark of the LiMDM brand."
+sidebar_position: 6
 ---
 
 # LiMDM brand guidelines

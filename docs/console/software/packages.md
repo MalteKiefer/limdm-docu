@@ -1,5 +1,7 @@
 ---
+title: "Package repository"
 description: "Upload your own packages, scripts and files and deliver them to devices."
+sidebar_position: 4
 ---
 
 # Package repository

@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.scripts (list)"
 description: "Run scripts on devices on a schedule."
+sidebar_position: 6
+sidebar_label: "com.limdm.scripts (list)"
 ---
 
 # `com.limdm.scripts` (list)
@@ -67,16 +70,20 @@ Console: **Recurring scripts**. Shell scripts the agent runs as root on an inter
 | `scripts[].schedule.jitter_minutes` | integer | **Jitter (minutes)** A fixed delay per device, 0 to 120, so the fleet does not start at once. | min 0; max 120 |
 | `scripts[].run_on_change` | boolean | **Run on change** Also run once whenever the script, its environment or timeout change. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "scripts": [
     {
-      "scripts": [
-        {
-          "name": "cleanup",
-          "interval_hours": 24,
-          "body": "#!/bin/sh\njournalctl --vacuum-time=30d"
-        }
-      ]
+      "name": "cleanup",
+      "interval_hours": 24,
+      "body": "#!/bin/sh\njournalctl --vacuum-time=30d"
     }
-    ```
+  ]
+}
+```
+
+</details>
+

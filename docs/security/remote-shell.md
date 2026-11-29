@@ -1,5 +1,7 @@
 ---
+title: "Remote shell"
 description: "An audited interactive terminal from the console to a device, for support."
+sidebar_position: 7
 ---
 
 # Remote shell

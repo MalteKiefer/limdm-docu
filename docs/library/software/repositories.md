@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.repositories (list)"
 description: "Package sources managed by LiMDM and unmanaged sources to switch off."
+sidebar_position: 4
+sidebar_label: "com.limdm.repositories (list)"
 ---
 
 # `com.limdm.repositories` (list)
@@ -72,19 +75,23 @@ Console: **Package sources**. Additional signed package repositories for apt, dn
 | `repositories[].signed_metadata` | boolean | **Signed metadata** The repository signs its metadata, not each package. |  |
 | `disable` | list of string | **Disable sources** Source files on the device to switch off. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "repositories": [
     {
-      "repositories": [
-        {
-          "name": "vendor",
-          "family": "debian",
-          "url": "https://repo.example.com/apt",
-          "suites": "stable",
-          "components": "main",
-          "key": "-----BEGIN PGP PUBLIC KEY BLOCK-----..."
-        }
-      ]
+      "name": "vendor",
+      "family": "debian",
+      "url": "https://repo.example.com/apt",
+      "suites": "stable",
+      "components": "main",
+      "key": "-----BEGIN PGP PUBLIC KEY BLOCK-----..."
     }
-    ```
+  ]
+}
+```
+
+</details>
+

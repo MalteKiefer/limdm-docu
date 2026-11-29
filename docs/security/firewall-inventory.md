@@ -1,5 +1,7 @@
 ---
+title: "Firewall inventory"
 description: "The read only inventory of every host firewall rule on a device."
+sidebar_position: 8
 ---
 
 # Firewall inventory

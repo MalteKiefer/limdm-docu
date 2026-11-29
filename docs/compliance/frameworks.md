@@ -1,5 +1,7 @@
 ---
+title: "Framework mapping"
 description: "How the checks map to BSI IT-Grundschutz, CIS Benchmarks and ISO/IEC 27001."
+sidebar_position: 3
 ---
 
 # Framework mapping

@@ -1,5 +1,8 @@
 ---
+title: "com.limdm.localusers (list)"
 description: "Create, change and remove local accounts."
+sidebar_position: 4
+sidebar_label: "com.limdm.localusers (list)"
 ---
 
 # `com.limdm.localusers` (list)
@@ -54,22 +57,26 @@ Console: **Local accounts**. Local accounts with groups, shell and SSH keys.
 | `users[].locked` | boolean | **Locked** |  |
 | `users[].authorized_keys` | list of string | **SSH keys** Public keys, one per entry, no options. |  |
 
-??? example "Example payload"
+<details>
+<summary>Example payload</summary>
 
-    ```json
+```json
+{
+  "users": [
     {
-      "users": [
-        {
-          "name": "svc-backup",
-          "groups": [
-            "backup"
-          ],
-          "shell": "/bin/bash",
-          "locked": false,
-          "authorized_keys": [
-            "ssh-ed25519 AAAA... backup@example.com"
-          ]
-        }
+      "name": "svc-backup",
+      "groups": [
+        "backup"
+      ],
+      "shell": "/bin/bash",
+      "locked": false,
+      "authorized_keys": [
+        "ssh-ed25519 AAAA... backup@example.com"
       ]
     }
-    ```
+  ]
+}
+```
+
+</details>
+

@@ -1,5 +1,7 @@
 ---
+title: "Declarations and library"
 description: "How declarations describe desired state and how the library keeps them as reusable items."
+sidebar_position: 2
 ---
 
 # Declarations and library

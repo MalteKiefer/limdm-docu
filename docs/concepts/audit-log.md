@@ -1,5 +1,7 @@
 ---
+title: "Audit log"
 description: "The append only, hash chained audit log and what it records."
+sidebar_position: 9
 ---
 
 # Audit log
