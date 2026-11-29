@@ -19,25 +19,33 @@ Library item `com.limdm.diskencryption`, assigned in a blueprint:
 {"escrow": true, "rotate_after_view": true, "require_all": true, "exclude": ["/boot"]}
 ```
 
-The compliance check `disk.recovery` fails while a LUKS volume has no escrowed key. With
+The compliance check `disk.recovery` fails while a LUKS volume has no escrowed key. Escrow
+covers the volumes the system opens at boot (`/etc/crypttab`) and those below `/` and
+`/home`; an encrypted USB stick or another LUKS disk the user attaches is not asked for. Wipe
+and lost mode still act on every LUKS volume. With
 `require_all` the check `disk.encryption` needs every local volume on LUKS except the mount
 points in `exclude` (an entry covers everything below it); without it only `/` counts. Every
 field with its limits: [`com.limdm.diskencryption`](../library/security/diskencryption.md).
 
 Two kinds of volume never count, with or without `exclude`: the EFI system partition (GPT
 type EFI system, or vfat mounted at `/boot`, `/boot/efi` or `/efi`), which the firmware reads
-and which cannot be encrypted, and removable or hotplugged media such as USB sticks (lsblk
-`RM` or `HOTPLUG`). The agent reports both in the inventory (`role: esp`, `removable`) and
+and which cannot be encrypted, and removable media such as USB sticks (lsblk `RM`, or `TRAN`
+usb on the device or any device below it). `HOTPLUG` alone does not count, since eMMC and SD
+controllers report it for built in storage, and `/`, `/boot`, `/usr`, `/var`, `/home` and
+`/sysroot` are never removable. The agent reports both in the inventory (`role: esp`, `removable`) and
 the device page marks them **not required** and **removable media** instead of a red badge.
 
 ## How the key is created
 
 Adding a key slot needs an existing passphrase, which only the user knows. Therefore:
 
-1. The desktop helper `limdm-desktop` asks the user at login, and then once a day while a
-   key is missing, with a dialog showing the company name and logo:
-   "*Company* needs a recovery key for the encrypted disk ...". The user can postpone.
-   The menu entry "Disk recovery key" starts it at any time.
+1. The desktop helper `limdm-desktop` opens the passphrase dialog by itself while a key is
+   missing, with the company name and logo: "*Company* needs a recovery key for the
+   encrypted disk ...". It opens half a minute after login and within a minute of the agent
+   reporting the volume; closing it postpones it by ten minutes, and it returns at the next
+   login until the key is escrowed ([Recovery key prompt](../desktop/index.md#recovery-key-prompt)).
+   **Set Up Recovery Key…** in the tray and the page **Disk Encryption** of the LiMDM app ask
+   for the same passphrase.
 2. The user enters the current disk passphrase. The helper sends it over
    `/run/limdm/agent.sock` to the agent. The agent accepts it only from a user with an
    active local session and allows five wrong passphrases per 15 minutes per user.

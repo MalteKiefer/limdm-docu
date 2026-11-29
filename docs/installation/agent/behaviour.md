@@ -11,7 +11,7 @@ Each cycle (default every 5 minutes) the agent renews certificates when due, app
 declarations, runs the compliance checks, collects inventory and checks in; the steps are
 in [Agent cycle](../../concepts/index.md#agent-cycle). In addition it
 
-* asks the server every minute whether a command or an agent update waits
+* asks the server every 30 seconds whether a command or an agent update waits
   ([Command delivery](../../concepts/commands.md#command-delivery)),
 * serves the desktop app, the tray and `limdm` on `/run/limdm/agent.sock`,
 * installs missing tools it needs once a day ([Dependencies](index.md#dependencies)),

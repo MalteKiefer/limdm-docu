@@ -31,11 +31,12 @@ in right away. An admin decides under **Configuration, Software, Requests** or o
   available app. Nothing is installed without the user.
 * **Approve and install** (Freigeben und installieren): the agent installs the app at once
   on the requesting device. The request then shows **installing**, **installed** or
-  **install failed** with the error; a failed install is tried again after an hour.
+  **install failed** with the error; a failed install is tried again after an hour. The
+  install runs once: when the user removes the app later, it stays removed.
 * **Deny**: the user may ask again.
 
 Timing: while a request is open the agent polls the server every 10 seconds instead of every
-minute (only while the server answers, and for at most 24 hours per request). The poll
+30 seconds (only while the server answers, and for at most 24 hours per request). The poll
 reports a decision made since the last check in, the agent checks in and shows the decision
 as a desktop notification in the user's language, so the answer arrives within about 10 to
 20 seconds. An install follows right after that check in; the user gets a notification with

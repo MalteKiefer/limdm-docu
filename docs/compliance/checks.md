@@ -23,7 +23,7 @@ Every built in check of catalog version `2026.11.3`, read from the agent's catal
 | `disk.recovery` | Disk encryption recovery keys are escrowed | 1 | the desktop helper asks the user; `na` without escrow declared |
 | `disk.tpm` | LUKS volumes are bound to the TPM | 1 | bound with the next recovery key rotation or `limdm-agent recovery-key --all` (with a PIN the user runs it) |
 | `agent.tpm_key` | Device key is held in the TPM | 2 | the next certificate renewal creates the key in the TPM; `na` without TPM 2.0 |
-| `boot.password` | Boot loader is password protected | 1 | via `com.limdm.bootloader`; GRUB: superuser with password; systemd-boot and Limine: editor off (they have no password); extlinux: `ALLOWOPTIONS 0`; unified kernel image with Secure Boot: passes (signed command line); no supported loader: not applicable |
+| `boot.password` | Boot loader is password protected | 1 | via `com.limdm.bootloader`; GRUB: superuser with password; systemd-boot and Limine: editor off (they have no password); extlinux: `ALLOWOPTIONS 0`; unified kernel image with Secure Boot and a `.cmdline` section: passes when no other loader is found; GRUB and the editors are checked together, one failing fails the check; no supported loader: not applicable |
 | `boot.secureboot` | Secure Boot is enabled | 2 | none |
 | `kernel.aslr` | Full ASLR is enabled | 1 | yes (sysctl) |
 | `kernel.ptrace` | ptrace is restricted | 1 | yes (sysctl; a stricter value is kept) |
@@ -176,7 +176,7 @@ Boot loader is password protected. Level 1.
 * **CIS:** 1.4.1 Ensure bootloader password is set; 1.4.2 Ensure access to bootloader config is configured
 * **BSI:** SYS.2.1, SYS.2.3
 * **ISO/IEC 27001 Annex A:** A.8.2, A.8.9
-* **Remediation:** via `com.limdm.bootloader`; GRUB: superuser with password; systemd-boot and Limine: editor off (they have no password); extlinux: `ALLOWOPTIONS 0`; unified kernel image with Secure Boot: passes (signed command line); no supported loader: not applicable
+* **Remediation:** via `com.limdm.bootloader`; GRUB: superuser with password; systemd-boot and Limine: editor off (they have no password); extlinux: `ALLOWOPTIONS 0`; unified kernel image with Secure Boot and a `.cmdline` section: passes when no other loader is found; GRUB and the editors are checked together, one failing fails the check; no supported loader: not applicable
 
 ### `boot.secureboot`
 

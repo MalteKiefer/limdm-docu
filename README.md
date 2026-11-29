@@ -21,21 +21,36 @@ broken link or anchor fails the build. `check-privacy.py` fails when a page load
 from another host: fonts, search, Swagger UI and every script are served from the site
 itself. There is no analytics and no CDN.
 
+## Source of truth
+
+This repository is the source of truth for the LiMDM documentation. The product repository
+has no `docs/` folder any more; its README, console help and code link here.
+
 ## Sync from the product
 
 ```sh
 python3 scripts/sync.py /path/to/limdm
 ```
 
-Re-imports `CHANGELOG.md` (with links into the product docs turned into site links) and
-`LICENSE` into `docs/`, `internal/server/openapi.json` and the vendored Swagger UI
-(`internal/server/web/static/vendor/swagger-ui`) into `static/api/`. Run `npm run build`
-afterwards.
+Re-imports `CHANGELOG.md` (links to `https://docs.limdm.com/` become site paths, so the build
+checks them) and `LICENSE` into `docs/`, `internal/server/openapi.json` and the vendored
+Swagger UI (`internal/server/web/static/vendor/swagger-ui`) into `static/api/`. Run
+`npm run build` afterwards.
 
-Everything else under `docs/` is maintained here. The pages were imported from the
-product's `docs/` folder, split into one topic per page; the library field references and
-the check catalog were generated from the product code (payload schemas and
-`internal/agent/checks.go`).
+Everything else under `docs/` is written here. The pages were imported from the product's
+former `docs/` folder, split into one topic per page; the library field references and the
+check catalog were generated from the product code (payload schemas and
+`internal/agent/checks.go`) and are updated by hand since.
+
+## Links from the product
+
+The product lists every page and anchor it links to in
+`internal/server/testdata/docslinks.txt`; its test `TestDocsLinks` rejects a
+docs.limdm.com link that is not in that list. Before moving or renaming a page or heading,
+check the list: a CI job could fetch it and fail when a listed URL has no page or anchor in
+`build/` (for each line, `build/<path>/index.html` must exist and contain `id="<anchor>"`).
+Keep old URLs working with `@docusaurus/plugin-client-redirects` and update the product's
+list in the same release.
 
 ## Layout
 
@@ -51,7 +66,7 @@ the check catalog were generated from the product code (payload schemas and
 | `static/assets/` | logo, favicon, fonts |
 | `static/api/` | `openapi.json` and the Swagger UI page under `swagger/` |
 | `static/.well-known/security.txt` | security contact (RFC 9116) |
-| `scripts/sync.py` | import from a LiMDM checkout |
+| `scripts/sync.py` | import of changelog, license and API reference from a LiMDM checkout |
 | `scripts/check-privacy.py` | third party resource scan of the built site |
 | `.github/workflows/pages.yml` | build, privacy scan, deployment to GitHub Pages |
 
