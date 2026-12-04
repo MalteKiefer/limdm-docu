@@ -24,7 +24,10 @@ Sysctl settings merge by key (a later item wins), modules as a union. Settings g
 kernel run a program as root are refused: `kernel.modprobe`, `kernel.core_pattern`,
 `kernel.poweroff_cmd`, `kernel.hotplug`, `kernel.usermodehelper.*` and `fs.binfmt_misc.*`.
 Blocked modules get `install <module> /bin/false` and `blacklist <module>` in
-`/etc/modprobe.d/70-limdm-custom.conf`. Both files are removed when nothing is declared.
+`/etc/modprobe.d/00-limdm-custom.conf` (the compliance hardening uses
+`00-limdm-hardening.conf`; the former 60 and 70 files are removed), so they take effect before
+vendor files, also on openSUSE. The remediation reports an error when a module stays
+loadable. Both files are removed when nothing is declared.
 
 ## Field reference
 

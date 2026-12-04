@@ -37,6 +37,16 @@ server with exit code, start, end and the last 16 KiB of stdout and stderr, and 
 **Script results** on the device page. While the device is offline it keeps the last 50
 results.
 
+A shebang line picks the interpreter (bash, python and so on); without one the body runs
+with `/bin/sh`, which is dash on Debian and Ubuntu. A failed script without a shebang says
+so in its error output. Scripts run as root with umask 022 and normal CPU priority, as when
+run by hand (since 0.31.0; before, they inherited the agent's umask 0077 and nice 10), so
+files they create are readable by other users. Their root journal lines (useradd, sudo,
+systemctl and so on) are shipped with the logs. Script and update commands run in the
+background one at a time; check ins and lock, lost mode or wipe commands do not wait for
+them. A run that was interrupted by an agent restart is reported as failed (interrupted),
+and script files a stopped run left in `/var/lib/limdm` are deleted at the next start.
+
 A script runs either every `interval_hours` (the first time right after it is declared) or
 on a `schedule`. A scheduled script runs at most once per slot: at the first agent loop after
 the slot time plus the jitter. A slot missed while the device was off or asleep runs once at

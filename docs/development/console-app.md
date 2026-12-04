@@ -52,10 +52,14 @@ Rules the checks enforce:
 * Translations: German and English for every text, one catalog per area
   (`src/areas/<area>/messages.ts`) plus `src/i18n/core.ts`, French, Spanish, Italian and
   Russian in `messages.<lang>.ts` and `core.<lang>.ts`; tsc and the i18n test fail on a key
-  missing in one language, the lint step on hardcoded visible text. The language follows the
-  browser until the user picks one ([Languages](i18n.md)).
+  missing in one language, the lint step on hardcoded visible text and on informal German
+  (the console uses Sie). The language follows the browser until the user picks one
+  ([Languages](i18n.md)).
 * Bundle budget (gzip): first load 290 KB (the shell and the core catalog; area catalogs load with their routes), a lazy
   chunk 120 KB, ECharts 220 KB, CSS 20 KB, a font 100 KB.
+* Feature areas in `src/areas`: activity, compliance, config, devices, home, inbox, logs,
+  reports, settings, updates, vulnerabilities and workloads. The settings sections and their
+  navigation groups are listed in `src/areas/settings/sections.ts`.
 * Shared building blocks live in `src/components` (settings forms, blueprint picker, badges,
   downloads, data grid); an area imports another area's code only through its routes.
 

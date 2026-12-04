@@ -27,16 +27,29 @@ Console: **Local accounts**.
 Merged by name. A missing account is created with a home and without a password, so it signs
 in with its SSH keys; an existing account is never renumbered. Shell and groups are kept in
 line: declared groups are added, groups an earlier version of the declaration added and that
-are no longer listed are removed, other memberships stay. Unlocking undoes only a lock the
-declaration set. `authorized_keys` are written root owned to
+are no longer listed are removed, other memberships stay. A declared shell must exist on the
+device. A lock is applied before shell and group changes, so a failing change never delays
+it, and ends the account's running sessions. Unlocking undoes only a lock the declaration
+set, and waits while an IT lock (`user_lock`), a device lock, lost mode or the offline lock
+holds the account; an account without a password stays password locked and signs in with
+its keys. `authorized_keys` are written root owned to
 `/etc/ssh/limdm_authorized_keys/<user>`, never into the home, and a drop in
 (`/etc/ssh/sshd_config.d/00-limdm-keys.conf`) makes sshd read them besides
-`~/.ssh/authorized_keys`. This drop in takes precedence over an `AuthorizedKeysFile` set with
-`com.limdm.ssh`. Accepted key types: `ssh-ed25519`, `ssh-rsa`, `ssh-dss`, `ecdsa-sha2-nistp256`,
+`~/.ssh/authorized_keys`. The drop in keeps the `AuthorizedKeysFile` sshd would use
+otherwise (one set with `com.limdm.ssh` or by the admin) and only adds the LiMDM key path
+(since 0.30.0). Accepted key types: `ssh-ed25519`, `ssh-rsa`, `ssh-dss`, `ecdsa-sha2-nistp256`,
 `ecdsa-sha2-nistp384`, `ecdsa-sha2-nistp521` and the `sk-` security key variants.
 
 Accounts removed from the declaration are locked, never deleted, and their key file is
-removed. The imperative user commands on the device page keep working.
+removed. The imperative user commands on the device page keep working. Releasing the device
+or removing the agent package removes `00-limdm-keys.conf` and
+`/etc/ssh/limdm_authorized_keys`; the accounts and their group memberships stay.
+
+This item manages local service and admin accounts. People who sign in with SSO are managed
+through the device user list of the [desktop login](../../installation/desktop-login.md);
+there, an account whose `/home/<name>` already exists is not created (the agent reports an
+error until the directory is moved or removed), and accounts the list removed cannot be
+unlocked.
 
 ## Field reference
 

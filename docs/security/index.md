@@ -16,6 +16,7 @@ not a tool: LiMDM provides technical controls and evidence for Linux clients
 | Topic | Page |
 |---|---|
 | Agent channel: mTLS, TLS 1.3, private device CA, signed commands and items | [Agent channel and mTLS](../concepts/agent-channel.md) |
+| Optional WireGuard transport: agent port only through a tunnel, peer identity from the socket, own nftables tables on hub and device | [WireGuard transport](../wireguard/index.md) |
 | Console sessions, sign in, rate limits, sealed values | [Console security](console.md) |
 | Roles and device scopes | [Roles and device scopes](../concepts/roles-and-scopes.md) |
 | Tenant isolation | [Tenants](../concepts/tenants.md#tenant-isolation) |
@@ -41,4 +42,5 @@ not a tool: LiMDM provides technical controls and evidence for Linux clients
 | Boot loader protection | [`com.limdm.bootloader`](../library/security/bootloader.md) |
 | WLAN, 802.1X and VPN profiles, EAP-TLS device certificates | [Network profiles](network.md) |
 | Console single sign on | [Single sign on](sso.md) |
+| Console only through the WireGuard tunnel, break glass access | [Console access through the tunnel](../wireguard/console-access.md) |
 | Desktop login through the identity provider | [Desktop login](../installation/desktop-login.md) |

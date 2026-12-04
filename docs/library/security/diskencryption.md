@@ -29,6 +29,23 @@ LUKS recovery key escrow, rotation, four eyes approval for key views and TPM 2.0
 with `systemd-cryptenroll` when its recovery key is escrowed; the recovery key stays valid
 ([TPM unlock](../../security/tpm.md)).
 
+How the recovery key gets onto the volume:
+
+* The desktop helper asks the user for the disk passphrase at the device itself (refused
+  from SSH, D-Bus activated processes, and while the same user has an SSH session). It
+  tells a wrong passphrase apart from other cryptsetup failures and removes a key slot it
+  added when the key could not be verified or stored. The reminder waits longer each time
+  it is closed (10 minutes, 1 hour, then daily) and offers **I do not know it**, which
+  informs IT and stops the reminders for that disk.
+* Wrong passphrases are counted per user over all volumes and kept across agent restarts:
+  5 within 15 minutes block that user, never another one (since 0.42.0).
+* New recovery keys use Argon2id on volumes that already use Argon2 (since 0.35.0). The
+  check `disk.kdf` flags LUKS1 headers and PBKDF2 key slots ([Check catalog](../../compliance/checks.md)).
+* `limdm recovery-key --all` adds no second key to escrowed or pending volumes; with a
+  `tpm2` entry it binds the TPM with the passphrase. TPM binding is refused in lost mode.
+* `disk.tpm` covers system volumes only and fails when no TPM token matches the declared
+  PCRs and PIN.
+
 Without `require_all` the check `disk.encryption` only looks at `/`. With it, every local
 volume must be on LUKS except the mount points in `exclude`; an entry covers everything below
 it (`/boot` also covers `/boot/efi`). The device page marks excluded volumes. The default

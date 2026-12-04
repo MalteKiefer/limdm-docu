@@ -25,13 +25,22 @@ compliance baseline are accepted: `AllowGroups`, `AllowUsers`, `DenyGroups`, `De
 `Banner`, `MaxSessions`, `MaxStartups`, `LogLevel`, `Port`, `ListenAddress`,
 `AuthorizedKeysFile`, `TrustedUserCAKeys`, `AuthorizedPrincipalsFile`, `Ciphers`, `MACs`,
 `KexAlgorithms`, `HostKeyAlgorithms` and `PubkeyAcceptedAlgorithms`. `PermitRootLogin` and
-similar are rejected. They go to `/etc/ssh/sshd_config.d/02-limdm-custom.conf`, after the
+similar are rejected. `Banner` takes only `none`, `/etc/issue` and `/etc/issue.net`, and
+`TrustedUserCAKeys`, `AuthorizedKeysFile` and `AuthorizedPrincipalsFile` only paths below
+`/etc/ssh/` or relative to the home directory; `AuthorizedKeysFile` keeps the effective value
+and only adds LiMDM's key path. They go to `/etc/ssh/sshd_config.d/02-limdm-custom.conf`, after the
 compliance drop in, so sshd keeps the baseline value where both set one. Changes are tested
 with `sshd -t` and rolled back on error; sshd is reloaded afterwards. A device without an SSH
-server reports the declaration as failed.
+server reports the declaration as failed. A declared `Port` or `ListenAddress` does not lock
+SSH out: the agent labels the port `ssh_port_t` under SELinux, opens it in firewalld or ufw,
+applies it also with socket activated SSH, checks after the reload that sshd listens on it and
+puts the previous configuration back if it does not.
 
 The banner writes `issue` to `/etc/issue` and `/etc/issue.net` and `motd` to `/etc/motd`. An
-empty field leaves its file alone.
+empty field leaves its file alone. A declared banner also appears on SSH logins (sshd points at
+`/etc/issue.net`) without a separate `com.limdm.ssh` option, and on GDM's login screen. The
+checks `files.banner` and `desktop.loginbanner` pass with it
+([Check catalog](../../compliance/checks.md)).
 
 ## Field reference
 

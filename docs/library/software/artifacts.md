@@ -28,11 +28,15 @@ from signed data.
 | `artifacts[].path` | text | `file` only: absolute, outside user writable and virtual directories |
 | `artifacts[].mode` | text | `file` only: octal, default `0644`, no setuid, setgid or sticky bit |
 
-Merged by hash and path (a later item wins). Each upload installs once per device: packages
+Merged by path or package name: a later item (a child blueprint's file or newer package)
+replaces the earlier entry. At most 100 artifacts per saved item, up to 1000 in a merged
+declaration. Each upload installs once per device: packages
 with the native package manager (dependencies from the configured sources), only on the
 matching family (`deb` on Debian and Ubuntu, `rpm` on Fedora, RHEL and SUSE, `apk` on Alpine,
 `pacman` on Arch), so one item can carry the package for every family. Flatpak bundles go to
-the system installation, scripts run once with `/bin/sh`, files are written as root. Removing
+the system installation, scripts run once under the interpreter of their shebang, files are
+written as root. Uploaded packages install under the agent's package lock; on Debian `apt-get
+install` runs with `--no-remove`. Removing
 an upload from the item does not uninstall it.
 
 Every kind acts as root, so devices install uploads only when they were enrolled with

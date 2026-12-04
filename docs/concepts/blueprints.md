@@ -49,7 +49,10 @@ inherited from a deleted blueprint and devices assigned to it are not reassigned
 version tables are append only. Secrets never enter them: login client secrets are stored
 sealed, network secrets masked ([Network profiles](../security/network.md#secrets)). Saves through the
 admin API create versions like console saves. With multi tenancy, restoring a deleted
-object is possible in the global view only.
+object is possible in the all tenants view only; it returns to the tenant its versions
+recorded ([Tenants](tenants.md#limits)). Both editors send the version they loaded
+(`If-Match`) and show a conflict when someone else saved first. Deleting a blueprint that
+has child blueprints is refused with 409 and names them.
 
 The editor saves in two steps: **Review changes** shows the diff against the stored
 version and the active devices that get the change (devices whose blueprint, or a
@@ -63,7 +66,12 @@ blueprint) and the diff. A blueprint change can go to **pilot devices first**: t
 map is saved as a copy of the blueprint (`<name>.pilot`, same parent) and set on the chosen
 devices of the blueprint. **Promote to all** saves the map into the blueprint as a new
 version, **Abort** drops it; both put the pilot devices back on what they had set before
-and delete the copy (audited as `blueprint.pilot` and `blueprint.pilot_end`).
+and delete the copy (audited as `blueprint.pilot` and `blueprint.pilot_end`). Only the
+blueprint's own devices can be pilot devices. While a pilot runs, deleting the pilot copy or
+its blueprint is refused (409), and **Promote to all** is refused (409) when the blueprint
+was saved during the pilot. Devices on a pilot keep the update ring and the catalog apps of
+the original blueprint. With tenants the copy is created in the original blueprint's tenant
+with its shared flag.
 
 ## Which blueprint a device gets
 

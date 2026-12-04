@@ -8,7 +8,10 @@ sidebar_position: 14
 
 | Symptom | Check |
 |---|---|
-| Agent cannot check in | `journalctl -u limdm-agent`; port 8444 reachable without proxy; certificate expired more than 180 days ago means enrolling again |
+| Agent cannot check in | `journalctl -u limdm-agent`; port 8444 reachable without proxy; certificate expired more than 180 days ago means enrolling again; with the WireGuard hub see [WireGuard troubleshooting](../wireguard/troubleshooting.md#status) |
+| Enrollment answers 400 `wg_public_key` | the server runs the WireGuard hub: enroll with the bundle ([Enrollment through the tunnel](../wireguard/enrollment.md)) |
+| `systemctl restart limdm-agent` is refused | by design (`RefuseManualStop`); the agent restarts itself after an enrollment, the watchdog starts a stopped agent within 5 minutes ([Agent restart](../wireguard/troubleshooting.md#agent-restart)) |
+| Server does not start after a WireGuard change | the start names the reason: missing drop in (`CAP_NET_ADMIN`), pool overlapping a host network, settings that differ from the running instances, or devices with a tunnel that the change would cut off ([WireGuard hub on the server](../wireguard/server.md)) |
 | `TLS handshake error ... bad certificate` in the server log | an agent with a revoked or foreign certificate, or a scanner |
 | Enrollment fails with fingerprint mismatch | fingerprint copied from another server, or a proxy on 8444 |
 | Devices stay `pending` | no status yet; first check in takes up to one interval |

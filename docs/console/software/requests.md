@@ -17,6 +17,12 @@ catalog**:
 * **Approve for everyone** creates the entry in mode available.
 * **Deny** keeps the catalog as it is.
 
+Linking a request to an existing catalog app is refused (409) when the device would never
+receive that app (paused, out of scope, unsigned or from another remote). With four eyes
+approval on, **Approve for everyone** is refused (409) when it would unpause an app that
+needs approval or open a request only app with a vendor repository. Approved requests no
+longer expire; the 90 days apply only to the **Requests** list.
+
 Users see their requests and the decision under **My requests**. Only Flathub and managed
 remotes that are allowed can be requested; the agent allows 20 searches a minute and 20
 unsent requests.
@@ -36,7 +42,7 @@ in right away. An admin decides under **Configuration, Software, Requests** or o
 * **Deny**: the user may ask again.
 
 Timing: while a request is open the agent polls the server every 10 seconds instead of every
-30 seconds (only while the server answers, and for at most 24 hours per request). The poll
+30 seconds (only while the server answers, and for at most one hour per request). The poll
 reports a decision made since the last check in, the agent checks in and shows the decision
 as a desktop notification in the user's language, so the answer arrives within about 10 to
 20 seconds. An install follows right after that check in; the user gets a notification with

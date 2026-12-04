@@ -6,51 +6,94 @@ sidebar_position: 8
 
 # Four eyes approval
 
-**Settings**, **Security**, **Four eyes approval** makes a second administrator approve:
-wipe, lost mode, scripts, package downgrades, role changes of console users, every change to an administrator
-account (adding one, disabling or enabling one, resetting a local administrator's
-credentials), admin API tokens, risk exceptions (the approving admin is recorded as their
-approver), and optionally recovery key views, remote shell sessions and shutting down or
-restarting containers and VMs ([Containers and VMs](../console/workloads.md)).
-It also covers the declarations that act like a script, so one administrator cannot reach
-root on devices without a second one:
+**Settings**, **Security**, **Four eyes approval** makes a second administrator approve
+what one administrator could otherwise use to take over devices, accounts or the approval
+itself. With the setting off everything runs directly.
 
-* saving or rolling back a library item (console and admin API) of the types
-  `com.limdm.scripts`, `com.limdm.sudo`, `com.limdm.localusers`, `com.limdm.repositories`,
-  `com.limdm.login` (desktop login and its PAM setup), `com.limdm.ssh`, `com.limdm.polkit`,
-  `com.limdm.certificates` (system trust anchors), `com.limdm.artifacts` (installs uploaded
-  packages as root; the upload itself needs its own approval), and `com.limdm.files` when a path needs
-  `allow_scripts` on the device (outside `/etc/motd`, `/etc/issue`, `/etc/issue.net`,
-  `/etc/motd.d/`, `/srv/`, `/etc/opt/`, `/var/opt/`). Other types (packages from the
-  configured repositories, firewall, updates, compliance and so on) are saved directly;
-* catalog apps that are required or bring a vendor package repository (an icon uploaded
-  with the request is not kept; Flathub icons are fetched again);
-* console administrators from group mappings: while the setting is on, a mapping of a
-  directory group or OIDC `groups` claim to `admin` is ignored, the person gets the strongest
-  other mapped role or none, and accounts from groups do not count as administrators. Add
+## What waits for approval
+
+* **Commands:** wipe, lost mode, scripts, package downgrades and the removal of firewall
+  rules (`firewall_remove_rule`), also as bulk actions and through the admin API. Retiring a
+  device (single or bulk) becomes a request too. Optional: recovery key views, remote shell
+  sessions, and stopping or restarting containers and VMs
+  ([Containers and VMs](../console/workloads.md)).
+* **Library items that act like a script:** saving or rolling back (console and admin API)
+  an item of the types `com.limdm.scripts`, `com.limdm.sudo`, `com.limdm.localusers`,
+  `com.limdm.repositories`, `com.limdm.login` (desktop login and its PAM setup),
+  `com.limdm.ssh`, `com.limdm.polkit`, `com.limdm.certificates` (system trust anchors) and
+  `com.limdm.artifacts` (installs uploaded packages as root). Some types only in part:
+  `com.limdm.files` when a path needs `allow_scripts` on the device (everything except
+  `/etc/motd`, `/etc/issue`, `/etc/issue.net` and `/etc/motd.d/`), `com.limdm.logging` with
+  custom log roots, `com.limdm.firewall` with a remove list, and `com.limdm.customchecks`
+  with an osquery query. Other types (packages from the configured repositories, updates,
+  compliance and so on) are saved directly. Assigning an approved item to a blueprint needs
+  no further approval.
+* **Uploaded packages:** an upload becomes installable only after approval.
+* **Software catalog:** apps that are required or bring a vendor package repository.
+  **Approve for everyone** of a software request is refused (409) when it would unpause such
+  an app or open a request only app with a vendor repository.
+* **Accounts and tokens:** adding an administrator, every change of an administrator account
+  and every role change, resetting a local administrator's credentials, and admin API
+  tokens.
+* **Risk exceptions:** the approving admin is recorded as their approver.
+* **Settings that weaken four eyes** (`settings.save`, decided by global admins only; the
+  settings `PATCH` answers `202`): turning four eyes or one of its options off, changing the
+  SSO issuer, client ID, client secret, allowed domain or role groups, enabling local login,
+  switching off `require_mfa` and changing `mfa_acr`. The audit entry of such a request names
+  the settings section and what it weakens, not the whole settings document.
+* **Administrators from group mappings:** while the setting is on, a mapping of a directory
+  group or OIDC `groups` claim to `admin` is ignored, the person gets the strongest other
+  mapped role or none, and accounts from groups do not count as administrators. Add
   administrators explicitly, which needs an approval.
 
-The item, app or token is validated when requested and signed or created when approved, in
-the name of the requester. A new admin API token is shown once to the approving admin, who
-hands it over. Assigning an approved item to a blueprint needs no further approval. New local
-administrator credentials after an approved add or reset are shown once to the approving
-admin, who hands them over, so the requester never holds a second administrator account. A
-remote shell approval names the local user: an approval for one account never opens a shell
-as another. The action is stored as a request under **Approvals** (with an optional reason;
-for recovery keys the reason or ticket reference is required) and announced as
-`approval.request`. Another admin approves or rejects it; the requester can never decide
-their own request, also not through an API token they created. An approved command or role change runs at once, in the name of the
-requester, with the approval number and the approver in its audit entry. An approved
-recovery key view or remote shell opens for the requester once, within one hour. Requests nobody decides
-expire after 24 hours. Request, approval, rejection, expiry and use are audited. Bulk
-scripts create one request per device; commands from the admin API create a request too
+## How a request is decided
+
+The action is stored as a request under **Approvals** (with an optional reason; for recovery
+keys the reason or ticket reference is required; reasons up to 500 characters) and announced
+as `approval.request`. The item, app or token is validated when requested and signed or
+created when approved, in the name of the requester. An approved command or role change runs
+at once, with the approval number and the approver in its audit entry. An approved recovery
+key view or remote shell opens for the requester once, within one hour; a remote shell
+approval names the local user and never opens a shell as another account. Requests nobody
+decides expire after 24 hours. Request, approval, rejection, expiry and use are audited.
+Bulk scripts create one request per device; commands from the admin API create a request too
 and answer `202` with its ID ([Commands](../api/endpoints.md#commands)).
 
-The setting can only be switched on with at least two active administrators (with one,
-nobody could approve), and while it is on the second to last admin cannot be demoted or
-disabled. The recovery key and remote shell options require the main switch. With the
-setting off everything runs directly as before. Roles derived from directory groups follow
-the directory, except that they never grant the admin role while the setting is on. While it is on, the approver of a
-[risk exception](../compliance/policy.md#risk-exceptions) must be someone other than the admin who
-records it. With several tenants a request belongs to the requester's tenant (for a global
-administrator: the tenant of the device or user concerned) and is decided there.
+Before an approval runs, the server checks again:
+
+* **Nobody decides their own request**, also not through an identity they hold. Each side is
+  traced to every person behind it: an API token to its creator (a token made by a token to
+  that one's creator, and so on), and to whoever received the secret of a token or the
+  credentials of a local account (`handed_to`). A new admin API token or new local
+  administrator credentials are shown once to the approving admin, who hands them over and is
+  recorded as their holder. So neither the requester nor the approver can use a handed over
+  identity to decide alone.
+* **The requester may still ask for it:** the account is enabled (or the token valid and not
+  read only), still has the role the request needs and still sees the device it is about.
+  Otherwise the approval is refused.
+* **Nothing changed in between:** an approved settings or account change made against an
+  older state is refused instead of undoing the changes saved since (for example a disabled
+  account enabled again).
+* **Scope limited tokens** (API tokens with `scopes`) cannot approve requests for accounts or
+  tokens (`user.add`, `user.update`, `user.reset`, `token.add`).
+
+## Tenants
+
+A request belongs to the tenant the requester works in: a tenant account's tenant, or the
+tenant a global administrator views; in the all tenants view the tenant of the device or
+account concerned. Requests that act for the whole installation (settings, the catalog,
+global accounts and tokens, library items of the all tenants view) belong to no tenant:
+tenant accounts cannot read them, and they are decided in the all tenants view only. An
+approval is refused when its content names another tenant than the one it was filed in.
+Settings payloads in the approval list are reduced for callers without the admin scope. See
+[Tenants](tenants.md#audit-notifications-approvals).
+
+## Switching it on and off
+
+Four eyes needs at least two active global administrators (accounts without a tenant, not
+derived from a directory group): with one, nobody could approve. While it is on, the last two
+administrators cannot be demoted or disabled. The recovery key, remote shell and workload
+options require the main switch. Switching four eyes or an option off is itself a request
+another global administrator approves. While it is on, the approver of a
+[risk exception](../compliance/policy.md#risk-exceptions) must be someone other than the admin
+who records it.

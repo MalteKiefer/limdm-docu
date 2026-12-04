@@ -10,6 +10,1363 @@ All notable changes, newest first. Versions follow [Semantic Versioning](https:/
 Dates are release tag dates. **Breaking** marks changes that need action from operators or
 change behavior they rely on.
 
+## 0.45.0 (2026-12-04)
+
+The agent's WireGuard tunnel coexists with desktops and other VPNs: NetworkManager leaves `limdm0` alone and the tunnel UDP is routed past a full tunnel VPN, with an automatic fallback through the VPN and a per device switch.
+
+### Added
+- Agent: `limdm0` is hidden from NetworkManager. The agent marks the interface unmanaged with a NetworkManager conf.d drop in, so GNOME does not show the management tunnel and NetworkManager leaves it alone by default. When NetworkManager manages `limdm0` anyway (a later conf.d file that sets `unmanaged-devices=` without `+=`, a runtime `nmcli` override), the agent reports a device event ([NetworkManager](/wireguard/troubleshooting/#networkmanager)).
+- Agent: WireGuard packets bypass a catch all tunnel route of a full tunnel VPN (OpenVPN `redirect-gateway` and `def1`, FortiClient, openfortivpn, openconnect and AnyConnect full tunnel, route based NetworkManager VPNs including NetworkManager WireGuard). `limdm0` sets the firewall mark `0x1092`, and the rule `fwmark 0x1092 lookup 4242` (preference 42) sends the encrypted UDP to the hub endpoint through table 4242, which holds one route: the endpoint through the physical uplink. The rule `to <hub address> lookup main` (preference 43) keeps the hub address in the main table, where only the hub /32 is routed into `limdm0`, ahead of the tables of Tailscale, NetBird, wg-quick and NetworkManager WireGuard. An unmarked `ip route get` to the endpoint decides whether to bypass: only when that route goes through a tunnel interface, is a catch all route (IPv4 /1 or shorter, IPv6 /4 or shorter, matched with `ip route get fibmatch`) and the endpoint is a public address. The uplink is the default route of the main table through a gateway on a physical interface (lowest metric), else a host route through such a gateway. A VPN route that targets the endpoint specifically is respected. Trade off: the local network sees the hub endpoint and the timing of the tunnel; the content stays encrypted ([other VPNs](/wireguard/troubleshooting/#other-vpns)).
+- Agent: fallback without the bypass. When the tunnel gets no handshake within 3 minutes after the bypass was set, the agent builds it again without the bypass (the endpoint through the other VPN), reports a device event and keeps that while it works. While it waits for the first handshake, the agent checks the tunnel every 60 seconds, independent of the poll interval. Behind a VPN that drops the bypassed UDP the tunnel is down for about 3 to 6 minutes each time the bypass is tried again: after an uplink route or endpoint change, after an agent restart and every 24 hours. `limdm-agent enroll --bundle` tries a slot once more without the bypass when it gets no handshake with it, and keeps the bypass off for the following slots and for the device tunnel of the same run.
+- Agent: `"wg_bypass": false` in /etc/limdm/agent.json turns the bypass off on one device (default true). The agent then sets no rule 42 and no table 4242 route and removes those it set; the WireGuard UDP follows normal routing as with 0.44. Rule 43 and the NetworkManager drop in stay. The agent reads the setting at its start.
+- Agent: VPN kill switches. A kill switch that drops UDP outside its tunnel (Mullvad's nftables rules, for example) drops the bypassed packets: the agent falls back through the VPN as above, with the outage repeating after each network change and every 24 hours. An exception for UDP to the address and port of `LIMDM_WG_ENDPOINT` avoids it, and so does `wg_bypass: false`. A kill switch made of routes (ProtonVPN on Linux, not verified with the app) does not stop the bypass.
+- Agent: no bypass, the endpoint keeps normal routing as with 0.44: for policy based IPsec (strongSwan, libreswan; see [IPsec](/wireguard/troubleshooting/#other-vpns)), for an endpoint with a private or 100.64.0.0/10 address, on kernels without `ip route get fibmatch` (before 4.13), for uplinks without a gateway (many LTE modems in raw IP mode), PPP and PPPoE uplinks and multipath default routes, and without nftables when the uplink has a strict reverse path filter (`rp_filter` 1, device event).
+- Agent: on every device with a tunnel, also without another VPN, the agent sets the mark, rule 43, the conntrack rules that save and restore the mark in the table `inet limdm_tunnel` and `net.ipv4.conf.all.src_valid_mark=1` (needed with a strict reverse path filter; it stays set after the tunnel is removed). Rule 42 and the table 4242 route exist only while the agent bypasses. `limdm-agent enroll --bundle` loads `inet limdm_tunnel` before it tries the slots and removes it after a failed enrollment only when it created it. Interfaces are classified through sysfs: tun and tap devices count as tunnels, an interface backed by hardware as uplink, a dummy interface never. A table 4242 route whose interface is down is removed, so the endpoint uses normal routing until an uplink is back.
+- Agent: preferences 42 and 43, table 4242 and the mark `0x1092` are reserved on devices with a tunnel. Rules and route carry `protocol kernel`, which systemd-networkd does not remove as foreign (not verified for every networkd version). The agent owns rule 42 exactly, preference 43 rules only for hub addresses it knows, and empties table 4242 only while the device has a tunnel; other rules at these preferences and other routes in table 4242 of a device without a tunnel stay. A missing table 4242 after a boot counts as empty.
+- Agent: a removed rule 42 or 43, mark or NetworkManager drop in is restored at the next check and reported as a device event; a removed table 4242 route is restored without an event (the kernel drops it with the uplink's address). New device events: routing past other VPNs not set up, fallback through the other VPN, bypass skipped because of the reverse path filter, firewall mark not set, NetworkManager drop in not written, NetworkManager still manages `limdm0`, state restored. They are device events, not tamper audit entries: root on the device can suppress them.
+- Documentation: the WireGuard transport has its own section ([WireGuard](/wireguard/)) with server setup, enrollment, console access and troubleshooting. The console links it from Settings, WireGuard, from Add device with a bundle and from the management tunnel card of a device; the glossary explains management tunnel, hub, enrollment bundle, bootstrap slot and admin peer.
+
+### Changed
+- Settings: the WireGuard page is called WireGuard in the navigation instead of Console access, so it is no longer confused with the network lists of the same name.
+
+### Fixed
+- Settings, Agents: the text shown without a release says the server looks for releases every hour (it said daily).
+
+### Upgrade notes
+- Only installations with the WireGuard hub on are affected: 0.45.0 changes the routing of every device with a management tunnel within the 6 hour rollout window. Roll it out in stages: before the release is fetched, raise **Settings, Agents, Hold for new releases** (`agent_release_hold`, `agent_release_hold_minutes`) to a few days; install 0.45.0 by hand with `install-agent.sh` on one device per distribution and VPN client; check `ip rule` (preference 43, and 42 while bypassing), `ip route show table 4242` and the device events; then lower the hold ([Upgrades](/operations/upgrades/#agent-045)).
+- Devices with a VPN kill switch need an exception for UDP to the address and port of `LIMDM_WG_ENDPOINT`, or `"wg_bypass": false` in their agent.json, otherwise the tunnel is down for minutes after each network change.
+- systemd-networkd hosts (Ubuntu server with netplan, Debian with networkd): the rules carry `protocol kernel` and should survive `systemctl restart systemd-networkd`. When a "restored" device event follows such a restart, set `ManageForeignRoutingPolicyRules=no` and `ManageForeignRoutes=no` ([systemd-networkd](/wireguard/troubleshooting/#systemd-networkd)).
+- The server offers no agent downgrade; the watchdog rolls back a failed update. An agent rolled back to 0.44 leaves rule 42 and 43, table 4242 and the NetworkManager drop in behind. Remove them as root: `ip rule del pref 42 fwmark 0x1092 lookup 4242`, `ip -6 rule del pref 42 fwmark 0x1092 lookup 4242`, `ip rule del pref 43 to <hub address> lookup main`, `ip route flush table 4242`, `ip -6 route flush table 4242`, `rm /etc/NetworkManager/conf.d/90-limdm-tunnel.conf` and `nmcli general reload conf`. A later 0.45 agent takes its rules over again.
+- `limdm-agent enroll --bundle` restarts a running agent itself (about 10 seconds); otherwise the watchdog starts it within 5 minutes. `systemctl restart limdm-agent` is refused (tamper protection).
+- `install-agent.sh` needs `limdm_<version>_SHA256SUMS` and `limdm_<version>_SHA256SUMS.sig` of the release next to the package, also with `--bundle`.
+- NetBird on the server adds `iifname "wt0" accept` rules to the hub table `inet limdm_wg`. They accept traffic arriving on NetBird's interface `wt0`, also ahead of the hub's drops for that interface, never traffic of `limdmhub0`, whose rules stay. The hub reloads its table at each sync, which removes them until NetBird adds them again ([NetBird](/wireguard/troubleshooting/#netbird)).
+
+## 0.44.0 (2026-12-04)
+
+WireGuard transport, off by default: with the hub on, agents reach the server only through a WireGuard tunnel and new devices join with an enrollment bundle. The console stays public unless `LIMDM_WG_CONSOLE_ONLY` is set. Reviewed in four independent rounds; not yet run on a real device, so test it on one device before switching a fleet.
+
+### Added
+- WireGuard hub: with `LIMDM_WG_ENDPOINT` (the public host:port written into configs) the server runs the WireGuard interface `limdmhub0` and gives every device, enrolling installer and admin one /32 of `LIMDM_WG_POOL` (default 10.88.0.0/16, the server takes the first address). The pool must lie inside one private range (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16; the agent takes only private tunnel addresses) and must not overlap an address or route of another interface of the host (refused at start: the filter would cut the host off that network); choose a pool that no device LAN uses either, the agent reports a hub address inside a network of the device as an event. `LIMDM_WG_LISTEN_PORT` (default 51820), `LIMDM_WG_INTERFACE` (never `limdm0`, the agent's own tunnel, so a server that is also a managed device keeps both) and `LIMDM_WG_MTU` (default 1420) set the UDP port, the interface name and its MTU. With the hub on, agents reach the agent API only through the tunnel (the former `LIMDM_WG_REQUIRED` is implied; `false` is refused). The agent listener then binds the hub address by default; `LIMDM_AGENT_LISTEN` may still name all addresses (logged, the filter keeps the port closed outside the tunnel), another specific address is refused. A device address works only with that device's client certificate. Off by default: without `LIMDM_WG_ENDPOINT` nothing changes. Only host installs (deb, rpm, tarball) can run the hub: the distroless container image has neither `ip`, `nft` nor the capability.
+- Tunnel identity from the socket: a request counts as a peer only when its connection arrived at the hub address, and the peer is the connection's own far end. `X-Forwarded-For` and PROXY headers never name a peer or the host; `LIMDM_TRUSTED_PROXIES` or `LIMDM_AGENT_PROXY_PROTOCOL` ranges that overlap the pool are refused at start, PROXY protocol sources that overlap it also when saved in Settings, Operations. With the hub on the agent listener reads no PROXY header at all (the agent port is closed on every other interface, no load balancer reaches it). The host itself (a request from the hub address) reaches the agent API only with a device certificate, never the enrollment routes, and its first request is logged, so a local proxy pointed at the hub address shows and brings nobody in through enrollment.
+- The console stays public by default. `LIMDM_WG_CONSOLE_ONLY=true` limits it to admin peers; /healthz, /readyz, /install.sh, /scim/ and /network/crl.pem stay open, /metrics only without the opt in (scrape it through the tunnel then). The console knows no host exemption: a request from the hub address (the host, or a reverse proxy on it whose upstream is the hub address) counts as outside the tunnel. Admin peers are recognised by the socket's far end alone. With `LIMDM_WG_CONSOLE_ONLY=true` they pass the console's allowed and blocked networks (the tunnel is then the only way in and authenticated by its key), whatever their role; without it the lists apply to them like to anybody (add the pool to the allowed networks to let them in when an allow list is set). With the opt in the console listener must be reached directly through the tunnel: `LIMDM_LISTEN` on the hub address or all addresses, no reverse proxy (`LIMDM_TRUSTED_PROXIES` set is refused at start), its own certificate. Break glass is `limdm-server wg-admin add LOGIN` on the host (over SSH): it prints console access for that account, used from the admin's machine. Admins using the console through the tunnel keep its public name (certificate, OIDC redirect, WebAuthn): resolve that name to the hub address on their machines (split horizon DNS or /etc/hosts) instead of opening the hub address in the browser.
+- nftables filter: the hub installs its own table `inet limdm_wg`. Peers reach only the agent port of the hub address, admin peers also the console ports (listener and public URL port), nothing else of the host; nothing is forwarded to or from the hub interface (this covers ports published by Docker); the host only answers into the tunnel and opens no connection to a device; no other interface may send pool addresses or reach the agent port. Other tables (Docker, firewalld, ufw) are never touched, so open there only what the hub needs: the UDP port publicly, and on the hub interface the agent port (plus the console ports with `LIMDM_WG_CONSOLE_ONLY`), never a trusted zone or an allow all for the interface, so the host's firewall stays a second layer: firewalld `firewall-cmd --permanent --add-port=51820/udp`, `firewall-cmd --permanent --new-zone=limdm`, `firewall-cmd --permanent --zone=limdm --add-interface=limdmhub0`, `firewall-cmd --permanent --zone=limdm --add-port=8444/tcp`; ufw `ufw allow 51820/udp`, `ufw allow in on limdmhub0 to 10.88.0.1 port 8444 proto tcp`. Every 10 seconds the hub checks that its table is still loaded and reloads it at once when a flushed ruleset removed it. Without the `nft` command the hub refuses to start.
+- Enrollment bundle: with the hub, a new enrollment token comes with a bundle holding the token, the CA fingerprint and one bootstrap slot (its own WireGuard peer and key) per use, so installers running at the same time never share a key. A slot enrolls only with its own token. An installer picks a random slot and tries the next one when the server refuses the slot (403 with the header `X-Limdm-Slot: refused`: used, ending, revoked or of another token) or on a network error; a bad token answers 401 through a slot, other 403 answers (TPM) end the attempts. The same WireGuard key, certificate public key (a CSR signed again for the same key counts) and token within 10 minutes get the same answer again (device, certificate, tunnel) without a second token use, so an answer lost on the way strands nothing, also with a one use token or the last use: a used slot stays 10 minutes and still reaches `GET /api/v1/ca`, `POST /api/v1/enroll/check` (204 with its own token) and `POST /api/v1/enroll`, which answers there only that repeat and refuses anything else with the slot header; the last use ends the other slots, never the used one before its 10 minutes. All slots end with the token (also inside the revocation of the token). Add device offers the bundle as limdm-enroll-<id>.json and a one line command that hands the file to root and runs the console installer with `LIMDM_BUNDLE=FILE`. `install.sh` takes only a bundle that is root's, not writable by group or others and not a symbolic link, reads it once and checks its CA fingerprint and tunnel server against the ones pinned in the script, hands a bundle on a device that is enrolled already to `limdm-agent enroll --bundle` after the agent update (the agent decides, see the rollout below), refuses an approved agent release older than 0.44.0 before it writes anything (enroll.conf, bundle copy), writes `bundle =` into enroll.conf, accepts `bundle =` in an existing enroll.conf, skips the token check (the agent port is not reachable before the tunnel) and deletes the bundle file after enrolling unless `LIMDM_KEEP_BUNDLE=true`. With the hub on, a plain token enrollment is refused with a text that points to the bundle (400, `wg_public_key`).
+- Pool limits: a tenant holds at most 1000 bootstrap slots, revoked ones counting during their 10 minute quarantine (409). `LIMDM_WG_TENANT_QUOTA` caps the addresses one tenant may hold, live ones and quarantined ones (default 0: only the pool size with one tenant); an enrollment through a slot of the tenant's own token takes no share of its own, the slot held it already. Slots of revoked or expired tokens count during their quarantine, so creating and revoking tokens cannot hold addresses outside the share; only slots an enrollment went through do not count (their device does). With more than one tenant and `LIMDM_WG_TENANT_QUOTA` 0 each tenant may hold 1000 addresses (logged at start); set it to size the shares. An account creates at most 30 tokens within 5 minutes while the hub runs and holds at most 5 console access peers (409), 10 created within 5 minutes (429). A full pool answers 503 with a clear text instead of 500. Each peer records its tenant at creation, so quotas and the audit of later revocations do not depend on rows that may be gone.
+- Agent: the management tunnel `limdm0` through the kernel module, without NetworkManager, so servers and minimal installs work too. The device makes its own key (it never leaves the device), the agent restores the tunnel at start and removes it on release, retire and wipe. `limdm-agent enroll --bundle` and `install-agent.sh --bundle` enroll through a bootstrap slot; the bundle file is deleted after a successful enrollment unless `--keep-bundle`. agent.json gains `wg_public_key`; tunnel setup by the service and by `enroll --bundle` is serialized with the lock file /etc/limdm/wg.lock. Tunnel traffic never goes through a proxy. A tunnel that does not come up is reported as device event. Per slot the agent tries every address of the endpoint and waits 6 seconds for a handshake on each. Under outbound deny, `limdm-agent enroll --bundle` opens UDP to the bundle's endpoint addresses and TCP to the hub address and agent port in the firewall that drops (nft table `inet limdm`, firewalld policy `limdm-egress` or ufw) for the enrollment, recorded in /etc/limdm/enroll-egress.json; the next successful firewall sync, which then carries the tunnel, closes them, at the latest after one hour.
+- Poll and check in answers carry the device's current tunnel (`wg`), so a changed endpoint reaches the fleet; the agent stores and applies it. Address and hub address of a peer never change. The hub key cannot be pushed this way: a device reaches the hub only with the key it has.
+- `limdm-server wg-admin add|list|revoke`: break glass console access on the command line, a wg-quick configuration with a key shown once; `add` needs an enabled account in an enabled tenant (403 otherwise), `revoke` refuses a device's tunnel (retire or delete the device instead, so the agent releases itself).
+- Settings, Console access: the hub state (with `console_only` and, for accounts that see the whole fleet, the peers by kind and the devices without a tunnel, which cannot reach the server while the hub runs; a record replaced by a newer enrollment of the same machine ID does not count, retire those after the rollout), your console access peers (a global admin sees and revokes all) and "Create access" for every console account, which shows a wg-quick configuration once as text and file limdm.conf (wg-quick names the interface after the file). The private key is made on the server and stored nowhere; the configuration explains the split horizon name. API: `GET /api/v1/wireguard` (every role, `devices_without_tunnel`), `GET`, `POST /api/v1/wireguard/admin-peers`, `DELETE /api/v1/wireguard/admin-peers/{id}`; the device detail has `tunnel` (address and last handshake, null without the hub), shown in the device's network tab. Handshakes come from the instance that answers, read at its last sync; with several instances a handshake on another one shows as unknown.
+
+### Changed
+- Server unit: unchanged for servers without the hub, which keep running without any capability and without `AF_NETLINK`. Servers with the hub install the drop in shipped as /usr/share/limdm/limdm-server-wireguard.conf to /etc/systemd/system/limdm-server.service.d/wireguard.conf (`CAP_NET_ADMIN`, `AF_NETLINK`); a start without it names the drop in. Hosts need the wireguard and nf_tables modules loaded at boot, e.g. with /etc/modules-load.d/wireguard.conf, because the unit may not load modules. The deb and rpm packages suggest nftables and iproute2.
+- The hub checks the kernel at every sync (once a minute and at each change), never a cache: the interface exists, is a WireGuard device, is up with the hub address and MTU, carries the hub key, listen port and exactly the live peers (repaired when not); the nftables table is reloaded atomically each time, and a missing table is noticed within 10 seconds (nftables.service restart, a flushed ruleset). Revocations never fail open: a revoked peer stops counting for the source checks right after the database read and is taken off the interface even when the link or filter step fails. One instance revokes ended peers at a time (the others resync with the result), taking the audit lock before peer rows like enrollments and the console's revoke, so they cannot deadlock. An interface of another kind under the name is refused before anything is loaded. A failed start removes its peers and table; shutdown removes the table also when the interface is gone. Without a loadable filter (the table gone and its load failing) every peer is taken off the interface, the link stays, until a load succeeds. A start with the hub off removes every WireGuard interface carrying the hub key and the table: always when the hub ran at the last start, and on every other host too when it finds such an interface (the recorded state keeps the interface name of the last hub after the hub is turned off); when that cleanup fails (no `CAP_NET_ADMIN`) the start is refused, so keep the drop in until each host started once with the hub off. A hub started under a new `LIMDM_WG_INTERFACE` removes the interface of the old name first (it would hold the UDP port). A peer silent for 5 minutes is taken off and put back (at most every 10 minutes), so a device whose clock went back can handshake again.
+- Peer lifetimes: a retired device keeps its peer, which reaches nothing but the 410 retire answer, until that answer was delivered (then two minutes) or until its certificate can no longer be renewed (180 days after it expires), also when the record is deleted; a device deleted without retirement loses it at once, as does a device whose certificate expired beyond the renewal grace. A retired WireGuard device comes back only with a new bundle (enroll again). A wiped device keeps its peer one hour for its final reports. Console access ends with the account (disabled, deleted, without role, moved to another tenant, its tenant disabled, deleted or inactive in the directory) and with its sessions (sign out everywhere, credential reset or change, account edit). Revoked addresses wait 10 minutes before they are handed out again; the retention job deletes revoked peers after 30 days (their audit entries stay).
+- An enrollment that sends a WireGuard key already used by a live peer is refused (409) instead of replacing that peer, so nobody can take over another device's tunnel with its public key.
+- Audit: WireGuard peer entries name the first 8 characters of a public key instead of the whole key and are filed under the peer's tenant, also when a super admin acts in another tenant's view. `limdm-server backup restore -replay` applies `wg.peer.revoke` again.
+- Disaster recovery: the hub's private key is wg-hub.key in the CA directory; back it up with the CA directory (a new hub key triggers a backup like a key rotation), since every device trusts its public key and it cannot be pushed: losing it means every device enrolls again. Every instance must use the same key; an instance with another one refuses to start (after a deliberate change remove the record: `DELETE FROM settings WHERE key = 'wg_hub_key'`).
+- Hub settings are recorded once a start succeeded (`wg_state` in settings, with the interface name), and each instance records in `server_instances.wg_on` whether it runs the hub. An instance with an endpoint, listen port, pool, console rule or interface other than the running instances refuses to start (stop all to change them); an instance with the hub refuses to start while a live instance runs without it (also one of an older version); an instance without the hub that finds the hub on while it runs logs an error and answers the agent API with 503 (and, when the installation runs with `console_only`, the console with 403 except the open paths) until it is restarted with the hub settings. Turning the hub off or changing its listen port or pool while devices have a tunnel, or live peers outside the pool, is refused, since the agents reach the server only through the tunnel; `LIMDM_WG_FORCE=true` for one start does it anyway (peers outside the new pool are revoked, those devices enroll again). `LIMDM_WG_FORCE=true` on a start that needs it for nothing is refused, so it cannot stay in the environment file unnoticed.
+- **Breaking** rollout: turning the hub on cuts off every device without a tunnel at once. Switch the offline lock off (or extend it) for the change, enable the hub, then run the bundle installer (`install.sh` with `LIMDM_BUNDLE`, or `limdm-agent enroll --bundle`) on the enrolled devices: no release in the console is needed, the agent takes a bundle without one when its CA fingerprint is the one in /etc/limdm/ca.crt (the same server) and the device has no tunnel yet; anything else still needs the release. Each device enrolls again under a new record; retire the old records afterwards (Settings, Console access counts the devices still without a tunnel and leaves replaced records out). In a cluster enable the hub only once every instance runs this version (an older instance would still serve the public agent API). Behind a UDP load balancer keep each device on one instance (source IP stickiness): every instance runs its own interface. An agent older than 0.44.0 cannot use the tunnel; agents never downgrade, so do not install an older agent by hand on a device with a tunnel. `install.sh` with `LIMDM_BUNDLE` on a device that has its tunnel already installs nothing and exits 0 with a note; after an enrollment it accepts a pending device.pem.new (the agent takes it up at its start) and enables and starts the service also when the enrollment failed, then reports the failure. A server downgrade to 0.43 strands every device with a tunnel (0.43 has no hub) and leaves the nftables table behind, which keeps the agent port closed outside the tunnel: run `nft delete table inet limdm_wg` after the downgrade and enroll the devices again with a token.
+
+## 0.43.0 (2026-12-04)
+
+### Added
+- Settings, Agents: a hold for new agent releases. The server keeps looking for releases every hour, but fetches, shows and offers a new one only once the hold after its publication has passed, which leaves time to spot a broken release. It can be switched off and set from 1 minute to 90 days in minutes, hours or days (default on, 10 minutes as before; `agent_release_hold`, `agent_release_hold_minutes` in the new settings section `agents`).
+
+## 0.42.0 (2026-12-04)
+
+A review of tenant separation, device scopes, roles, user actions and compliance across server, agent and console. Every finding was confirmed by an independent check.
+
+### Security
+- **Breaking**: Installation wide configuration is kept in the view of all tenants. Accounts and tokens of the default tenant (and super admins viewing it) can no longer change, roll back, pilot, rename or delete the "default" blueprint, shared blueprints, their parents, shared items or items those blueprints name, because every tenant's devices receive them ("only the all tenants view changes what other tenants receive").
+- **Breaking**: A shared blueprint that other tenants still use (devices, enrollment tokens, child blueprints, pilots) can no longer be unshared or deleted (409); "default" always stays shared. Deleting a library item checks its use in every tenant. A parent blueprint must belong to the same tenant or be shared by the default tenant.
+- A pilot copy is created in the original blueprint's tenant with its shared flag and only reaches devices allowed to use it. Firewall rule merges, upload deletes, version histories and group assignments stay within the tenant; tenants see versions of a shared item or blueprint only from while it was shared.
+- **Breaking**: The console's CSRF token is bound to the tenant view. A tab still showing another view gets 403 and reloads; switching the tenant reloads every other open tab.
+- A database error while loading an account's tenant ends the request instead of falling back to the global view. Group derived helpdesk and auditor accounts act in the default tenant at every check, not only at sign in.
+- Approval requests are filed in the tenant the requester works in, and an approval is refused when its content names another tenant. Before approving, the requester is checked again (token still valid, role still sufficient, device still in scope). Tokens limited to scopes cannot approve account or token requests, and settings payloads in the approval list are reduced for callers without the admin scope. Approvals filed before 0.41.0 for global requests are moved out of tenant 1.
+- A token whose creator was limited to a device scope after minting it works only if its tags stay within the creator's scope.
+- **Breaking**: A device whose wipe was reported still checks in and reports, but gets no new declarations, catalog, agent update, certificate renewal, network certificate or artifacts (403 "device wiped").
+- Network certificates name the device's tenant (OU tenant-<id> and URI SAN urn:limdm:tenant:<id>), so a RADIUS server can require its own tenant. A CA per tenant is not part of this release.
+- The automatic release block ignores devices an admin sent the update to on purpose and, with tenants, needs failures from at least two tenants.
+- Log alert rules can no longer be changed through an id in the request body; tests of an alert count within the rule's tenant, and device scoped accounts do not see alert counts.
+- **Breaking**: A risk exception belongs to one tenant: adding one in the view of all tenants asks to pick a tenant. Exceptions, the evidence bundle and exceptions.csv (new tenant_id column) show device scoped accounts only exceptions for their devices.
+- Device scoped accounts can no longer read blueprints, the library or the compliance policy catalog (403), and see the CVE feed state, catalog apps and audit status only for their devices and tenant. Helpdesk accounts see only their own remote shell commands.
+- Saved views, report schedule channels and notification channel names are separated per tenant (channel names are unique per tenant). Role change notices go to the account's tenant.
+- Audit entries land in the tenant of the object or account they are about, also when a global admin acts: library, blueprints, pilots, uploads, approvals, exceptions, enrollment tokens, channels, alerts, accounts, tokens, tenant edits and switches, sign ins of tenant accounts and failed token sign ins. Syslog forwarding adds the tenant as SD parameter tenant.
+- Agent: desktop sessions are matched by the logind rule (session-<id>.scope directly below the user slice, same uid), so a process in a user service cannot pass as a session. People are recognised by uid, class and state; names are checked only where they reach a command line. Account commands without admin rights use the same polkit check as the remote shell. Local users other than root and the shadow group get account check details blanked. App request names are stripped of control characters on agent, server and CLI. A new enrollment starts from the default declarations.
+- Wrong escrow passphrases are counted per user over all volumes and kept across agent restarts (5 within 15 minutes); one user's guesses never lock out another user.
+
+### Console
+- Super admins see the tenant of devices (list, header, search, destructive dialogs), approvals, tokens and exceptions; the current tenant stays visible with a collapsed sidebar and on small screens. Forms that need a tenant ask to pick one in the view of all tenants; others name where the object lands.
+- Inbox warning mutes are kept per account and tenant (earlier mutes are dropped once).
+- Global CVE risk acceptances are shown to tenants as such and cannot be reopened there.
+
+## 0.41.1 (2026-12-04)
+
+### Security
+- Open event streams check the permissions of their session or API token before every poll (every 3 seconds) and end as soon as the role, tenant, device scope or token changes, is revoked or expires; the browser reconnects with the new permissions. Before, a stream checked a session only every 30 seconds and a token not at all.
+- **Breaking**: A scheduled report file goes only to someone who still sees everything it was made from. Each run records the tenant and, for accounts with a device scope, the devices it covered; the export is capped at that device list. A scoped owner downloads a run only while it still sees every one of those devices. Runs from before this release, whose scope is unknown, are available only to global accounts without a device scope.
+
+## 0.41.0 (2026-12-03)
+
+A review of sign in, accounts, permissions, four eyes approval and two factor authentication in the console and the API. Every finding was confirmed by an independent check.
+
+### Security
+- **Breaking**: API tokens end with their creator: a token works only while the account that made it is enabled and still has at least the token's role, and a token minted by a token only while that one is valid. Disabling, demoting or removing a person now stops their tokens at once.
+- **Breaking**: Four eyes could be bypassed with handed over identities. The approver of a token or local admin request received the secret, but the identity counted as the requester's; a requester who added or reset a local helpdesk account and had it promoted held a second admin identity. Whoever receives credentials or a token secret is now recorded (handed_to), and nobody decides a request made through an identity they hold.
+- **Breaking**: Changing the second factor needs the second factor: starting a new authenticator app and creating new recovery codes ask for a current authenticator or recovery code besides the password. New recovery codes end the account's other sessions, and a pending new authenticator expires after 10 minutes.
+- **Breaking**: Wrong second factors after a right password are counted per account across all sources: 10 within a day lock the local account for 15 minutes everywhere. Guessing passwords still locks only the source.
+- TOTP seeds of local accounts are stored sealed with LIMDM_SESSION_KEY (AES-256-GCM, bound to the account) instead of in plain text. Existing seeds are sealed at the next sign in and at a session key rotation. The server CLI (local-admin add and reset) needs LIMDM_SESSION_KEY, for example with -env.
+- Global approval requests (settings, global accounts and tokens, the catalog) no longer belong to tenant 1 or to the tenant a super admin views, so tenant accounts can no longer read them; the approval audit entry of a settings change names the section and what it weakens instead of the whole settings document. Global changes made while viewing a tenant are audited as global.
+- An approved settings or account change made against an older state is refused instead of undoing the changes saved in between (a disabled account enabled again, a newer MFA requirement reverted). Switching off require_mfa or changing mfa_acr now needs approval under four eyes.
+- The last global administrators are counted without tenant and group derived admins, changes of administrators are serialized across instances, and an admin's own API token can no longer demote or disable its creator.
+- Tokens limited to scopes can no longer create, change or reset console accounts; the webhook and tenant signing keys need the admin scope itself; /metrics needs the read scope from scoped tokens; HEAD requests need the same scope as GET and are audited like it.
+- Auditors see webhook and CVE feed URLs without their secrets, as the audit log shows them.
+- Idle sessions end after 30 minutes again: the live event stream and the console's background refreshes no longer count as activity. Open event streams and remote shells end when their session is signed out, revoked or loses its role, tenant or scope.
+- A deactivated or deleted directory user (SCIM, Google) is signed out at once and keeps no role from the sign in group claim. SCIM PUT without active no longer reactivates a user, attributes named with the core User URN work in PATCH, and SCIM emails must be plain addresses.
+- A failed directory lookup no longer lets a group derived account see the whole fleet. Group derived helpdesk and auditor accounts belong to the default tenant when tenants are on.
+- Email addresses are compared in ASCII case only (Unicode folding mapped U+212A to k), and providers other than Google are checked by the email domain, not the hd claim.
+- Multi factor sign in through OIDC needs two different factors in amr (RFC 8176); mca, or two possession methods, no longer count.
+- The OIDC flow and sign in form cookies carry the __Host- prefix, sign in starts and callbacks are rate limited, and refused OIDC sign ins are audited within the failure budget.
+- Role mappings sent without tags no longer keep the tags of the mapping that held their position before.
+
+## 0.40.0 (2026-12-03)
+
+Backups and restores follow the relevant standards more closely: WebDAV uploads are atomic (RFC 4918), retention only counts archives the server recorded, archives hold keys and data of one moment, and age recipients may be post quantum.
+
+### Fixed
+- Retention could delete a good archive because of an object that merely carried a valid archive name, such as an upload cut off by a network failure: the newer, broken object took the slot of the rule. Pruning now counts only archives the server recorded as stored on that target, with the recorded size; other objects are neither counted nor deleted.
+- WebDAV uploads went straight to the archive name, so a broken upload left a partial archive behind. They now go to a staged name and are moved into place with MOVE and Overwrite: F (RFC 4918 9.9); a failed upload removes the staged file.
+- WebDAV listings read properties from every propstat of a response: the empty elements of a 404 propstat (properties the server does not have) could replace the real values. Only the 200 propstat counts now (RFC 4918 14.22), and getlastmodified is read in every HTTP-date format (RFC 9110 5.6.7).
+- A WebDAV target whose folder did not exist yet failed with 409 Conflict on the first upload; the folder is now created (MKCOL).
+- A backup took the CA directory and the database at different moments, without the lock key rotations hold. A rotation finished during a backup could leave an archive whose keys.json names a key file the archive lacks, which cannot be restored. The CA directory is now copied and the database snapshot taken together under that lock; the lock is released before the export.
+- SFTP uploads are synced to disk (fsync@openssh.com, where the server offers it) before they get the archive name, and a failed upload removes its staged file. Local targets also sync the directory after the rename, so the new name survives a power loss.
+- restore -force wrote the archive's CA files over the existing directory, so key files of other generations stayed among the restored ones. The CA directory is now swapped with one rename; a directory that is not empty is moved aside to ca.pre-restore-TIME first. A restore run as root hands the files to the owner of the state directory (the service user).
+- S3 request signing trims header values and joins runs of spaces as the SigV4 specification requires.
+
+### Added
+- Backup recipients may be hybrid post quantum age keys (ML-KEM-768 with X25519, age1pq1..., created with age-keygen -pq), recommended for archives kept for years (BSI TR-02102-1). age cannot mix them with classic X25519 keys; the server and the console refuse a mixed list. Restores read both kinds of identity files.
+
+## 0.39.0 (2026-12-02)
+
+Remote shells now ask the person at the device before IT opens a terminal in their account.
+
+### Security
+- **Breaking**: A remote shell in a person's own account (uid 1000 and up) starts only after that person agrees in a dialog on their local desktop session. No answer within 60 seconds, a locked screen or a decline ends the session, and the console terminal and the transcript show why. Without a local desktop session of that person (headless servers, a user who is not signed in) such a session is refused; use the support account or, where allowed, root. The support account and root need no consent by default, so headless servers keep working.
+- The consent answer counts only from the person's local session on the device: the agent refuses it from SSH and other remote sessions of the same user, and only the users asked may answer. The dialog's default answer is Decline, so a key pressed while typing elsewhere grants nothing.
+- The device notification "Remote support session started" now appears when the shell actually starts, after the consent.
+
+### Added
+- New Agent setting remote_shell_consent (com.limdm.agent): user accounts (default), always (also the support account and root while somebody is signed in) or never. Blueprints that set it need agents 0.39.0 or later; older agents refuse the Agent declaration with this field.
+- New server setting under Settings, Remote shell: "Blueprints may switch off the user's consent" (consent_optional, off by default). Only with it on does remote_shell_consent never take effect, so consent stays mandatory company wide unless an administrator opts out, for example for servers. Agents before 0.39.0 refuse shell sessions while it is on.
+- The remote shell dialog in the console says when the device will ask for consent, and the device API reports the effective mode as shell.consent.
+
+## 0.38.0 (2026-12-02)
+
+This release fixes the findings of the first live audit on a Fedora 45 Workstation device (SELinux enforcing, firewalld, dnf5, GNOME on GDM): bulk actions for retired devices in the console, installation and enrollment on stock Fedora, the root causes of the compliance results on Fedora, dnf5 software handling and the local attack surface. Every finding was confirmed by an independent review. The failing compliance checks on a fresh Fedora install were confirmed to be the real device state, not missing permissions, paths, packages or SELinux denials of the agent. Sign in (PAM and SSO) was not part of this audit.
+
+### Security
+- The server refuses to queue any command for a retired device on every path, closing a race in which a bulk action could leave pending commands for a device retired at the same moment.
+- **Breaking**: Retiring a device requires typing its host name (API: JSON body with confirm), and with four eyes on it becomes an approval request another admin decides.
+- **Breaking**: The bulk endpoint only sends commands whose payload is the same for every device (sync, update, reboot, shutdown, lock, unlock, message, script, app install and removal, diagnostics); account, firewall, package and uninstall release commands go to one device at a time.
+- The tamper check now reports packaged agent binaries whose file capabilities differ from the package (rpm -V flag P), so a setcap backdoor on limdm or limdm-desktop is no longer missed.
+- The agent no longer treats any process named limdm-desktop as the running desktop helper; only the packaged /usr/bin/limdm-desktop counts, so a renamed program cannot keep the helper from starting.
+- A local session user can no longer flood the agent journal through the desktop socket: the "does not know the disk passphrase" event is accepted once per user and volume per hour.
+- `/install.sh` rejects a CA answer that contains more than one certificate.
+
+### Added
+- Devices can be retired or deleted in bulk from the device list, confirmed by typing the number of devices; the side sheet of a retired device offers Delete.
+- Bulk requests accept an Idempotency-Key, bulk sync skips devices still in the sync cooldown, and the bulk bar is disabled while a request runs, so a double click no longer queues commands twice.
+- Bulk restart accepts a delay in minutes, so signed in users are warned before the reboot.
+- Assigning a blueprint to many devices is now a single bulk request instead of one request and one list reload per device.
+- **Breaking**: New check files.banner reports login banners that reveal the OS or kernel (the Fedora default /etc/issue), are empty, or have unsafe owner or mode; declare com.limdm.banner to comply. CIS 5.1.5 (sshd Banner) moved there from ssh.baseline and reports Banner none as a failure instead of passing silently.
+- **Breaking**: New check accounts.integrity reports CIS 7.2.x account database problems (non shadowed passwords, duplicate IDs or names, a non empty shadow group, home directories missing or open to others).
+- New report only check accounts.polkit flags local polkit rules or .pkla files that grant run0 or pkexec root without a password, and members of the empower group.
+- New report only L1 check crypto.legacy fails when the system crypto policy is LEGACY (CIS RHEL 1.6.1).
+- The agent detects image based systems (Fedora Silverblue, Kinoite, bootc). The installers refuse them with a clear message, and patch runs and self updates report them as unsupported instead of failing with dnf errors.
+
+### Changed
+- **Breaking**: Bulk actions on a selection that includes retired devices now act on the active devices and report how many retired ones were skipped, instead of refusing the whole selection. The bulk bar hides command actions when only retired devices are selected and names the number it will skip. Tags apply to retired devices too. The bulk response reports skipped devices by reason (skipped_wiped, skipped_retired, skipped_active, skipped_cooldown, skipped_catalog), with skipped as their total.
+- **Breaking**: Changing the blueprint, desktop users or primary user of a retired device through PATCH /api/v1/devices/{id} is refused with 409; tags and attributes stay editable.
+- **Breaking**: Agent installs and self updates on Fedora and RHEL no longer install weak dependencies (Recommends), as already on apt and zypper. The agent installs the tools it needs itself. The agent rpm no longer pulls the dnf4 Python stack onto dnf5 Fedora 41 and newer: it recommends dnf5-plugins there and dnf-plugins-core only on dnf4 hosts.
+- **Breaking**: accounts.aging fails accounts whose last password change date is unset (Fedora installer accounts, aging disabled) or in the future, and the hint includes chage --lastday.
+- **Breaking**: accounts.pwquality honours pam_pwquality module arguments and checks minclass, dictcheck, maxrepeat and enforce_for_root as well as minlen.
+- **Breaking**: accounts.hash fails pam_unix sha256, blowfish and other non SHA512/yescrypt options, and lists accounts still stored with a weak hash.
+- **Breaking**: logging.auditd fails while a task,never audit rule is loaded, and its remediation comments that rule out of Fedora's and RHEL's stock /etc/audit/rules.d/audit.rules, because the rule kept every LiMDM audit rule from recording anything.
+- **Breaking**: os.supported uses SUPPORT_END from os-release for every distribution without distro-info data, so Fedora, openSUSE and CentOS Stream releases past their end of life fail, with a warning 30 days before.
+- **Breaking**: crypto.policy also requires NO-HMAC-SHA1 (DEFAULT:NO-SHA1 alone kept HMAC-SHA1), accepts the BSI policy, and its hint names the missing subpolicies.
+- **Breaking**: On Fedora the boot loader declaration reports a problem when it asks for a superuser other than root or for password protected booting, which Fedora's GRUB setup does not support, and boot.password says that only editing is protected.
+- **Breaking**: On Fedora and RHEL the repository inventory and packages.signatures cover every repository dnf loads, including /usr/share/dnf5/repos.d, /etc/distro.repos.d, the libdnf5 configuration drop ins and repos.override.d. Signature checks switched off there fail, and the vendor pkg_gpgcheck default counts as verified.
+- **Breaking**: Fedora devices are listed as not covered in the vulnerability view, because Fedora advisories carry no CVE references.
+- **Breaking**: When an update rule installs OS or Flatpak updates, local users can no longer install those updates themselves through PackageKit or Flatpak, and GNOME Software no longer downloads or offers updates, even with stores_read_only off.
+- **Breaking**: On Fedora 41 and later, declared package holds use dnf versionlock instead of excludepkgs, so held packages stay visible to dnf and their pending security updates are reported.
+
+### Fixed
+- A bulk action that fails on some devices completes the others and lists the failed devices, instead of reporting a total failure after an unknown part was done.
+- Installing or removing a paused catalog app is refused, and bulk app commands skip devices whose catalog does not contain the app instead of reporting them as sent.
+- The bulk response counts each device once even when the request repeats an id, and the German console no longer calls wiped devices deleted in the bulk notice.
+- Fedora and RHEL devices no longer raise a false tamper alert for the systemd package's global drop in 10-timeout-abort.conf. Vendor drop ins that set only stop timeout behavior are accepted; drop ins in /etc and /run always count.
+- Files and directories the agent creates under /etc get their SELinux policy label (for example systemd_conf_t for /etc/systemd/coredump.conf.d) instead of inheriting etc_t; existing ones are relabeled when the agent next rewrites them.
+- `/install.sh` and `install-agent.sh` install a missing openssl command from the distribution, as on stock Fedora Workstation, Alpine or minimal Debian, instead of aborting with a wrong 'not supported' message. `/install.sh` does this only after the server accepted the token.
+- The installers choose the package format from /etc/os-release like the agent does, so a Fedora host with Fedora's own apt package installed no longer takes the deb path.
+- An unreachable osquery repository no longer aborts the agent installation on dnf and apt systems. osquery is installed separately and the agent retries it later.
+- On dnf systems that already have osquery's own repository or a Fleet repository, the installers and the agent no longer add a second LiMDM osquery repository. The installer writes the same repository file as the agent.
+- Installation and enrollment print one consistent next step: none after upgrading an enrolled device, and enrollment hints that use `--token-file -` instead of a token on the command line.
+- GDM banner and hidden user list no longer create a minimal /etc/dconf/profile/gdm that shadows the vendor profile. On Fedora the greeter keeps reading the local, site and distro databases (authselect smartcard and fingerprint settings), and a previously written minimal copy is removed.
+- accounts.umask no longer reports a non existent 0002 or 0007 umask from USERGROUPS_ENAB, and it shows the umask that running user sessions actually use.
+- accounts.nullok and accounts.faillock name the authselect feature to enable on authselect systems. sssd-shadowutils no longer keeps a stock Fedora device in FAIL while no account has an empty password.
+- accounts.su states that root is locked, and what that means, instead of claiming anyone with the root password can use su.
+- mac.enabled and mac.enforcing catch selinux=0 or enforcing=0 in Boot Loader Specification entries (for example set with grubby --update-kernel=DEFAULT), in /etc/default/grub and in grubenv kernelopts, and name the file that carries the argument.
+- With firewall enforce on, firewall.active reports firewalld zone openings the agent leaves in place (such as FedoraWorkstation 1025-65535) as a failed remediation, with the firewall-cmd commands to close them.
+- firmware.updates no longer fails on Fedora for a disabled fwupd-refresh.timer while the firmware metadata is current.
+- kernel.coredumps reads systemd-coredump's Storage across all systemd configuration directories, so a later vendor or runtime drop in that turns storage back on is caught.
+- Declared package source disables work for Fedora repository files in /usr/share/dnf5/repos.d through a repos.override.d file, and a disable for a missing file is reported.
+- A dnf update run that collides with PackageKit, dnf5daemon or another dnf transaction is retried an hour later inside the window instead of the next day.
+- only_managed_remotes no longer disables an unmanaged Flatpak remote that still has installed apps or runtimes, so they keep getting updates. The agent reports such remotes instead.
+- updates.security_age no longer restarts its clock when a single refresh returns an empty update list.
+- The package inventory on rpm hosts with osquery includes source package names for advisory matching.
+- `limdm-agent check` evaluates updates.security and updates.security_age instead of reporting NA.
+- The software store lock also blocks GNOME Software installs through dnf5daemon and the Fedora third party repository switch on Fedora 45.
+
+## 0.37.0 (2026-12-01)
+
+This release fixes the findings of the first live audit of the Void Linux support (0.36.0) on a Void Linux GNOME device: the desktop helper without a user service manager, the root causes of the compliance results on Void, the runit lifecycle, xbps software handling and the local attack surface. Every finding was confirmed by an independent review. The failing compliance checks on a fresh Void install were confirmed to be the real device state (Void defaults), not missing permissions, paths or packages of the agent. Sign in (PAM and SSO) was not part of this audit.
+
+### Security
+- Void Linux: the agent and the watchdog now continue a stopped runsv and restart a watchdog run that is stopped or hung. A hung watchdog script ends after 10 minutes.
+- On runit the watchdog kills a hung or frozen agent by its pid and checks that it restarted, so a control/k hook can no longer turn the kill into a no op.
+- On runit the watchdog moves an agent that was put into another cgroup (frozen or limited by cpu.max, memory.max or pids.max) back to init's cgroup and reports it.
+- On Void the integrity check reports an INSTALL or REMOVE script in the xbps package database that differs from the packaged one, so an edited removal gate no longer allows a silent uninstall.
+- On Void the integrity check reports packaged scripts, binaries and service directories with a changed owner, group or other write access, or setuid or setgid bits, which xbps-pkgdb does not check.
+- On runit, files added to the agent's or watchdog's service directory are reported, and hooks runsv would run (control, finish, check) are removed.
+- On Void a changed or dropped remove-script or install-script of limdm-agent in the xbps package database is reported as tamper.
+- On runit a frozen or throttled agent is detected from its cgroup, not only from its heartbeat file, so touching the heartbeat no longer hides it.
+
+### Added
+- Void Linux: the watchdog and the firewall service now keep their own root only logs, and the diagnostics bundle includes them.
+- Void Linux: the agent now runs in its own cgroup with the same memory and task limits as the systemd unit (memory.high 2G, pids.max 4096).
+- The desktop helper writes its errors to limdm-desktop.log in the user's runtime directory when it has no journal (Void Linux). The diagnostics bundle includes the tail of that file.
+- When no tray host exists (GNOME without the AppIndicator extension on openSUSE or Void Linux), the hint that LiMDM shows no tray icon repeats every 30 days instead of only once.
+- os.supported now fails on Void Linux when the running kernel series package (linuxX.Y) is no longer in the repositories.
+- Void: old kernels no longer fill /boot and /usr/lib/modules over time.
+- Void: the repository inventory now shows each repository's signing key, and packages.signatures names trusted xbps keys that no configured repository uses.
+- The watchdog's update rollback check counts only a root xbps-install process, so a user process named like it can no longer postpone the rollback.
+
+### Fixed
+- Void Linux: the post update reboot now takes place at its planned time instead of being rescheduled every minute, because the agent no longer reads elogind's empty schedule as a cancel.
+- Void Linux: a pending post update reboot no longer leaves /etc/nologin in place, which used to block SSH and console logins until someone rebooted by hand.
+- Void Linux: runit now waits 10 seconds before restarting a crashed agent instead of restarting it every second.
+- Void Linux and Alpine: when an agent self update does not complete, the console now shows the last lines of the package manager's output.
+- Void Linux: watchdog errors now appear in the desktop log view and the diagnostics bundle instead of runsvdir's process title, which any user could read.
+- Desktop helper on hosts without a user service manager (Void Linux): the agent leaves the first 2 minutes after login to XDG autostart. A helper on an old binary re-execs itself in its session after an upgrade instead of being killed and replaced by an agent child. Programs started in a session no longer inherit the agent's nice 10, idle IO class or umask 077. The helper exits when its session bus goes away after logout.
+- Device lock on elogind GNOME sessions with an empty Desktop property (Void Linux GDM): a session the desktop locked now counts as locked. The agent no longer logs 'cannot lock' every minute, and sessions the desktop locks are counted in the lock result.
+- The desktop helper ends its pending notifications and dialogs when it stops or restarts, so they are no longer left orphaned without a handler.
+- On hosts without systemd the agent starts the desktop helper directly with an info log line. It no longer logs a systemd-run warning on every start, and session environment values are kept out of the log.
+- The agent's direct desktop helper start under runit runs with normal priority and umask, without needless systemd-run attempts or warning lines.
+- user_create and user_password now verify in /etc/shadow that chpasswd stored the password. On Void, where the chpasswd PAM service sets nothing, chpasswd now hashes the password itself with SHA512. A password that was not stored now makes the command fail instead of reporting success.
+- accounts.umask and accounts.tmout now read /etc/bash/bashrc and /etc/bash/bashrc.d (Void, Gentoo). The TMOUT remediation also covers interactive non-login shells there.
+- cron.perms now reports n/a when no cron daemon is installed, instead of PASS for leftover cron directories.
+- Void Linux: the journald log source now ships the socklog logs (everything and secure, following svlogd rotation), and /var/log/sudo.log is no longer skipped as a journal copy when no journal exists.
+- Declared time servers now reach chrony on Void Linux (and other stock chrony.conf files without /etc/chrony.d): the agent adds an include for /etc/chrony.d once and restarts chronyd.
+- mac.enabled gives Void Linux specific AppArmor instructions and, on runit, fails when /etc/default/apparmor does not load profiles at boot (APPARMOR unset or disable).
+- logging.sudo no longer passes on hosts without logrotate while LiMDM's /var/log/sudo.log grows unrotated.
+- Void Linux: rsyslogd, metalog, isc-ntpd and ntpd-rs count as syslog and time services, and the remediations start an installed daemon instead of a second, competing one.
+- runit services count as active only when they stay up (a crash looping daemon no longer passes), and time.sync fails when chronyc gets no answer from chronyd.
+- Void: when no xbps repository can be read or synced (DNS, proxy or mirror outage), the pending update check and the update run now fail instead of reporting 0 pending updates and a successful run. Repositories that fail while others work show up as a pending warning.
+- Void: an update run that could not sync any repository is no longer recorded as successful, and disabling every repository no longer leads to a false pass for updates.security.
+- Void: installing dbus, elogind or another listed package for the first time after boot no longer marks the device as needing a reboot.
+- Void: reboot detection now ignores first installs and also detects microcode updates (intel-ucode, linux-firmware-amd).
+- Void: the autoremove step now removes the files of replaced kernels with vkpurge, keeping the running kernel, every packaged kernel and one fallback.
+- Void and Alpine: package transactions no longer write to a pipe into the agent, so an agent restart no longer kills an update or install halfway through.
+- Void: when another xbps holds the package database lock, the agent waits up to 15 minutes and then reports which process holds it, instead of running into unexplained timeouts.
+- Void: catalog installs and agent self updates update xbps first, so they keep working after a new xbps release. Syncs no longer import new repository keys automatically.
+- Flatpak: a declared remote that cannot be added (missing key, no network) is no longer retried and reported every cycle, and a remote added without a key is removed again instead of being reported as added.
+- Slow or failing mirrors no longer delay the check in for minutes: an expired pending update list is refreshed in the background, Flatpak remotes are queried in parallel, and the cache age now includes time spent in suspend.
+- Void: catalog apps now use the right Void package names (obs, wireshark-qt, telegram-desktop, handbrake), and vendor repository apps such as NetBird no longer try an xbps install that cannot work.
+- Void: the hourly pending update check no longer downloads every repository index in full: it syncs the on disk index only when it changed.
+- The agent exits at most 30 seconds after SIGTERM, also while a command hangs: runit and OpenRC never escalate a stop, so a hung command kept the old agent running through an update.
+- The first check in after an agent start or a resume no longer waits for the pending update list (several minutes with slow mirrors): the list is collected in the background, and updates.security and updates.security_age report NA until it is there.
+- Packaged runit files (finish, the watchdog's log service) are no longer reported and removed as foreign files by the integrity check; a test keeps the two lists in sync.
+
+### Changed
+- **Breaking**: Void Linux: delayed restarts and shutdowns no longer use runit's shutdown script. Terminals get no wall broadcast and /etc/nologin is no longer written. The agent keeps the time and announces a post update reboot again if a suspend made it miss the time.
+- **Breaking**: Releasing, retiring or uninstalling the agent now removes LiMDM's nftables table inet limdm and its limdm-firewall boot service on Alpine and Void Linux.
+- **Breaking**: Disk key escrow, company account confirmation and PAM sign in requests are refused for processes started by D-Bus activation. This closes a path where an SSH session of the same user could reach the seat session through the session bus on elogind hosts.
+- **Breaking**: accounts.pwquality now also checks the passwd service stack. On Void and Arch, /etc/pam.d/passwd has its own pam_unix line, so the check reports FAIL there until remediation adds pam_pwquality to that file.
+- **Breaking**: accounts.su now also checks /etc/pam.d/su-l (used by su -) and names every su PAM file without pam_wheel use_uid.
+- **Breaking**: accounts.faillock now checks every password service (login, gdm-password, sshd, sudo, su, su-l, polkit-1) for pam_faillock preauth, authfail and account lines, and names each service that lacks them. An account line alone no longer passes.
+- **Breaking**: accounts.umask now reports pam_umask umask= arguments weaker than 027 (for example su and su-l on Void). It also reports usergroups, or USERGROUPS_ENAB yes, that turns 027 into 007 for user private groups.
+- **Breaking**: accounts.aging (now titled 'Password aging is configured') also checks INACTIVE in /etc/default/useradd and the aging of existing accounts with a password. Devices whose accounts have no expiry now report FAIL.
+- **Breaking**: New report only check accounts.hash (CIS 5.4.1.4, 5.3.3.4.3). It requires ENCRYPT_METHOD SHA512 or YESCRYPT in login.defs and no weak hash on pam_unix password lines. It fails on Void, which sets no ENCRYPT_METHOD.
+- **Breaking**: On hosts without logrotate (Void Linux), logging.sudo no longer writes Defaults logfile; sudo logs through syslog, and an existing LiMDM sudo drop-in with an unrotated /var/log/sudo.log now fails until the remediation rewrites it.
+- **Breaking**: Void: default and vendor repositories in /usr/share/xbps.d can now be disabled (LiMDM masks them with a file in /etc/xbps.d, which is removed again on restore). Disabling an xbps.d file now leaves its non repository settings active.
+- **Breaking**: On runit, `sv down` or `sv exit` of limdm-agent without a release from the console is now reported as a tamper event, and an agent that starts after a stop or hang of more than 3 minutes in the same boot reports the gap.
+- **Breaking**: On runit (Void) only root and members of wheel or socklog can read the agent log through the desktop socket; members of adm or systemd-journal no longer can.
+
+## 0.36.0 (2026-12-01)
+
+Void Linux (glibc and musl) is now a supported platform for the agent: xbps package management, runit init with watchdog and heartbeat, logs through svlogd and socklog, elogind sessions, xbps packages in every release, install scripts and self update. Developed and tested on a real Void Linux GNOME device.
+
+### Added
+- Void Linux (glibc and musl, xbps, runit, elogind) is a supported agent platform. Releases ship four xbps packages (limdm-agent_<version>_linux_amd64.xbps, amd64-musl, arm64 and arm64-musl), built with xbps-create in a pinned Void container, listed in the signed SHA256SUMS and covered by the provenance attestation.
+- The xbps package installs runit services in /etc/sv/limdm-agent (with svlogd logging) and /etc/sv/limdm-watchdog. Its INSTALL script enrolls from /etc/limdm/enroll.conf and links both services into /var/service; its REMOVE script refuses the removal of an enrolled agent without a release from the console, stops and unlinks the services and runs limdm-agent release, as on the other distributions.
+- install.sh and install-agent.sh install the agent on Void Linux, picking the musl package on musl systems. xbps installs only from repositories, so the package goes through a temporary local repository; its checksum is verified against the signed release sums first.
+- Agent self updates and the watchdog rollback work on Void Linux: the agent downloads the xbps package for its libc and installs exactly that version from a temporary local repository.
+- CI builds, installs, updates and removes the xbps package in Void glibc and musl containers on every change.
+- Agent: Void Linux (glibc and musl) is detected as its own family and reports its version as rolling.
+- Agent: package inventory, installs, removals with a removal simulation, full upgrades and autoremove use xbps on Void and wait for a held package database lock.
+- Agent: pending updates on Void come from xbps-install -Mun without touching the on disk indexes; every update counts as a security update.
+- Agent: package holds on Void use xbps-pkgdb, and holds set by LiMDM are released after the agent package is removed.
+- Agent: reboot required on Void detects a newer installed kernel and C library or init system upgrades since boot.
+- Agent: xbps repositories from /etc/xbps.d and /usr/share/xbps.d are reported and judged by the package signature check; repositories in /etc/xbps.d can be switched off.
+- Agent: on Void the osquery check is not applicable, the firewall uses the LiMDM nftables table, password quality and SSO login edit /etc/pam.d/system-auth, and persistent logging accepts and sets up socklog.
+- Agent: a delayed reboot or shutdown on Void runs detached so the scheduled restart really happens.
+- Agent: xbps, base-system, runit-void, socklog-void and Void kernel packages are protected from removal.
+- Console: texts on package holds and the osquery check mention Void.
+- Add runit service control on Void Linux: status, enable, disable, restart and reload through sv and /var/service links.
+- Run the agent and its watchdog as runit services (packaging/runit), with the agent log kept by svlogd in /var/log/limdm-agent.
+- Restore a downed, unlinked or stopped agent on runit, and restart an agent whose heartbeat file goes stale over two watchdog runs.
+- Check the runit service files against the packaged copies and verify the agent package with xbps-pkgdb.
+- Recognise elogind sessions by the audit session ID, so SSH processes on Void count as remote and seat processes as local.
+- Schedule reboots and shutdowns on runit in a detached process, replacing a pending schedule, so delayed power actions run.
+- Show the agent log in the desktop app and the diagnostics bundle from the svlogd file on runit, and skip the journald log source there.
+- Load the LiMDM firewall table at boot on runit through a limdm-firewall service.
+- Name the runit commands in the enroll hint and the limdm log hint on Void.
+- Void Linux agent packages: releases ship limdm-agent_<version>_linux_amd64.xbps, amd64-musl, arm64 and arm64-musl, built with scripts/build-xbps.sh in a Void container pinned by digest, listed in the signed SHA256SUMS and covered by the provenance attestation.
+- The xbps package installs the runit services /etc/sv/limdm-agent (with svlogd logging) and /etc/sv/limdm-watchdog with supervise state in /run/runit, and no systemd units.
+- xbps INSTALL post creates /etc/limdm and /var/lib/limdm with mode 0700, enrolls from /etc/limdm/enroll.conf, links both services into /var/service and restarts the agent on upgrade.
+- xbps REMOVE pre refuses the removal of an enrolled agent without a release from the console, then stops and unlinks the runit services and runs limdm-agent release, PAM, access and update cleanup as on the other distributions. Updates pass.
+- The package removal now reloads sshd through runit (sv reload sshd) on Void.
+- install.sh and install-agent.sh support Void Linux: they pick the musl package on musl systems, update xbps first and install the verified package from a temporary local repository.
+- Agent self updates on Void download the xbps package for the host's libc and install exactly that version from a temporary local repository, so the watchdog rollback and update reporting work as on other distributions.
+- The release package name pattern accepts xbps packages and the musl suffix, so the server imports and serves Void packages.
+- CI builds, installs, updates and removes the xbps package in Void glibc and musl containers and checks that an enrolled agent cannot be removed.
+- README and CHANGELOG list Void Linux, xbps and runit.
+
+### Fixed
+- The desktop app, tray and dialogs no longer show empty icon slots with current Adwaita (46 and later), which dropped emblem-documents, emblem-synchronizing and emblem-ok; a test keeps those names out.
+
+### Changed
+- Releases contain four xbps packages (x86_64, x86_64-musl, aarch64, aarch64-musl), built in pinned voidlinux containers and listed in the signed SHA256SUMS.
+- CI builds, installs, updates and removes the xbps package on glibc and musl Void containers.
+
+## 0.35.0 (2026-12-01)
+
+This release fixes the findings of a fifth live audit of the agent (0.34.0), on openSUSE Tumbleweed GNOME: installation and the osquery repository, zypper patching, hardening with vendor configs in /usr/etc and SELinux, network, console and end user experience, observability and local attack surface. Every finding was confirmed by an independent review. Sign in (PAM and SSO) was not part of this audit.
+
+### Security
+- New report only compliance check boot.snapshots flags devices booted from a btrfs snapshot that is not the default subvolume.
+- boot.snapshots also fails when the boot menu offers snapper snapshots taken before the agent was installed, which would boot the device unmanaged.
+- packages.signatures now reads zypp.conf and its drop-ins on openSUSE, so turning off gpgcheck globally makes the check fail instead of reporting PASS.
+- packages.signatures honours pkg_gpgcheck and repo_gpgcheck from zypp.conf, dnf.conf and the repo files.
+- Notifications, X11 screen lock queries, per user Flatpak commands and polkit probes now run in a scope in the user's slice with a minimal environment, outside the agent's cgroup. A session bus address from the user's environment is used only when it is a unix socket, so autolaunch: and unixexec: no longer start user chosen programs.
+- For users mapped to a confined SELinux user, programs the agent starts in their session (desktop helper fallback, dialogs, lockers, notifications) now run in that user's SELinux context instead of the agent's system_u context.
+
+### Added
+- limdm-server stops cleanly during package upgrades: TimeoutStopSec=400 covers the longest LIMDM_DRAIN_SECONDS, requests get 60 s instead of 15 s to finish, and a reached deadline is logged as a warning instead of a failed stop.
+- After a transient systemd-run error the agent tries again for two minutes before it starts the desktop helper directly, so the helper normally runs supervised by the user's service manager and in the user's SELinux context.
+- Devices on openSUSE Tumbleweed, Slowroll and MicroOS now appear in the console's list of devices without CVE data instead of looking free of vulnerabilities.
+- The diagnostics bundle now shows the agent's memory from its cgroup (also on openSUSE without memory accounting), zypper log errors and the snapper snapshot list.
+- New report only L2 check crypto.policy reports a system crypto policy that still allows SHA1 on Fedora, RHEL and openSUSE.
+- DNS declarations now also apply on openSUSE Leap 15 and SLES 15 systems managed by wicked: the agent sets the netconfig static servers and search list, and restores the previous values when the declaration is removed.
+- Log shipping now reads the event time from auditd lines (msg=audit(epoch)) and from lines in ctime form such as snapper.log, instead of stamping them with the read time.
+- The integrity check now reports packaged agent files whose mode, owner or group changed (rpm). It also reports /etc/limdm, /var/lib/limdm and /run/limdm when they are not root owned directories or have wider permissions than expected.
+
+### Fixed
+- The osquery repository on openSUSE and SLES verifies only package signatures (repo_gpgcheck=0, pkg_gpgcheck=1), because osquery publishes no signed repomd.xml. install.sh and install-agent.sh now install the agent even when osquery cannot be installed.
+- The agent rpm no longer pulls the dnf stack onto openSUSE (Fedora only recommends are conditional on dnf), and the install scripts detect SUSE by os-release even when a dnf binary is present.
+- The agent rewrites the limdm-osquery zypper repository so it refreshes again, which unblocks zypper dup and PackageKit on Tumbleweed.
+- The Add device page names all supported package managers, says osquery is installed only where a repository exists, and calls tokens enrollment tokens instead of one time tokens.
+- openSUSE: the agent no longer asks zypper for the AppIndicator extension, which openSUSE does not package, and installs missing tools one by one after a failed batch, so notify-send gets installed and the hourly failing install with its repository refresh stops.
+- The Add device page no longer scrolls sideways: the install command wraps and the side column stays visible at every width.
+- Desktop notifications (remote shell start, device lock, restart warning, messages from IT) fall back to a D-Bus call through gdbus when notify-send is missing, so users are informed on systems without libnotify tools.
+- When the desktop has no tray host (for example GNOME without the AppIndicator extension on openSUSE), the LiMDM helper tells the user once and offers to open the LiMDM app.
+- 'limdm checks' and the desktop app show the check status and known detail texts in the user's language, and zypper errors appear as plain messages instead of raw XML.
+- The German console now addresses admins formally (Sie) throughout, and the translation check rejects informal forms.
+- Copy buttons for tokens, temporary credentials and recovery keys show an error when the browser denies clipboard access, and the token text is selected for a manual copy.
+- The recovery key reminder is retried hourly instead of every agent cycle when no notification can be delivered.
+- On openSUSE Tumbleweed and Slowroll, the pending update list now comes from a dry run of the distribution upgrade instead of the invalid `zypper list-updates --dup`, so updates.security and updates.security_age report real results again.
+- The pending update inventory on Tumbleweed and Slowroll lists the packages the next dup would upgrade, install (new kernels) or change vendor for.
+- The software catalog now detects and installs Firefox, Thunderbird, FreeCAD, Nextcloud and the Wireshark GUI under their openSUSE package names.
+- After a snapper rollback of /etc/limdm, the agent restores its newer device certificate from /var/lib/limdm, so the device keeps its identity instead of getting 403 until it is re-enrolled.
+- On transactional SUSE systems (MicroOS, Aeon, Kalpa, SL Micro), update runs now report 'unsupported' and package installs give a clear error instead of zypper failures.
+- The repository inventory shows the effective signature state of rpm repositories, so openSUSE repos no longer appear unsigned while their check is global.
+- modules.filesystems is fixed on openSUSE, where vendor install lines used to win over the LiMDM file.
+- sudo declarations no longer fail on openSUSE because of the read only vendor /usr/etc/sudoers. LiMDM's own 60-limdm drop-in gets mode 0440 again, and the restore of the previous sudo files works on these hosts.
+- New recovery keys use Argon2id on volumes that already use Argon2, and disk.kdf ignores PBKDF2 slots of systemd TPM2, FIDO2 and PKCS#11 tokens.
+- Shell profile checks (umask, TMOUT) also read the /usr/etc vendor profiles when /etc has none.
+- SSH server and client remediations (ssh.baseline, ssh.crypto, ssh.strict, ssh.client_crypto) now work on openSUSE Tumbleweed, Leap 16 and SLE 16, where the main files live in /usr/etc/ssh. ssh.crypto now reports an error instead of staying FAIL silently, and ssh.perms also checks the vendor sshd configuration.
+- A declared SSH Port or ListenAddress no longer locks SSH out. The agent labels the port ssh_port_t under SELinux, opens it in firewalld or ufw, checks after the reload that sshd listens on it, and puts the previous configuration back if it does not.
+- The SSH client crypto check now evaluates only the system wide client configuration, never root's own ~/.ssh/config, including on openSUSE where ssh_config lives in /usr/etc/ssh.
+- NTP declarations now work with chrony on openSUSE and other systems that read /etc/chrony.d, not only with Debian's /etc/chrony/sources.d or systemd-timesyncd.
+- Volume inventory no longer lists Snapper's .snapshots subvolume and checks encryption only once per device, which removes about 30 redundant process launches per cycle on openSUSE btrfs installs.
+- The agent caches sshd -T results while the SSH server configuration is unchanged and skips the per user Match probes when no Match block exists. This removes about 29 sshd runs per check cycle.
+- The desktop helper and dialogs start in the user's service manager also where systemd-run --machine fails from the agent (seen on openSUSE Tumbleweed): the agent retries through the user's own session bus before it falls back to starting them directly.
+
+### Changed
+- **Breaking**: Agent self updates and the install scripts on openSUSE and SLES no longer install new Recommends such as firewalld (zypper --no-recommends), as on Debian and Ubuntu.
+- **Breaking**: the install command on the Add device page no longer exports LIMDM_TOKEN into the admin's shell. It assigns the token for sudo only and starts with a space, so bash keeps the line, token included, out of the shell history.
+- **Breaking**: Security update runs on openSUSE Leap and SLES now install patches that suggest a reboot (kernel, glibc) and mark the run as failed if security patches are still pending afterwards.
+- **Breaking**: OS update runs on every distribution (not only Debian and Ubuntu) are now deferred while a laptop runs on battery and retried later in the window.
+- **Breaking**: A zypper update whose package script failed (exit 107) is now reported as installed with warnings, with the failed scripts named, and the automatic reboot waits for a clean run.
+- **Breaking**: Kernel module blacklists now live in /etc/modprobe.d/00-limdm-hardening.conf and 00-limdm-custom.conf. The old 60 and 70 files are removed, so they take effect on openSUSE, and the remediation reports an error when a module stays loadable.
+- **Breaking**: accounts.aging and accounts.umask read the openSUSE vendor /usr/etc/login.defs and the login.defs.d drop-ins, so accounts.aging on Tumbleweed now reports FAIL instead of NA.
+- **Breaking**: mac.enabled and mac.enforcing check the SELinux mode for the next boot (/etc/selinux/config, kernel command line) and permissive domains, so a change that only applies after reboot no longer passes.
+- **Breaking**: New report only checks accounts.su (su restricted by pam_wheel) and accounts.shared_root (openSUSE root password as a shared admin secret). A later Defaults !targetpw is now evaluated, so ALL rules count as admin rights.
+- **Breaking**: On openSUSE, declared CA certificates now also reach Firefox and other NSS programs: the agent installs p11-kit-nss-trust in place of mozilla-nss-certs while certificates are declared.
+- **Breaking**: The firewall.active check now also fails for active firewalld policies that let unsolicited traffic from the network reach the host (target ACCEPT, wide port ranges, whole protocols, or open rich rules).
+- **Breaking**: The account inventory now also marks users as admin when sudoers names them directly, when sudoers grants an admin group they belong to through their primary group, or, for local users, when they are in a root equivalent group (docker and similar) or have doas rules. Before, only members of sudo, wheel and admin counted, so accounts like a sudoers NOPASSWD user on openSUSE now appear as admin and stay in the minimized inventory.
+- **Breaking**: The tamper check accepts the package removal's release.conf drop in only while an uninstall release from the console is valid. Without a release it reports the drop in and deletes it, so the stop protection of the agent and watchdog can no longer be lifted silently.
+
+## 0.34.0 (2026-12-01)
+
+This release fixes the findings of a fourth live audit of the agent (0.33.0) on Ubuntu 26.10 GNOME: regressions of 0.33.0, the agent to server protocol, data integrity between device and console, robustness, privacy, operations and end user experience, and a deep security review of root operations. Every finding was confirmed by an independent review. Sign in (PAM and SSO) was not part of this audit.
+
+### Security
+- The watchdog now detects an agent moved into a child cgroup or out of its unit (where it could be frozen or limited unseen), kills it for a clean restart and reports the tampering.
+- A local user running sudo in a loop can no longer crowd root sshd, su and audit lines out of the reserved log bucket: user sudo and su lines now have their own per user bucket, capped at a quarter of the daily log volume.
+- Device event times are now corrected by the agent's known clock skew and kept by the server between the previous check in and now. A wrong or tampered device clock can no longer reorder the timeline, dodge retention or backdate a tamper release claim.
+- A journal entry larger than the 8 MiB read window no longer stops journald log shipping for good: the agent ships a placeholder line with the sender's uid and command and moves on.
+- User programs the agent starts in a desktop session (messages, lock screen fallbacks, the desktop helper fallback) now run in a scope in the user's slice, not in the agent's service cgroup. They no longer get the agent's environment, and the desktop app runs Python isolated, without user site packages.
+- Removing an AppImage no longer follows symlinked directories in its path, so a swapped directory cannot redirect the removal outside the user's home.
+
+### Added
+- The watchdog now also restores cpu.idle, cpu.weight and memory.swap.max written directly into the agent's cgroup and reports the change.
+- The time servers declaration gains an NTS option, so declared chrony servers can stay authenticated instead of replacing Ubuntu's NTS pools with plain NTP.
+- New report only compliance check storage.free flags nearly full or read only /, /var, /boot and /boot/efi file systems.
+- A panic in a desktop request, a log pass, a cycle or a command no longer crashes the root agent: it is logged with its stack, raised as an event, and the command is answered as failed.
+- The agent keeps backups of agent.json and ca.crt and starts from them, with an event, when the files are damaged, instead of restarting in a loop.
+- Excepted compliance checks are still evaluated (never remediated), and their detail shows the current real outcome as audit evidence.
+- The AppImage inventory finds homes through the account database (including /var/home) and, without logged_in_users, reports files in homes without their private directory path.
+- CIS evidence outside Ubuntu 24.04 now labels the benchmark as the closest edition, mapped by title, instead of claiming the Ubuntu 24.04 benchmark.
+- The opt in DNS over HTTPS fallback now runs only when the system resolver cannot resolve the server name, not when the server refuses or times out.
+- `limdm privacy` and a new Privacy page in the desktop app show what the device reports to IT (signed in users, IP addresses, log shipping and user session journals, custom checks) and what IT may do on it (remote scripts, remote support shell, containers and VMs, lock and wipe); `limdm info` now also says whether a remote support shell is allowed.
+- The recovery key reminder now waits longer each time it is closed (10 minutes, 1 hour, then daily) and offers an 'I do not know it' answer that informs IT and stops the reminders for that disk.
+- At startup the agent deletes script files that a remote script left in /var/lib/limdm when the agent was stopped during the run.
+
+### Fixed
+- A failed ssh.socket restart after a Port or ListenAddress change now restores the previous SSH configuration so sshd stays reachable, and the change is retried on the next cycle.
+- The osquery repository is restored before each osquery upgrade, so a release upgrade that switched it off no longer leaves osquery on its old version; backup and disabled source files no longer count as an osquery source.
+- Agent notifications and X screensaver queries no longer open runuser PAM sessions, so the shipped admin trail is no longer filled with the agent's own session lines.
+- A retired device that is deleted while offline now still receives 410 Gone, so its agent releases management instead of later locking its owner out with the offline lock.
+- An unreadable escrowed recovery key no longer makes every check in of a lost device fail with 500; the key is skipped and audited, and the lost mode command is delivered with the remaining keys.
+- Check ins are now idempotent: a check in resent after a lost answer no longer duplicates script results, device events, tamper alerts, webhooks or audit entries, and a device can no longer attach output to an already finished script command.
+- A check in that the server refuses as malformed or too large no longer blocks the device forever: the agent sets the offending queues aside locally, keeps sending command outcomes, and splits large result backlogs over several check ins.
+- A busy agent download slot during a rollout no longer pauses the device's poll and check in; only the next update download waits, so lock, lost mode and wipe stay fast.
+- A device whose user list signature is invalid, or whose database clock jumped back, no longer checks in every 10 seconds and runs into rate limiting.
+- The VPN inventory no longer reports OpenVPN as active on Debian and Ubuntu just because the openvpn package's umbrella unit is running.
+- The VPN inventory now lists active NetworkManager VPN and WireGuard connections, including LiMDM's own OpenVPN profiles, together with their tunnel interface.
+- The snap inventory now shows the full tracking channel (for example latest/stable/ubuntu-26.10) instead of a shortened "latest/stable/…".
+- The agent now asks the Snap Store for pending snap refreshes at most every 6 hours instead of at every check in.
+- The account inventory now reports expired accounts as "expired" and expired passwords as "password_expired" instead of "usable".
+- The last login and its source host in the console are now at most an hour old, and a login from a new source host shows up at the next check in.
+- The Level 1 check accounts.sudo_auth is renamed to "sudo reauthentication is not disabled, expires within 15 minutes", because it never claimed that NOPASSWD rules are absent (that is accounts.sudo_nopasswd at Level 2).
+- Update run and pending reboot times recorded while the clock was ahead are reset with an event, so patching and updates.security no longer stall until real time catches up.
+- Packages left unpacked or half configured by an interrupted dpkg run now appear in the inventory and CVE matching. The agent repairs them in its own unit, so an agent restart cannot cut the repair off.
+- A full disk no longer turns a healthy agent update into a rollback, and a rollback that failed is reported as failed instead of as restored.
+- Agent restarts no longer run apt-get update again when the package lists were refreshed within the last hour.
+- A failed install of missing agent tools (notifications, dialogs, auditctl) is retried after an hour instead of a day.
+- While privacy.network_info is off, shipped logs mask Wi-Fi SSIDs, BSSIDs and IP addresses, except in security lines.
+- While privacy.logged_in_users is off, the inventory reports last logins by month only, omits full names and home paths of personal accounts, and lists AppImages in homes as ~/file name without owner.
+- The diagnostics bundle no longer includes journal lines from user sessions, unless the logging item ships user journals.
+- The account inventory lists local accounts, admins and directory accounts with a home on the device only, so an enumerating LDAP or AD directory no longer puts every employee into each status.
+- Disk recovery key creation from the desktop now tells a wrong passphrase apart from other cryptsetup failures, reports those failures to IT as events and removes a key slot it added when the key could not be verified or stored, so retries no longer leave orphan key slots.
+- After a package upgrade the agent stops desktop helpers that still run the old binary and starts the new version within two minutes, so tray, reminder and sign in fixes reach running sessions without a logout.
+- The tray icon only sends icon, tooltip and menu updates when something changed, which ends the gnome-shell AppIndicator stack traces logged every 15 seconds.
+- `limdm recovery-key` over SSH now refuses before asking for the disk passphrase, and `limdm info` in a remote session says to run it at the device itself.
+- LiMDM windows and dialogs now group with the LiMDM launcher on Wayland, and its notifications are filed under LiMDM in the desktop's notification settings.
+- CLI polish: `limdm log -n` errors are shown once and translated, `limdm-agent help` works without root, `limdm info` no longer shows the internal declaration token, and enrollment only suggests enabling the service when it is not enabled yet.
+- German texts in the CLI, tray and app now use 'Synchronisation' consistently instead of mixing it with 'Check in'.
+- The terminal of a remote support shell now belongs to the shell account (mode 0620, group tty), so screen, pinentry, write and other tools that reopen the terminal work.
+
+### Changed
+- **Breaking**: Removing the agent from a retired device now needs the server's signed retirement proof, which servers send with their 410 answer from this release on (older retired devices pick it up within 24 h). An enrollment record kept outside /etc/limdm and /var/lib/limdm also stops deleting both directories, or the command key in state.json, from passing for a never enrolled device or allowing an unsigned uninstall release.
+- **Breaking**: The post update reboot can no longer be pushed out by replacing it with a far future or different shutdown, and a cancel noticed late (suspend, stopped agent) is still rescheduled until the device has restarted.
+- **Breaking**: An uninstall release now counts only within two hours of its creation in the console (previously 24 hours), so a saved copy cannot be reused later. A release delivered later must be issued again.
+- **Breaking**: Automatic blocking of an agent release now only counts failure reports from devices enrolled at least 7 days before the release appeared, so newly enrolled devices cannot block releases fleet wide.
+- **Breaking**: Commands interrupted by an agent restart (wipe, user password, package and other synchronous commands) are now reported as failed with an unknown state instead of succeeded; only reboot, shutdown and an already started wipe are reported as done.
+- **Breaking**: Switching off a CVE feed now deletes its imported data. The vulnerabilities page warns about devices that have no current CVE data (feed off, never imported or older than 7 days) instead of showing them as clean.
+- **Breaking**: For devices that reach the server through a proxy, the console now marks the public address as the proxy's ("(proxy)") and no longer geolocates it.
+- **Breaking**: A check in that reports a machine ID or serial different from the enrolled one is now recorded as a tamper event (audit, device flag, notification), so cloned identities and swapped boards no longer go unnoticed.
+- **Breaking**: Reboot, shutdown, script and shell commands are refused with a clear result when the agent cannot save its state (full or read only /var), so they can no longer repeat after a restart.
+- **Breaking**: The offline lock no longer fires in the first 10 minutes after boot, before time sync, when the hardware clock lost its time. After that grace a clock that is still behind locks as before.
+- **Breaking**: Custom compliance queries can no longer read the osquery tables file, hash, processes, last, logged_in_users and user_ssh_keys, network tables work only while privacy.network_info is on, a failed compare no longer reports the observed value, and with four eyes on, a custom check item with a query needs a second admin.
+- **Breaking**: Without a com.limdm.privacy item, agents no longer report IP addresses, routes, DNS, signed in users, login sources and account full names. Assign a privacy item with network_info and logged_in_users set to true to keep the previous inventory.
+- **Breaking**: A message sent to a device where nobody is signed in to a graphical session no longer fails. The command succeeds as queued and the message is shown at the next login within 7 days. Users can read the last 10 messages again with `limdm messages`.
+- **Breaking**: `limdm-desktop` no longer accepts `--message` and `--message-title`; messages from IT use `--message-stdin` only, so their text never appears in the process list.
+- **Breaking**: The remote shell refuses accounts that a polkit rule lets run pkexec, manage systemd units or install packages without a password, unless root shells are allowed. Members of the shadow and empower groups now count as root equivalent, also in the admin membership compliance check and for helpdesk user commands.
+- **Breaking**: The desktop app shows the agent's journal lines only to root and members of adm, systemd-journal or wheel, the groups journald lets read them. Other local users see that the logs are withheld.
+
+## 0.33.0 (2026-12-01)
+
+This release fixes the findings of a third live audit of the agent (0.32.0), this time on Ubuntu 26.10 GNOME: installation and enrollment, software and snaps, hardening with sudo-rs, network with netplan, remote management, observability and local attack surface. Every finding was confirmed by an independent review. Sign in (PAM and SSO) was not part of this audit.
+
+### Security
+- A local user can no longer stall the agent's check in with a FIFO or a device link in place of ~/.pam_environment or ~/.config/environment.d files: the agent reads them non blocking, below the home only and as regular files only.
+- Reads of a user's Flatpak repository config and keyring no longer block on a FIFO or follow a device link.
+- Tamper reports that claim a console release are marked in the console when the server never delivered an uninstall release to the device, and a forged release file on the device is removed and reported.
+- Moving /etc/limdm/device.pem away no longer counts as a never enrolled device: removal, release, re-enrollment and the watchdog still require the console release, and the missing key is reported.
+- Security only update runs now also upgrade osquery from its own repository, so the inventory tool that runs as root gets its fixes.
+- install-agent.sh verifies and installs a private root owned copy of the package, so a package directory writable by others can no longer swap the file between the checksum check and the install.
+- The remote shell root guard and accounts.admins now see sudo rights granted in /etc/sudoers-rs.
+- sudo, su, pkexec and passwd lines that users trigger always ship as security lines. A single user flooding the journal can use at most half of the daily log quota, so file, container and root lines keep shipping.
+
+### Added
+- The tamper check now also covers the Debian removal script and verifies the agent's packaged binaries with dpkg or rpm, so an edited prerm or a wrapper binary is reported.
+- The watchdog now detects resource limits written directly into the agent's cgroup (cpu.max, pids.max, memory.max, memory.high), restores the unit's values and reports it as tampering.
+- Read only software stores now cover snapd's polkit actions, so stores_read_only holds on Ubuntu as well.
+- os.supported warns in its detail 30 days before a Debian or Ubuntu release reaches its end of life.
+- kernel.selfprotect now also checks and enforces Ubuntu's AppArmor restriction of unprivileged user namespaces.
+- The snap inventory reports pending refreshes from the store, so outdated snaps such as Firefox are visible per device.
+- The diagnostics bundle includes the unattended-upgrades log, the apt terminal log and the snap change history.
+- The inventory and device header show the Ubuntu Pro state: attached or not, and the enabled services (esm-infra, esm-apps, livepatch).
+
+### Fixed
+- A check in cycle that runs longer than 30 minutes is now reported to the console with the step it waits in, also when the watchdog had to restart the agent.
+- A post update restart cancelled at the device with shutdown -c is now scheduled again for the planned time and reported to the console.
+- The desktop helper autostart file in /etc/xdg/autostart is now a config file, so local edits such as Hidden=true survive agent updates.
+- On Ubuntu and Debian, update runs that stop for battery power, a metered connection or a package manager lock are deferred and retried 15 minutes later in the window, with no problem raised. The full updates (apt-get) path now also waits for AC power.
+- CVE findings on Debian and Ubuntu now cover only the packages of the running kernel ABI, so leftover old kernel packages no longer create findings that updates never clear.
+- The software catalog no longer reports an app as installed because of an Ubuntu transitional snap package; it checks the snap itself.
+- Catalog apps installed as snaps (for example Firefox on Ubuntu) now show as installed and can be removed from the catalog. On Ubuntu without Flatpak, catalog installs try the distribution package first.
+- logging.sudo now passes with sudo-rs (Ubuntu 25.10 and later). The remediation writes only settings sudo-rs accepts, which ends the failing visudo retry on every cycle.
+- mac.enforcing names the AppArmor profiles in complain mode and fails when no profile is loaded.
+- Snap inventory stores the publisher correctly (no stray asterisk) with its verified or starred status, plus revision, tracking channel and any refresh the store offers, and the console shows them.
+- The disk inventory keeps the NVMe system disk and its SMART health when a USB stick, SD card or second disk is attached on devices with osquery.
+- Account last login and source host are filled from the journal (logind sessions and sshd logins) on systems without lastlog or wtmp, such as Ubuntu 26.04 and later.
+- Lenovo devices report the same model name (for example ThinkPad E14 Gen 4) with and without osquery, not the machine type.
+- OpenVPN profiles on Ubuntu (netplan backend) are now imported once: duplicates are no longer created every cycle, removed profiles are deleted from netplan, and inline keys used by netplan connections stay in place.
+- Outbound deny now allows NTS key exchange (4460/tcp), so chrony keeps syncing time with Ubuntu's default NTS pools.
+- A declared SSH Port or ListenAddress now applies on systems with socket activated SSH (Ubuntu 22.10 and newer) without a reboot.
+- A declared proxy now also applies to snapd, so snap refresh works behind a mandatory proxy; removing the declaration unsets it.
+- Package transactions (flatpak, pacman, apk, zypper) now run with the declared proxy.
+- New declarations are now applied within a minute even if a quick check in for commands happens in between.
+- The certificate inventory and 'limdm certificates' show a CA as missing until the trust store rebuild has succeeded.
+- IT messages no longer put their text in the process list: the desktop notification only announces the message, the dialog shows it, and texts starting with a dash no longer break notifications.
+- An idle desktop tray no longer makes the agent start loginctl processes every 15 seconds: session checks for status requests are cached longer and batched.
+- A failed script without a shebang line now explains in its error output that it ran with dash or another non bash /bin/sh, so mixed results across distributions are easy to trace.
+- limdm info and the desktop app no longer show the OS version twice (for example 'Ubuntu 26.10 26.10').
+- Checking who is asking the agent now costs two loginctl calls per request instead of one per session of the user.
+
+### Changed
+- **Breaking**: The uninstall release is now the signed console command itself; a hand made or touched /var/lib/limdm/uninstall-allowed no longer allows removal, release or re-enrollment, and a release issued before this update must be sent again.
+- **Breaking**: limdm-agent release with LIMDM_PACKAGE_RELEASE set now also needs the console release on an enrolled device; without it the release is refused and reported, so IT locks and lost mode stay.
+- **Breaking**: install.sh falls back to GNU wget when curl is missing, so enrollment works on a stock Ubuntu Desktop; the console's install command now picks curl or wget itself.
+- **Breaking**: the deb and rpm packages only recommend osquery, so a plain apt, dnf or zypper install works without the osquery repository; the agent sets up the repository and installs osquery in its first cycle.
+- **Breaking**: Debian agent self updates and console deb artifacts install without Recommends, and the self update refreshes the package lists first, so a new dependency no longer fails on stale lists.
+- **Breaking**: Retiring a device or removing the agent package now turns Ubuntu's unattended-upgrades back on and removes LiMDM's snap refresh hold or timer, so the device keeps getting updates after it leaves management.
+- **Breaking**: With snap_refresh set to hold, OS update runs now refresh snaps such as Firefox in their window and ring, and LiMDM sets the hold or timer again if it was changed on the device.
+- **Breaking**: On Debian and Ubuntu, an OS update run that leaves security updates pending (because of local unattended-upgrades settings or kept back packages) is now recorded as failed and lists those packages, so updates.security no longer passes on it.
+- **Breaking**: Read only software stores now also block snap installs from Ubuntu App Center and snap install for non-root users, as well as PackageKit downgrade, reinstall, signing key trust and offline updates.
+- **Breaking**: The console's Update now command also refreshes snaps, and its result includes the snap output.
+- **Breaking**: os.supported now fails on Debian and Ubuntu releases past their end of security support, using the distro-info-data tables on the device. Ubuntu ESM dates count only when Ubuntu Pro is attached.
+- **Breaking**: packages.signatures now fails for apt sources with allow-insecure, allow-weak or allow-downgrade-to-insecure (one line and deb822 format).
+- **Breaking**: packages.signatures now fails when apt.conf turns off signature checks globally (AllowUnauthenticated, AllowInsecureRepositories, AllowWeakRepositories, AllowDowngradeToInsecureRepositories).
+- **Breaking**: The sudo compliance checks also read /etc/sudoers-rs, which sudo-rs uses in place of /etc/sudoers, and follow the include lines. accounts.sudo_auth fails when /etc/sudoers-rs does not include /etc/sudoers.d.
+- **Breaking**: kernel.coredumps now fails while core_pattern pipes crashes to apport or another helper. On Ubuntu the remediation turns off apport and whoopsie (CIS 1.5.5).
+- **Breaking**: boot.secureboot now fails when shim validation is disabled (mokutil --disable-validation). The detail also names firmware setup mode.
+- **Breaking**: firmware.updates now fails while fwupd has no current LVFS metadata (never downloaded or older than 14 days), and the remediation downloads it.
+- **Breaking**: mac.enabled now fails when AppArmor has no profile loaded in enforce or complain mode, or when apparmor.service is disabled.
+- **Breaking**: Log shipping now includes root journal lines that remote scripts and the support shell write (useradd, sudo, runuser, systemctl and so on). Only lines the agent binary writes itself are still filtered, so admin actions show up in the central log.
+- **Breaking**: With journald shipping on, a /var/log pattern no longer ships the rsyslog copies of the journal (auth.log, kern.log, syslog, ufw.log, messages, secure and similar), so lines stop arriving two or three times and forged sshd lines in auth.log are gone. Name a file explicitly to ship it anyway.
+- **Breaking**: Journal shipping no longer includes the desktop and application lines of user sessions (uid 1000 and up) unless the new logging option user_journals is on. The security lines of users (sudo, su, sshd) still ship.
+- **Breaking**: On Ubuntu, managed WiFi, EAP and WireGuard profiles that NetworkManager moved to netplan after a local change are reset to the declaration, so PSK changes and profile removal apply again. Local edits to managed profiles no longer survive.
+- **Breaking**: firewall.active now fails on ufw when a rule allows inbound traffic from anywhere on every port, a whole protocol or a port range wider than 1024 ports.
+- **Breaking**: Declared NTP servers now replace Ubuntu's default NTS pools and win over DHCP time sources instead of only being added next to them.
+- **Breaking**: Tray, desktop app and limdm info now warn when the device has not synced for three check in intervals, and Sync Now (and limdm sync, which now exits non zero) reports that the agent is still busy instead of success when a cycle has been running for minutes.
+
+## 0.32.0 (2026-12-01)
+
+This release fixes the findings of a second live audit of the agent (0.31.x) on a Manjaro GNOME device: regressions of 0.31.0, connectivity, software, hardening, network security, remote management and user experience, observability and local attack surface. Every finding was confirmed by an independent review. Sign in (PAM and SSO) was not part of this audit.
+
+### Security
+- Package scripts accept the retired marker only when `limdm-agent retired-release` confirms it against the saved state; a marker without a retired state is reported to IT. Escrowing a disk key from the desktop is refused while the same user also has an SSH session.
+- The remote support account is closed again at agent start when a session was cut off by an agent restart, and its files in temporary directories and its at jobs are removed after each session.
+- The agent now sends a systemd watchdog heartbeat, so systemd restarts a frozen or hung agent within three minutes. The watchdog timer refuses systemctl stop like the agent does.
+- desktop.screenlock now fails when a user overrides the dconf profile with DCONF_PROFILE, which would bypass the locked screen lock and media settings.
+- The watchdog now detects and undoes a freeze written directly to the agent's cgroup.freeze, which systemd does not report.
+- Socket operations that change the device are refused for jobs started with systemd-run --user, even after the SSH session that scheduled them has ended.
+- With the store lock on, users can no longer install Flatpak bundles. While an update rule installs Flatpak updates, they also cannot run system Flatpak updates outside the rule's window and ring.
+- Root CAs added with trust anchor --store or placed in /usr/share/ca-certificates/extra now show as unmanaged anchors in the certificate inventory.
+- Messages from IT are no longer visible to other local users in the process list while the dialog is open.
+
+### Added
+- The watchdog reports a tamper event when the pacman removal hook is missing or overridden in /etc/pacman.d/hooks or a HookDir.
+- A watchdog run that hangs now ends after five minutes, so the next run of the timer still starts.
+- The agent now also guards limdm-watchdog.service: it removes a mask and reports drop ins or a failed watchdog run.
+- On Arch based systems the agent removes and reports a pacman hook that overrides or disables the LiMDM removal hook.
+- After a resume from suspend or a change of network, the agent drops its old connections and checks in and polls within seconds instead of waiting out the remaining interval or backoff.
+- Package transactions now run in their own systemd unit, so agent restarts no longer interrupt them. A pacman lock left by an interrupted transaction is reported, not removed.
+- New L2 check firmware.updates reports pending firmware updates and, with remediation, enables the fwupd metadata refresh timer, which Arch and Manjaro leave disabled.
+- New L2 checks kernel.lockdown (report only) and kernel.selfprotect (sysctl remediation for ldisc autoload, BPF JIT hardening, unprivileged BPF, protected links, FIFOs and regular files, SysRq).
+- os.supported now fails on Manjaro when the running kernel series has reached end of life and left the repositories.
+- A declared login banner (com.limdm.banner) now also appears on SSH logins without a separate com.limdm.ssh option.
+- New L2 check ssh.client_crypto hardens the system wide SSH client (strong algorithms, hashed known_hosts); hmac-sha1-etm now also counts as a weak MAC for the SSH server.
+- The search icon cache in /var/cache/limdm/search is now bounded (7 days, 300 icons) and refreshes old icons; search icons load in parallel.
+- Repeated drift (a control remediated again, a firewall rule added again) is now reported as an hourly count instead of being hidden for 6 hours, and the compliance history records a 'remediated' entry when the agent fixed a check.
+- The diagnostics bundle now includes agent and watchdog unit state, the clock and NTP state, the size of the agent state and log spool, and the declarations and checks that failed in the last cycle.
+- The inventory reports battery health (capacity against design, charge cycles) and NVMe disk health (wear, spare, media errors, critical warnings), and the console shows them.
+- The account inventory reports the local password state, its last change and the last login (the source host only with privacy.logged_in_users), and the console flags admin accounts with a usable password and accounts without one.
+
+### Fixed
+- A device IT retired can now remove limdm-agent through the package manager or `limdm-agent release` without a console release, which it can no longer receive.
+- Remote support shells now start with umask 022 and normal CPU priority instead of the agent service's 0077 and nice 10.
+- A retired device no longer enforces the old idle screen lock or starts the desktop helper.
+- Saving the agent state now writes and syncs the state once instead of twice, and the backup keeps the previous version through a hard link.
+- A runtime mask (systemctl mask --runtime) of the agent or watchdog is now really removed. Before, it was reported as unmasked while the agent stayed down until reboot.
+- The agent health checks its HTTP/2 connection to the server with PINGs, so after a roam or a lost path it reconnects within about 40 seconds instead of hanging silently for minutes.
+- When the server rejects the device certificate (401), the agent renews it at once (at most hourly), and the renewal window follows the server's clock, so a device whose clock runs far behind no longer locks itself out.
+- Agent update packages now download in the background and resume after an interruption, so lock, lost mode and wipe commands no longer wait up to 30 minutes for a slow download.
+- With a declared proxy that cannot be reached (outside the office), the agent goes direct for five minutes after the first failure and gives up on the proxy after 5 seconds instead of 15 seconds per request.
+- Flatpak remotes left without a signing key by a failed add, including those left by older agents, are removed and added again on the next cycle. The error now suggests using the remote's .flatpakrepo file.
+- The packages.signatures check on Arch and Manjaro now inherits the global SigLevel for repositories without their own, and treats TrustAll as unverified. This fixes false FAIL and false PASS results.
+- On Arch and Manjaro, catalog state no longer starts one pacman process per uninstalled app every cycle. Results are cached until the package database changes.
+- Less CPU per cycle: desktop version lookups are cached until the binary changes, and the firewalld inventory starts one firewall-cmd process less.
+- The hourly pending update check on Arch and Manjaro keeps its private copy of the package databases between runs, instead of downloading changed databases every hour.
+- firewall.active now fails when firewalld or ufw is running but disabled at boot, and remediation enables the unit again without restarting it.
+- firewall.active no longer passes an IPv4 only nftables drop chain or ufw with IPV6=no on hosts with a global IPv6 address.
+- ssh.perms no longer changes the mode of package files outside /etc/ssh that sshd_config.d symlinks point to (systemd userdb drop-in)
+- Postponing an update restart from the restart dialog works again; the dialog now runs in the user's own service manager instead of a seatless runuser session.
+- On GNOME the agent installs the AppIndicator shell extension so the LiMDM tray icon can appear; users enable it in Extensions if it is not enabled yet.
+- Agent errors, the update mode and the desktop login mode are shown in the user's language in limdm and the desktop app; a test now requires a translation for every agent error.
+- Sync Now no longer fails when another user requested a check in within the last 30 seconds.
+- The limdm command accepts --version, shows help after any command, rejects unknown options, and its search points to matching apps of the company catalog.
+- Agent errors and warnings are stored in the journal with priority err and warning instead of info, so journalctl -p, the diagnostics bundle and log shipping filters see them.
+- sudo commands are no longer shipped twice when journald collection is on and a pattern such as /var/log/*.log matches the LiMDM sudo log.
+
+### Changed
+- **Breaking**: Retiring a device or removing the agent package now also removes the network profiles with their secrets, the proxy, DNS and NTP settings, the managed files and the printers LiMDM deployed.
+- **Breaking**: `limdm-agent enroll` on a device that is already enrolled now needs the console release or `--force-reenroll`, and is always reported to IT.
+- **Breaking**: the agent now reports edited unit files and watchdog scripts, extra drop ins on the agent and watchdog units, and a release.conf with other content as tamper events. The agent's own proxy drop in is no longer reported.
+- **Breaking**: The server limits each device to 40 check ins and 120 polls per ten minutes and answers 429 with Retry-After beyond that, so one runaway agent cannot take the check in slots; devices over the limit are logged.
+- **Breaking**: The time.sync check fails when the time daemon runs but has not synchronised, or when the device clock is more than two minutes off the server's; the agent keeps the last known server offset across restarts.
+- **Breaking**: On Arch and Manjaro, installs and system updates that would install or upgrade a held package (IgnorePkg) now fail with a clear error. Before, pacman --noconfirm silently overrode the hold.
+- **Breaking**: On Arch and Manjaro, catalog and agent installs no longer start a database sync or a full system upgrade outside the update rules. If the package databases are newer than the installed packages, the install waits for the next update run.
+- **Breaking**: With the store lock or only managed remotes on, apps a user installs into their own Flatpak installation from a remote the catalog does not allow (own remotes, .flatpakref, bundles, non catalog Flathub apps under the Flathub restriction) are removed on the next cycle and logged as events.
+- **Breaking**: Arch and Manjaro devices now report a pending reboot after kernel, microcode, firmware, glibc or systemd updates, which can trigger the configured post update reboot.
+- **Breaking**: accounts.nullok now checks every PAM service file in /etc/pam.d and /usr/lib/pam.d, so a nullok in sudo or polkit-1 (Manjaro defaults) fails the check and the detail names the file.
+- **Breaking**: firmware.hsi now reads the machine readable fwupd report and fails when fwupd flags runtime issues (HSI:n!), naming the failing attributes such as kernel lockdown or Secure Boot.
+- **Breaking**: net.rpfilter and net.ipv6ra now evaluate the effective per interface kernel values, so stock systemd and NetworkManager hosts pass; the detail notes where all/default differ from the literal CIS audit.
+- **Breaking**: New CIS checks accounts.aging, accounts.umask, accounts.faillock (report only), accounts.tmout (L2, remediated through profile.d) and cron.perms and files.system_perms (owner and mode remediated) can turn devices non compliant until they are fixed or excluded.
+- **Breaking**: The banner declaration now also sets the GDM login screen banner, and the new L1 check desktop.loginbanner fails on GDM devices without one.
+- **Breaking**: boot.password now ignores commented password lines and checks that the GRUB configuration is owned by root with mode at most 0600, fixing owner and mode as remediation.
+- **Breaking**: ssh.baseline also checks LogLevel and UsePAM and, with a declared login banner, points sshd at /etc/issue.net; the new report only check ssh.access (CIS 5.1.4) fails until an SSH access list is declared with com.limdm.ssh.
+- **Breaking**: firewall.active fails when a firewalld zone on a physical interface opens wide port ranges, whole protocols or accepts everything through a rich rule, not only on target ACCEPT.
+- **Breaking**: declared DNS servers on systemd-resolved hosts now get the routing domain ~., so queries no longer also go to DHCP or VPN DNS servers.
+- **Breaking**: ssh.strict (L2) also disables agent forwarding, unix socket forwarding and GSSAPI authentication (except socket forwarding on Proxmox VE nodes)
+- **Breaking**: Apps started by the desktop (tray, desktop app, terminal) may change things again (app install, restart postponement, ending a support session) while the user sits at the unlocked seat session, even when the same user also has an SSH session; company account confirmation and recovery key escrow keep the strict rule.
+- **Breaking**: A script or update command that was running when the agent restarted is now reported as failed (interrupted) instead of successful, and one still queued at the restart runs after it.
+- **Breaking**: Log shipping applies lines_per_second per source (journal unit, user, file, container) with a 30 second burst, so a user flooding logger can no longer suppress sshd, sudo or auth lines; trusted security lines have their own budget, and an hourly event names the sources whose lines were dropped.
+- **Breaking**: The VPN inventory reports Mullvad, Tailscale, NordVPN and similar clients as active only while their tunnel interface is up, not merely while their daemon runs.
+
+## 0.31.1 (2026-12-01)
+
+### Fixed
+- Since 0.31.0 every full cycle woke the next one at once, so agents converged and checked in every few seconds (about one CPU core, constant firewall and package manager queries, frequent state writes, load on the server). Maintenance now starts a new full cycle only after an update run actually took place.
+
+## 0.31.0 (2026-12-01)
+
+This release fixes the findings of a live audit of the agent on a Manjaro GNOME device (enrollment and check in, software, hardening and compliance, network, remote management, inventory and logs, packaging and lifecycle). Every finding was confirmed by an independent review before it was fixed. Sign in (PAM and SSO) was not part of this audit.
+
+### Security
+- Arch and Manjaro: the pending update check no longer writes as root into a predictable /tmp directory that a local user could take over.
+- The firewall inventory now shows firewalld rules that exist only at runtime, for example ports opened without --permanent, and the remove list can delete them.
+- Inline OpenVPN keys and certificates of removed or changed LiMDM profiles are deleted from root's certificate directory.
+- Releasing or uninstalling the agent now removes the CA certificates, dconf settings and locks LiMDM pushed and ends an active device lock, so no trust anchor or restriction outlives management.
+- The watchdog detects a frozen (systemctl freeze) or stopped (SIGSTOP) agent, resumes it and reports a tamper event, and reports drop ins or unit files that override the agent unit.
+
+### Added
+- The agent keeps a backup of its state file and restores the pinned command key, replay protection and executed commands from it when the state file is damaged.
+- Arch and Manjaro: the inventory lists pacman repositories with their server and signature level, and a declared repository disable that cannot apply is logged.
+- Arch and Manjaro: the console package hold and downgrade actions now work. A downgrade uses the newest older version in the pacman package cache and then holds the package.
+- Flatpak: apps in user installations are now updated by Flatpak update runs and listed as pending updates.
+- New L2 check firmware.hsi reports the fwupd Host Security ID and fails at HSI:0.
+- New L2 advisory check disk.kdf flags LUKS1 headers and PBKDF2 key slots and explains the conversion to Argon2id.
+- The sudo log that logging.sudo enables is now rotated through /etc/logrotate.d/limdm-sudo.
+- Devices without osquery (for example Arch and Manjaro) now report BIOS vendor and version, CPU core and thread counts, and swap size.
+- Shipped journal lines carry the trusted _UID, _EXE and _SYSTEMD_USER_UNIT fields, and local users can no longer hide lines from shipping by tagging them limdm-agent.
+- Diagnostics bundles now include errors from the previous boot, failed units, disk space, the package manager log and the log shipping state.
+- The agent and watchdog systemd units are sandboxed further (native syscalls only, no realtime or personality changes, resource ceilings for the agent, read only system and no network for the watchdog).
+- The signature checking install-agent.sh now installs the Arch, Manjaro and Alpine agent packages too.
+
+### Fixed
+- Update windows now install in the background, so lock, lost mode and wipe commands reach a device within one poll even during a long package upgrade.
+- limdm sync now requests a quick check in; a full compliance cycle still runs at most once per check in interval, so local users can no longer keep the agent converging every 30 seconds.
+- A failing enrollment from enroll.conf now retries with a growing wait of up to one hour instead of restarting every 10 seconds.
+- Fast polling for an open app request now ends after one hour instead of 24 hours, which cuts poll load for unanswered requests.
+- The agent no longer rewrites the Flathub remote and logs a journal line on every cycle; the filter is applied only when it changes.
+- Arch and Manjaro: the agent no longer uses checkupdates to build the pending update list, so updates.security and updates.security_age work without fakeroot, and Flatpak updates stay listed when the OS list fails.
+- Flatpak: a remote whose remote-add fails is removed again and reported every cycle. A broken remote no longer hides the pending updates of other remotes and shows as a pending warning.
+- Arch and Manjaro: catalog installs run a full upgrade when pamac or a user refreshed the package databases after the last upgrade, so no partial upgrade occurs.
+- Vulnerabilities: Manjaro kernels are matched against the Arch security tracker's linux and linux-lts of the same kernel series.
+- Arch and Manjaro: update runs wait while pamac or another pacman holds the database lock, remove a stale lock left by a crash, and retry within the maintenance window after a lock failure.
+- On Arch and Manjaro, a pacman hook keeps the default GRUB entries unrestricted after a grub upgrade, so users are no longer asked for the boot loader password.
+- kernel.coredumps now also verifies the hard core limit and systemd-coredump storage, and restores them when they are removed.
+- Managed firewall rules that were removed locally (permanent or runtime) are restored on the next cycle and reported as an event.
+- A failed trust store rebuild after a CA certificate change is retried every cycle until it succeeds.
+- The device certificate inventory now reports whether each managed CA is really in the trust store and lists locally added root CAs, which the console marks as local and not managed.
+- An EAP-TLS certificate is now revoked only after the agent confirms that it stored its replacement, so a failed renewal no longer locks the device out of 802.1X. Repeated renewal errors are logged once.
+- The person at the device can now end a remote support session with `limdm support end` (and use app install, escrow and reboot deferral) while the support shell runs as their own account. Sessions that runuser opened no longer count as remote.
+- Script and update commands now run in the background one at a time. Check-ins, compliance reports and lock, lost or wipe commands no longer wait up to 240 minutes behind a long script or OS upgrade.
+- The local agent socket now limits open connections per user and in total, reads requests with a short deadline and caches session lookups, so a local process can no longer make the agent fork loginctl repeatedly or hold many file descriptors.
+- `limdm log` over SSH now exits with an error that explains the agent log is only shown at the device and points to journalctl, instead of printing nothing. Root gets the log lines.
+- Remote shell sessions no longer end on the idle timeout while a command keeps printing output, for example a long upgrade or journalctl -f. Idle now means neither input nor output.
+- Shipped sudo log lines keep their working directory (PWD=) instead of showing it as ***.
+- The disk inventory shows USB drives as usb instead of hdd, and small partitions such as the EFI partition no longer show as 0 GB.
+- Rolling distributions such as Manjaro now report an OS version (from lsb-release) instead of an empty one.
+- Arch package inventory now includes each package's architecture (x86_64 or any).
+- Lines from log files now carry the event time written in the line instead of the time the agent read them.
+- Journald log shipping recovers from a cursor journalctl rejects by restarting at the newest entry and logs a warning, instead of stopping silently.
+- The agent queries per user Flatpak installations without runuser, so inventory cycles no longer write PAM session open and close lines to the journal.
+- Agent updates are rolled back only when the new agent does not stay running, not when its first check in takes longer than 15 minutes (OS upgrade window, server outage, laptop offline or suspended), so healthy releases are no longer rolled back or blocked fleet wide.
+- The watchdog judges an agent update by a local liveness marker written by the new agent instead of by server contact, so offline or sleeping devices keep a working update.
+- The Arch agent update path never runs pacman -Syu outside the configured update window and policy.
+- An agent rollback restores the CLI and desktop helper together with the agent binary, and the reported detail notes that the package database still lists the new version.
+
+### Changed
+- **Breaking**: Retiring a device in the console now releases it: the agent undoes LiMDM's sources, holds, sudo and polkit rules and desktop login as at package removal, lifts an offline lock, stops checking in and stays idle until the device is enrolled again. A device lock or lost mode IT set stays in place.
+- **Breaking**: A device enrolled with a TPM attested key can no longer renew its certificate without valid TPM evidence, even when require TPM is off, and the agent never swaps a TPM key for a file key.
+- **Breaking**: limdm-agent enroll accepts --token-file (or - for standard input) and LIMDM_ENROLL_TOKEN, so the token stays out of ps and the sudo log; enroll.conf must be owned by root and not writable by others, and it is tightened to mode 0600 before use.
+- **Breaking**: With read only software stores, Manjaro's pamac can no longer install or remove packages for non root users, and pamac's AUR support is switched off until the lock is lifted.
+- **Breaking**: New compliance check packages.signatures (CIS 1.2.1.x): devices with unsigned package sources (apt trusted=yes, gpgcheck=0, pacman SigLevel Never or Optional, Flatpak gpg-verify=false) now fail it. Mark it advisory in the policy if needed.
+- **Breaking**: net.redirects now fails when any existing interface accepts or sends ICMP redirects, and remediation sets every interface, including the ones that existed before hardening was applied.
+- **Breaking**: New report only checks net.rpfilter (CIS 3.3.7) and net.ipv6ra (CIS 3.3.11) show reverse path filtering and kernel router advertisement handling.
+- **Breaking**: New checks accounts.sudo_auth and accounts.sudo_nopasswd report disabled sudo re-authentication, long timestamp timeouts and undeclared NOPASSWD rules, and sudoers.d files that sudo ignores no longer count toward logging.sudo.
+- **Breaking**: logging.auditd writes the CIS 6.2.3 rule set with backlog 8192 and immutable mode (-e 2), and verifies that every rule key is loaded. Rule changes therefore take effect after a reboot.
+- **Breaking**: accounts.pwquality ignores commented PAM lines, and the new report only check accounts.nullok flags pam_unix nullok (CIS 5.3.3.4.1).
+- **Breaking**: The screen lock declaration also turns off and locks GNOME automount, automount-open and autorun, and hides notifications on the lock screen.
+- **Breaking**: New report only check fs.tmp shows missing nodev, nosuid and noexec on /tmp and /dev/shm (CIS 1.1.2.x).
+- **Breaking**: ssh.baseline also checks MaxStartups and MaxSessions, and the new check ssh.perms protects sshd_config and the private host keys (CIS 5.1.1, 5.1.2, 5.1.17, 5.1.18).
+- **Breaking**: The firewall.active check now fails when a firewalld zone with target ACCEPT covers the default zone or a physical interface, or when ufw allows incoming traffic by default. The agent reports this and leaves the running firewall unchanged.
+- **Breaking**: A CA certificates item must hold exactly one certificate per entry. Bundles are rejected, and the agent installs only the validated certificate.
+- **Breaking**: DNS declarations now work on systems where NetworkManager writes resolv.conf (Arch, Manjaro and similar), through NetworkManager's global DNS, which overrides the DNS servers of every connection. A resolved drop in is only used when resolv.conf really points at systemd-resolved.
+- **Breaking**: Proxy declarations now also set and lock the GNOME system proxy, so GNOME apps and browsers that follow it use the declared proxy.
+- **Breaking**: The limdm-support account now has no login shell and stays expired between sessions. Its home directory, crontab and leftover processes are cleared after every support session, so an SSH key or job planted during a session no longer keeps access afterwards.
+- **Breaking**: Remote and recurring scripts now run with umask 022 and normal CPU priority, as they would when run by hand as root, instead of inheriting the agent's 0077 umask and nice 10. Files they create are readable by other users again.
+- **Breaking**: Log shipping now masks secrets passed as separate command line arguments (--password X, mysql -pX, curl -u user:pass) and the user name fields of failed logins, the same way the diagnostics bundle does.
+- **Breaking**: The sudo logging remediation sets loglinelen=0 so each sudo.log event stays on one line. Devices with the older LiMDM sudoers file report logging.sudo as failing until the remediation rewrites it.
+- **Breaking**: The logging.journald check now reads journald drop-ins in /run, /usr/local/lib and /usr/lib as well, so a Storage=volatile set there makes the check fail.
+- **Breaking**: On Arch and Manjaro the agent self update no longer falls back to an unattended full system upgrade (pacman -Syu); a package that needs newer dependencies waits for the regular patch run in its update window.
+- **Breaking**: On Arch, Manjaro and other pacman systems, removing the agent from an enrolled device now needs the console release (Allow uninstall), enforced by an ALPM hook that also applies with --noscriptlet.
+- **Breaking**: Running 'limdm-agent release' by hand on an enrolled device now needs the console release and is always reported as a tamper event.
+- **Breaking**: Enrollment from /etc/limdm/enroll.conf refuses a file not owned by root and tightens a readable file to 0600 and /etc/limdm to 0700, so the token is never readable by local users.
+
+## 0.30.0 (2026-12-01)
+
+This release fixes the findings of an audit of sign in on the client (PAM and the SSO device login, local and managed accounts, passwords, sudo, polkit and locks): every finding was confirmed by two independent reviews before it was fixed.
+
+### Security
+- Every user on a device shared one SSO confirmation per account, so any local process could start or join a running flow and have the password it sent set as the local password when someone else confirmed. An SSO flow now belongs to the request that started it, a screen locker's flow is its own and its code is shown only to that locker, and a sign in waits only for the result of its own flow. While one confirmation runs, another is refused with "a confirmation is already running".
+- An account locked by IT (`user_lock`) or expired still got the SSO device login, and a successful flow replaced its locked password, so the lock was gone for good. Locked and expired accounts get no device login and no local password now, at the root PAM hook and through the agent.
+- When the hook decided that SSO was required but the flow failed, was cancelled, could not reach the identity provider or the new password was refused, the old local password still let the user in through `pam_unix`. The hook now locks the local password before it hands over.
+- SSO password locks did not stop SSH key logins, since sshd with `UsePAM yes` ignores a locked password and the hook never runs for public keys. The agent writes `/etc/ssh/sshd_config.d/00-limdm-sso.conf` with `DenyUsers` for every managed user whose password the SSO, device or offline rules lock (see Changed).
+- A managed account that the display manager logged in automatically started its session without SSO, MFA or password, also while its password was locked, and `auth.sso` still passed. With `com.limdm.login` enabled the agent turns automatic login off in GDM, SDDM and LightDM, and `auth.sso` fails while it is on (see Changed).
+- The offline lock only wrote `/etc/nologin` and locked sessions, so the password of every local account that is not SSO managed still unlocked screen lockers and sudo. While the device is overdue the agent now locks the passwords of all people accounts and releases them when contact returns, unless a device lock or lost mode is active.
+- Setting the clock back lifted the offline lock and every SSO deadline. The agent remembers the latest time it has seen, and a clock more than 15 minutes behind it or behind the last contact counts as overdue; a confirmation dated in the future counts as due.
+- An account that the device user list removed could be fully reactivated with **Unlock account**, also by the helpdesk, after which its last local password worked and no SSO rule applied to it. The agent now remembers such accounts: unlock and password reset are refused for everyone, the console shows them as removed and no longer offers either action, and they come back only by adding them to the device user list again.
+- Revoking admin rights, with `admin` off in the device user list or with `user_admin`, removed only one admin group and reported success. It now removes the account from every admin group and every root equivalent group (`docker`, `lxd`, `incus-admin`, `libvirt`, `disk`) and reports remaining routes to root, such as the primary group or a sudoers or doas rule, as an error.
+- `accounts.admins` counted only members of `sudo`, `wheel` and `admin`, so other sudoers groups, doas rules and root equivalent groups passed as approved. It now lists every account with a route to root that is not marked admin.
+- The privilege check behind the helpdesk guard missed sudoers rules for `%#gid`, `%:group` and `ALL`, files pulled in with `@include` or `#include`, and numeric doas identities, so a helpdesk password reset could reach a root capable account. All of these count now (see Changed).
+- The polkit guard let rules grant actions that are as good as root without admin authentication, among them `org.libvirt.unix.manage`, `org.freedesktop.accounts.user-administration`, the udisks2 raw device actions and `org.freedesktop.packagekit.package-install-untrusted`. Such grants are refused now; rules with result `no` or `auth_admin` stay allowed.
+- Account locks ended running sessions only through `loginctl`, so without logind the sessions of a locked or deleted account kept running while `user_lock` reported them ended. The agent falls back to `pkill` and reports when ending the sessions failed.
+- A declaration that unlocked a local account ignored an IT lock and an active device or offline lock, so the password worked again at screen lockers. The unlock now waits until those locks end.
+- A declared lock of a local account was skipped whenever a shell or group change failed. The lock is applied first now.
+- Accounts with UID 60000 were skipped by the device lock and lost mode. The limit is inclusive everywhere now, as in validation and the default `UID_MAX`.
+- The `AuthorizedKeysFile` line LiMDM writes for declared keys replaced a value set through `com.limdm.ssh` or by the admin, and turned user managed keys and `authorized_keys2` back on. The line now keeps the effective value and only adds the LiMDM key path.
+- The email check of the SSO login used Unicode case folding, so an address with `ſ` (U+017F) or `K` (U+212A) matched another one. Addresses are compared with ASCII case folding only, also for the allowed domains, which includes the console login domain check.
+- Changing the email of an existing device user kept the SSO confirmation and the local password of the previous holder. A changed email now counts as a new user: the confirmation is forgotten and the password is locked in the same cycle.
+- When an address that left was given to a new person, the device user entries of the old holder became active again for them. Each entry is now bound to its directory person, and an entry bound to someone who left stays off (see Changed).
+- A login item whose signature did not verify or whose sealed client secret did not open was dropped from the check in, so devices turned SSO off and unlocked every SSO password lock. The server now withholds the whole declaration set and logs an error, and devices keep their current declarations until the item is fixed.
+- A client secret saved under a case variant of its key (such as `CLIENT_SECRET`) worked on devices but was stored unsealed. Such keys are refused with 422.
+- Unsharing a default tenant login item kept delivering it, client secret included, to tenant blueprints that used it. Unsharing an item that blueprints of other tenants still name is refused with 409.
+- The verification URI and code from the identity provider were used unchecked: the tray opened any scheme with `xdg-open` and the CLI printed control characters. The agent accepts only https URIs and codes without control characters, and the tray opens only https.
+- Error texts of the identity provider (up to 1 MiB) were printed into the PAM conversation and written to the sign in events line by line, so a body could forge event lines. They are cut to one printable line now.
+- Fingerprint, smartcard and U2F logins skipped the SSO requirement, since only the password hash was locked. A new PAM account check (`limdm-agent pam-account`) refuses managed users whose SSO confirmation is due at login screens and screen lockers that run the account phase, whatever authenticator they used (see Changed).
+- The device lock relied on locked hashes of local accounts, so directory accounts and fingerprint unlocks still opened screen lockers. The account check refuses every account except root while the device lock or the offline lock is on.
+- SSO in a polkit dialog set the local password of the admin picked in the dialog to the text the requester typed and recorded an SSO confirmation for that admin. For polkit the hook now only runs the device login for that admin.
+- Removing the agent package left LiMDM's sudo rules, polkit rules and the SSH key drop in with its key files, so their holders kept root on a device that left management. `limdm-agent release` and the package removal remove them now; local accounts and group memberships stay (see Changed).
+
+### Fixed
+
+**Sign in and SSO**
+- The root PAM hook found no `chpasswd`, `usermod` or `pwscore`, since `pam_exec` gives it no `PATH` during authentication on most distributions. The hook sets a fixed `PATH` now.
+- After every agent start `login.json` lost the declared proxy for one cycle, so the hook went to the identity provider without it.
+- SSO password locks were applied even when the PAM hook was missing from the auth stack, which locked managed users out. A hook line that is still missing after the install is an error now, and SSO locks apply only while the hook is active (see Changed).
+- On Fedora authselect kept using an outdated `custom/limdm` copy after the base profile changed, which reverted `system-auth`, `password-auth` and `nsswitch.conf`. The agent records the base in `/var/lib/limdm/authselect.base` and recreates the copy when it differs.
+- The device login ran for screen lockers that never show the code (swaylock, i3lock), which hung for five minutes, and the text console gave up after `LOGIN_TIMEOUT` while the hook still waited (see Changed).
+- Removing the PAM hook restored a backup taken when the hook was installed, which dropped every later change to the stack, such as the `pam_pwquality` line. Only the LiMDM hook line is removed now, and old backups are deleted.
+- Removing the agent package left SSO password locks on managed users. `limdm-agent release` now releases them, except IT locks and device or offline locks, and removes `login.json` (see Changed).
+- Microsoft Entra ID tokens without `email_verified` were refused, so device sign in failed for Entra tenants. For a tenant specific issuer the agent accepts `preferred_username`, or `email` with `xms_edov`; other providers still need `email_verified`.
+- Devices with a check in interval of about 30 minutes or more counted as offline at every cycle, because the last contact reached the disk only at the end of the cycle, so overdue users were unlocked in session mode. The offline grace now starts after three missed check ins (at least 30 minutes) and every contact is stored at once.
+- With the login item switched off, the signed user list was ignored: removed or disabled people stayed unlocked and logged in, admin flags were not revoked, and switching off unlocked everyone in the old list. Removals and admin revocations still apply now, and only people still listed get their local password back.
+- Uninstalling the agent selected an old saved authselect profile again with `--force`, also after SSO had been switched off and the profile changed since. Switching SSO off deletes the saved profile, and the removal reverts only while `custom/limdm` is still selected.
+
+**Accounts, sudo and polkit**
+- Polkit rules were written only as JavaScript, which polkit 0.105 (Ubuntu 22.04, Mint 21) ignores, while the item counted as applied. Where `/etc/polkit-1/localauthority` exists the agent also writes an equivalent `.pkla` file.
+- Admin rights granted through `wheel` had no effect on openSUSE and plain Arch, where sudoers does not enable `%wheel`. The agent writes `/etc/sudoers.d/50-limdm-admin`, checked with `visudo`, where no sudoers file grants the group.
+- A sudo rule named `defaults` or a polkit rule named `store-readonly` collided with LiMDM's own files and was silently dropped or overwritten. Both names are refused in validation.
+- A managed account was created with `useradd -m` even when `/home/<name>` existed, so the new account could get a home owned by another UID. The account is not created then and an error asks to move or remove the directory (see Changed).
+
+**Server**
+- A client secret that started with `sealed:v1:` was stored without checking that it opens, so a secret sealed by another server withheld the login item at every check in. Saves, imports and restores refuse it with 422 now.
+- Changes to the device user list, such as removing a user or revoking admin, reached the device only at its next regular check in. Saving the list now wakes the device.
+- When signing a device user list failed, the save still answered 200 with an empty signature, and devices kept the previous list. The save now fails and rolls back.
+- Deactivations written by a long Google sync could miss the wake up of devices that checked in meanwhile. The wake up no longer compares timestamps but looks for listed users that are inactive and not yet disabled on the device.
+
+**Console, tray and CLI**
+- The tray hid **Confirm Company Account…** for managed users who had never confirmed, while their password was already locked, and in login mode nagged daily right after every SSO login. The entry and the notification now follow the actual SSO rules, and `limdm sso status` says the same.
+- The tray and `limdm sso confirm` reported a confirmation as done when the flow was lost, for example after an agent restart, or the account was no longer managed. Success now needs a confirmation newer than the request.
+- The SSO column showed "never confirmed" for users in login mode without a local password who sign in with SSO every day. Every successful device login is recorded now.
+- A second caller during the start of a device flow got an empty URI and code, so the CLI printed "Open and enter the code" and waited ten minutes. Callers wait until the flow has its code, and the CLI stops on an empty URI.
+- On desktops without a tray host the company account could not be confirmed from the GUI. The daily notification has a **Confirm Company Account…** action now (with libnotify 0.7.9 or newer).
+- The Accounts menu offered actions for names with dots or capitals that the server always refused, and the password dialog never enabled its button for them. Commands on existing accounts accept such names now; `user_create` keeps the strict pattern.
+- The Accounts menu offered actions the agent or server always refused: admin, password and delete on SSO managed accounts, account actions to the helpdesk on admin accounts, and everything on wiped devices. These are hidden now, and an unlock of a managed account says when the SSO rules keep its password locked.
+
+### Changed
+- **Breaking**: swaylock and i3lock no longer run the SSO device login. Users whose password is SSO locked cannot unlock them with SSO; confirm the company account first or use another locker.
+- **Breaking**: at the text console the hook waits only `LOGIN_TIMEOUT` from `/etc/login.defs` (60 seconds by default) for the device login.
+- **Breaking**: a managed account whose `/home/<name>` already exists is not created; the agent reports an error until the directory is moved or removed.
+- **Breaking**: SSO password locks apply only while the PAM hook is active in the auth stack; without it they are released. Offline and device locks still apply.
+- **Breaking**: `admin` off for a device user, and `user_admin` with admin off, remove every admin group and every root equivalent group (`docker`, `lxd`, `incus-admin`, `libvirt`, `disk`), and every remaining sudoers or doas rule is reported as an error on every cycle; `accounts.admins` fails for such accounts.
+- **Breaking**: accounts that the device user list removed cannot be unlocked or get a new password from the helpdesk or an admin; add them back to the device user list, or delete them.
+- **Breaking**: removing the agent package releases SSO password locks and removes `login.json`, and on Arch, Alpine and SUSE removes only LiMDM's line from the PAM stack instead of restoring the old file.
+- **Breaking**: managed users whose password the SSO, device or offline rules lock cannot log in over SSH, keys included. In login mode without `local_password` this applies to every managed user.
+- **Breaking**: with `com.limdm.login` enabled, automatic login is turned off in GDM, SDDM and LightDM, also when a screen lock item allows it.
+- **Breaking**: device user entries are bound to their directory person. To give an address that left to a new person, remove the entry, save, add it again and save. The database gains `devices.users_bind`, filled from the existing lists at the first start.
+- **Breaking**: sudoers rules for `ALL` users count as admin rights unless `targetpw`, `rootpw` or `runaspw` is set, so the helpdesk guard refuses more accounts.
+- **Breaking**: with `com.limdm.login` enabled, the PAM account stack gets `limdm-agent pam-account`. Managed users whose SSO confirmation is due are refused at login screens and lockers whatever the authenticator, and while a device or offline lock is on every account except root is refused there. Lockers without an account phase (i3lock, swaylock) are not covered.
+- **Breaking**: with the login item switched off, the signed device user list still locks, expires and logs out removed people and revokes admin rights it no longer grants.
+- **Breaking**: removing the agent package removes LiMDM's sudo rules (`70-limdm-*`), polkit rules (`60-limdm-*`), `00-limdm-keys.conf`, `00-limdm-sso.conf` and `/etc/ssh/limdm_authorized_keys`.
+- The offline grace for SSO starts after three missed check ins, at least 30 minutes.
+- A sign in at a screen locker is refused while another confirmation runs for the account, and a confirmation from the tray or CLI is refused while a locker's flow runs. Locker flows end after 5 minutes.
+- A clock more than 15 minutes behind the last contact or the latest time seen starts the offline lock and makes SSO due.
+- A device whose login item does not verify keeps all of its current declarations until the item is fixed, and the server logs an error at every check in.
+- Unsharing a default tenant item that blueprints of other tenants still use is refused with 409. Login items with a sealed client secret that does not open, or with a case variant of `client_secret`, are refused with 422.
+- Commands on existing accounts (lock, unlock, password, admin, delete) accept dotted and upper case names on the server and the agent; `user_create` stays strict.
+- Allowed domains match with ASCII case folding only, in the SSO login and in the console login domain check.
+- The inventory account carries `removed` for accounts the device user list removed.
+- ID token claims that do not decode report "invalid ID token", and a verification URI that is not https reports "identity provider sent an invalid verification URI or code".
+
+## 0.29.1 (2026-11-30)
+
+### Changed
+- The console sidebar shows the server version under the user name (in the tooltip of the avatar when the sidebar is collapsed).
+
+## 0.29.0 (2026-11-30)
+
+This release fixes the findings of an audit of the software side of 0.28.1 (patches, software deployment and queries, uninstalls, system packages, repositories and sources, agent self update): every finding was confirmed by two independent reviews before it was fixed.
+
+### Security
+- On installations upgraded from before 0.27.0 the signing marker in the CA directory was never written, so deleting the `data-signed-v1` settings row made the next start sign every catalog app, remote and user list, rows planted in the database included. The marker is now written whenever the settings row exists, existing data is signed only on a new database without devices, and the first signing commits as a whole, so a failed start leaves no rows partly signed.
+- **Approve for everyone** on a software request could unpause an app or open a request only app with a vendor repository without four eyes. While four eyes is on, this is refused with 409 for apps that need approval (required apps and apps with a vendor repository).
+- Every settings save wrote the CVE feed URLs, credentials included, into the audit log. The audit entry now holds redacted URLs.
+- CVE feed errors carried the feed URL with its query tokens and were shown to tenant and helpdesk readers. Errors now give only the HTTP status or the network error (for Alpine with branch and repository), and redacted URLs also drop query and fragment.
+- `GET /api/v1/packages` sent the global S3 package store configuration to tenant accounts. They now see only the store kind and the limits.
+- The repository key of the source edit template was a placeholder that passed validation. The template leaves the key empty when there is no key file, and a repository key must be a complete armored block (see Changed).
+- A space in a repository URL made apt read a second, plain http source. URLs with whitespace or control characters are refused, and so are commas, since dnf reads `baseurl` as a list.
+- On Fedora and SUSE the rpm keys of removed LiMDM repositories stayed in the rpm database, trusted for every repository. When the agent deletes a managed key file, it removes the matching `gpg-pubkey` entries unless another key file on the device carries the same key.
+- The software store lock used only a JavaScript polkit rule, which polkit 0.105 on Ubuntu 22.04 ignores, so users could still install from the store. Where `/etc/polkit-1/localauthority` exists the agent also writes a `.pkla` file for the same actions.
+- The **App installed** and **App installation failed** desktop notifications passed the app name and the error text to the notification daemon unescaped. Both are escaped now.
+- `install.sh` run again on an enrolled device wrote the enrollment token to `/etc/limdm/enroll.conf` and left it there. A device with `/etc/limdm/device.pem` neither checks the token nor writes the file now.
+- The Flathub cache was limited only by its number of entries, so icons could hold about 512 MiB of server memory. It is also limited to 32 MiB now.
+- Oversized Flathub icons were cut off instead of refused, and empty or truncated PNG icons were accepted. Icons are decoded in full, oversized ones are refused, and saving a catalog app with an empty icon is refused.
+
+### Added
+- Removing a package no longer silently takes dependent packages along: the agent simulates the removal on every distribution, refuses when more packages would go and names them, and protected system and agent packages are never removed. The console (Software and Activity tabs), the desktop app and `limdm software remove --with-dependents` show that list and remove all of them only after an explicit confirmation, and the agent checks again that nothing beyond the confirmed packages goes.
+- `LIMDM_SESSION_RATE` sets the console API requests a session may send per minute (default 600, as before). The 429 answer no longer names a fixed number.
+- `limdm-agent release`, which the agent package removal runs after the services stop. It restores the original package sources, removes LiMDM's sources and keys, releases package holds, removes the store lock and lifts the Flatpak filters (system wide and per user). apt and zypper holds are released by a short lived `limdm-release-holds` unit once the removal transaction has ended.
+- The device filter `updates:security` finds devices with pending security updates by the same rule as the Home security count.
+- Updates, Security shows devices whose pending update query failed as a fifth count when there are any (`pending_error_devices` in the fleet update API).
+
+### Fixed
+
+**Patches and updates**
+- Update sources that had never run took over the run time of a source that ran earlier in the same maintenance pass, so on a new device only the first source ever ran. A source without a run of its own is now due.
+- `os_all` picked a full upgrade from a stale pending list and so also installed third party updates that a rule kept to notify or to another window. A full upgrade now runs only with an unrestricted `third_party` install rule in the same window (see Changed).
+- A failed pending list was cached and failed the day's update run without a retry. Every update run fetches a fresh list.
+- Declared package holds were ignored on SUSE. They are set as zypper locks now (see Changed).
+- On Fedora any dnf error with exit code 1 was read as "reboot required". The agent now needs exit 1 together with "Reboot is required" in the output, and a missing needs restarting plugin reads as unknown.
+- On Debian the need for a reboot came only from `/run/reboot-required`, which Debian's own kernel packages do not write. The agent also compares the `/vmlinuz` link with the running kernel (see Changed).
+- A command killed at its timeout left dpkg interrupted or the pacman lock file behind, so later runs failed. Commands now get SIGTERM and two minutes before SIGKILL, a stale pacman lock is removed, `dpkg --configure -a` runs before apt when dpkg was interrupted, and full upgrades on Arch may take two hours.
+- `updates.security` measured its tolerance from the declaration's weekdays and counted failed runs as update runs. It now follows the weekdays and rings of the OS install rules and counts only successful runs (see Changed).
+- Packages declared with an architecture (`name:arch`, `name.arch`) were never seen as installed, so they were installed every cycle and never removed.
+- On SUSE one broken repository blocked every update: zypper exit codes 106 and 107 counted as failures and a failed refresh stopped the run. Both now continue (the output notes the failed refresh), zypper waits up to 5 minutes for the zypp lock, and the pending query runs under the agent's package lock.
+- On Debian and Ubuntu the distribution's unattended-upgrades installed updates outside LiMDM's windows, rings and notify mode (see Changed).
+- On Fedora a repository with signed metadata broke the pending update query until its key was imported (see Changed).
+- Flatpak update runs always reported no updates, since the agent expected the output of an interactive run.
+- Syncing holds into `pacman.conf` overwrote every `IgnorePkg` line with the list of the first one. All lines are read and written back as one.
+- A package or Flatpak listed under both install and remove was installed and removed every cycle. Saving such a declaration is refused, and the agent lets remove win.
+- On Arch and Alpine the agent tried to install osquery every hour and flagged the agent declaration. It no longer tries there.
+- Update windows whose start equals their end never opened, and a window shorter than the check in interval could pass without an update run. Such windows are refused, and the agent starts a cycle as soon as the window of an installing rule opens.
+- The console said that empty weekdays of an update rule meant every day, while the agent used the weekdays of the declaration. The hint now says that empty uses the weekdays above.
+- The first update ring ignored `deferral_days` and `require_approval`, so a ring that became first (after the ring before it was removed) lost its gate. Both apply to every ring now; approving the first ring approves up to the tenant's newest wave.
+- Devices on a blueprint pilot lost their update ring and the catalog apps scoped to their blueprint. The original blueprint of a pilot copy now counts for both.
+- After a new enrollment the wave numbers of the previous enrollment blocked ring gated installs. A new enrollment clears them, so every source is due in the next window.
+- Ring groups were checked after trimming spaces but stored untrimmed, so they never matched.
+- Devices whose pending update query failed counted as reporting and up to date in the fleet counts, and their Updates tab said up to date. They are left out of the counts, and the tab shows "Pending updates unknown" with the error.
+- The Home count of devices failing `updates.security` for more than 14 days left out devices whose update status was unknown.
+- Arch, Alpine, Tumbleweed and Slowroll devices showed 0 security updates but failed `updates.security`. The agent flags every pending OS update on these distributions as security, and the fleet counts do the same for older agents.
+
+**Software deployment and removal**
+- Removing a package or catalog app also removed whatever apt or dnf took with it (removing one app could take `gnome-core`), and the packages the agent depends on since 0.28.0 were not protected. Every removal now refuses protected packages, the agent's dependencies included, and any removal that would take more than the requested packages (see Changed).
+- `apt-get install` for downgrades, selected upgrades, catalog and artifact installs could remove other packages without a guard. It runs with `--no-remove` now (see Changed).
+- Removing the agent left its package sources, holds, store lock and Flatpak filters in place, and a deb purge deleted the saved original sources. The removal now restores them (see Added).
+- On Arch every package install ran `pacman -Syu`, a full upgrade outside any update rule, and repeated it for names `pacman -Q` did not list (see Changed).
+- Uploaded packages were installed outside the agent's package lock and passed the Proxmox VE apt guard. They now take the lock and, on Debian, the same apt path as every other install.
+- Uploaded scripts ignored their shebang and always ran under `/bin/sh` (see Changed).
+- Artifact downloads stopped after 30 minutes, started from zero at every attempt and held up the check in. An interrupted download now resumes where it stopped, and each attempt takes at most 10 minutes.
+- Failed artifacts were downloaded and run again at every check in. Retries back off from 15 minutes up to 24 hours, and a script stops after 3 failures until a new upload.
+- An artifact installed once was never installed again, so rolling back an artifacts item had no effect. A different upload under the same path or package installs again, also as a downgrade.
+- When two items declared the same artifact path or package, both entries were kept and the later item did not win. The later item now replaces the earlier entry.
+- More than 100 artifacts merged from several items made the whole artifacts declaration invalid. The limit of 100 applies per item now.
+- A rejected or expired artifact upload stayed as awaiting approval: the file stayed stored, used quota, and uploading it again was refused (see Changed).
+- The reason of an upload was checked only after the file and its row were stored, and approval reasons were limited in bytes while the console counts characters. The reason is checked first, and the limit of 500 counts characters.
+- Artifact references of an item were not checked again on approval, rollback and restore, and an artifact could be deleted while an item using it was saved. Both are checked in the same transaction now.
+- A catalog package install counted as success even when the app was not detected afterwards, so it was installed again every cycle. It now fails with "not detected", which asks for a detect name, and is retried after one hour.
+- Long text sent by the agent could be cut in the middle of a UTF-8 character, and the server then dropped the software request.
+- A Flatpak newly added to the catalog could not be installed until the next full cycle, since the catalog filter of its remote was not updated yet.
+- The catalog only Flathub filter blocked Flatpaks declared for install in `com.limdm.flatpak`. Declared install IDs pass the filter now.
+- `only_managed_remotes` disabled remotes declared in `com.limdm.flatpak` every cycle.
+- Approving a Flatpak request by linking it to an existing catalog app could link to an app the device never receives (paused, out of scope, unsigned or from another remote). This is refused with 409 now.
+- Approved Flatpak requests expired after 90 days, and the app then blocked new requests. Approvals no longer expire; the 90 days apply only to the Requests list.
+- Fleet import and the found remotes took origin and URL from a single device. They use the value most devices report, and the import skips Flatpaks whose devices disagree on the origin.
+- A fleet import with repeated IDs created duplicate catalog apps.
+- Catalog package lists refused Fedora package names with capitals, such as `NetworkManager-openconnect-gnome`.
+- The desktop app hid **My Requests** while the catalog had no apps.
+
+**Repositories and sources**
+- Debian repositories without components, or with components on a flat suite, were accepted and broke apt for every package. Validation now requires components unless the suite is flat (ends in `/`), refuses them on a flat suite and refuses mixing both (see Changed).
+- Two apt sources for one repository with different `Signed-By` broke apt. Catalog repositories with the same URI and suite share one file, an app repository already served by another file is skipped, and a declared repository already served by a file outside LiMDM is skipped and reported as a repositories problem.
+- Catalog app repository files were named by repository name only, so apps overwrote each other's repositories, and removing one app deleted a repository another app still used. Files are named by name and content now (see Changed) and follow the installed apps every cycle; saving an app whose repository name another app uses with other settings is refused with 409.
+- Vendor repositories of installed catalog apps were never updated after a change of key, URL or suite. They are written again every cycle.
+- An invalid repositories declaration deleted every LiMDM source and turned sources an admin had disabled back on. While the declaration is invalid the agent keeps the current sources.
+- On SUSE a failed `rpm --import` was retried only when the key file changed. Failed imports are retried every cycle.
+- A changed URL of a managed Flatpak remote never reached devices that already had the remote. The agent updates the URL now.
+- The source edit template turned metalink and mirrorlist URLs into `baseurl` and enabled disabled entries. It skips disabled entries and refuses metalink and mirrorlist sources with 422.
+- The signature column of a device's repositories was wrong for rpm sources and for `trusted=yes`. It now shows whether a source is pinned to its key, checked against any trusted key, has only signed metadata or is not checked; older agents show the previous column.
+- `install.sh` added a second osquery apt source on hosts that already had one, which broke apt. It adds its own only when osquery is missing and no other source names the osquery repository.
+
+**Agent updates**
+- The agent confirmed an update at its first start, so a release that crashed later or could not check in was never rolled back. An update is confirmed only after the first successful check in.
+- The watchdog judged an update after 15 minutes even while the package install still ran. It waits while the install runs, for up to one hour.
+- Agent package downloads were cut off by the server's 5 minute write timeout. They may take 30 minutes now, the agent's own limit.
+- Installs that did not complete on one device counted toward the fleet wide block of a release, which could not be lifted. They are only written to the audit log and retried at the next check in.
+- Releases without a signature, or with one that does not verify against `LIMDM_RELEASE_PUBLIC_KEY`, were rolled out, refused by the agents and then blocked. They are no longer offered or handed to `install.sh`, and the signature is fetched again on the next run.
+- An update offered more than 20 minutes earlier and still not installed made the poll answer pending every time, so the device checked in every 10 seconds. An offered version is no longer reported as pending; it is retried at the normal check in.
+- A release was marked complete although packages listed in its `SHA256SUMS` were missing. It is fetched again on the next hourly run.
+- One broken release stopped the import of all older releases.
+- After a rollback the same version could never be installed again. The agent reinstalls a version the package manager already has.
+- An update request on a device that was already current stayed set and skipped the next rollout. It is cleared at the next check in.
+- Prerelease versions such as `1.2.0-rc1` compared equal to the final version, so an agent on a release candidate never got the final release. They now count as older.
+- On Arch the agent update and uploaded pacman packages resolved new dependencies from sync databases that were never refreshed. When `pacman -U` fails, the agent refreshes with `pacman -Syu` and tries again. The agent update download also resumes after an interruption.
+- The agent update dialog offered versions older than the installed one, which the server dropped silently. It lists only newer versions, and the API answers 422 for a version that is not newer.
+- The history charts still looked for the release approval removed in 0.28.0. A new audit entry `agent_release.fetch` ("Agent version available") is written once per new release and marks the charts.
+
+**CVE matching**
+- The CVE import held a transaction open during the download and failed on the database timeouts. The import transaction is exempt from them now.
+- A release the feed had no data for counted as patched, so all findings of its devices were deleted. Findings stay until data for the release arrives, and the Alpine feed is fetched again (at most hourly) while a device runs a branch without data.
+- On Fedora a failed `dnf updateinfo --with-cve` listing was ignored and the server remediated the device's findings. It is reported as the device's pending error now, and the findings stay.
+- OSV records without a CVE ID gave all their fixes to their first CVE. Only `UBUNTU-CVE` records are imported; Ubuntu USN records are skipped.
+
+**Console**
+- Saving a catalog app rewrote its openSUSE repositories, dropped `key_file` and lost extra repositories and sources. The editor keeps them unchanged, and `key_file` stays until a key is pasted.
+- **Stop managing** a Flatpak remote acted at once without confirmation. It asks first now.
+- **Approval before every wave** on the tenant's first ring was accepted but ignored. It now holds every new wave until it is approved: the form says so, and the ring shows "approved up to wave" and **Approve** like the rings after it.
+- The ring form edited only the first blueprint of a ring and dropped the others on save.
+- In the all tenants view **Start a new wave** and **Add ring** worked only on the default tenant. They are hidden there with a hint to pick a tenant.
+- Icon changes of required apps and apps with a vendor repository were lost under four eyes. The approval carries the icon now.
+- The device page offered **Add to catalog** and request decisions to tenant and scoped admins, whom the server refuses.
+- **Refresh now** and the settings link of the CVE feeds were shown to tenant admins, whom the server refuses.
+- Hold, release and downgrade were offered on retired and wiped devices.
+- The Home security count counted more devices than the list it linked to. It links to `updates:security` now, which uses the same rule.
+- Flathub search errors were shown as no apps found. The search answers 502 on errors.
+- The CVE list stayed stale after a feed import finished.
+- Several apt sources from one file could be shown wrongly in a device's source list.
+- Discard in the app editor kept a chosen or removed icon.
+
+### Changed
+- **Breaking**: a Debian repository needs components unless its suite is flat (ends in `/`), a flat suite must have none, and URLs with whitespace or commas are refused, on save and on the agent. A stored declaration that breaks this turns invalid; the agent then keeps the current source files until it is fixed.
+- **Breaking**: a repository signing key must be a complete armored block (BEGIN line, body, END line). Items with a truncated key fail validation the next time they are saved.
+- **Breaking**: on Debian and Ubuntu the agent turns off the distribution's unattended-upgrades (`/etc/apt/apt.conf.d/99-limdm-no-auto-upgrade`) while an OS update rule is not off, and removes the file otherwise.
+- **Breaking**: removals that would take more packages than requested are refused (checked with `apt-get -s` on Debian and Ubuntu, `rpm -e --test` on Fedora and SUSE), and so are removals of packages the agent depends on. This applies to the packages declaration, catalog removals and `software_remove`.
+- **Breaking**: every `apt-get install` runs with `--no-remove`. Installs, downgrades, selected upgrades, catalog and artifact installs that would remove a package now fail with apt's error.
+- **Breaking**: without an unrestricted `third_party` install rule (same window and weekdays, no repositories, no rings) `os_all` installs the distribution packages of a fresh pending list instead of running `apt-get upgrade`, `dnf upgrade` or `zypper update`. On Fedora `os_security` installs distribution security updates by name instead of running `dnf upgrade --security`. Mode `all` without rules behaves as before.
+- **Breaking**: on SUSE declared holds become zypper locks; the agent manages only the locks it set itself.
+- **Breaking**: on Arch package installs no longer run a full upgrade every time. They use `pacman -S --needed` and fall back to `pacman -Syu` at most once a day when that fails; a name another package provides counts as installed.
+- **Breaking**: on Debian `updates.reboot` also fails when the `/vmlinuz` or `/boot/vmlinuz` link names another kernel than the running one, so devices that passed before can fail.
+- **Breaking**: uploaded scripts run under the interpreter of their shebang instead of `/bin/sh`.
+- **Breaking**: the Fedora pending query runs `dnf check-update` with `-y`, which imports repository keys automatically.
+- **Breaking**: catalog repository files are renamed to `limdm-app-<name>-<hash>`. The first full cycle after the update removes the old `limdm-app-<name>` files and writes the new ones.
+- **Breaking**: "Last update run" in the desktop app and the CLI (`LastUpdateRun`) now means the last successful OS update. Flatpak and third party runs and failed runs no longer set it.
+- **Breaking**: rejected or expired artifact uploads are deleted, row and stored file.
+- **Breaking**: update windows with the same start and end (such as `00:00-00:00`) and package or Flatpak items that list a name under both install and remove fail validation.
+- **Breaking**: existing data is signed at start only on a new database. A direct upgrade from before 0.17 leaves catalog apps, remotes and user lists unsigned until they are saved again; upgrade through 0.28.1 first.
+- An agent update is confirmed only after its first successful check in. If the first cycle and check in take longer than the 15 minute watchdog grace, the new version is rolled back.
+- Agent releases without a valid signature are no longer rolled out; the console lists still show them.
+- An agent on a prerelease (`-rc1`, `-SNAPSHOT`) counts as older than the final version in the outdated list and for offers.
+- An admin **Update agent** on a device already offered the same version waits for its next check in instead of forcing fast polling.
+- `POST /api/v1/devices/{id}/agent-update` answers 422 for an explicit version that is not newer than the installed one. Bulk agent updates are unaffected.
+- `deferral_days` and `require_approval` apply to the first ring too: a first ring with a deferral waits, and approving the first ring approves up to the tenant's newest wave.
+- Fleet counts of reporting devices leave out devices whose pending update query failed, and fleet security counts include every OS update on Arch, Manjaro, Alpine, Tumbleweed and Slowroll, also from older agents.
+- On Arch, Alpine, Tumbleweed and Slowroll the agent flags every pending OS update as security; on Tumbleweed the security count now adds the needed patches instead of replacing them.
+- The Home security count links to `updates:security`.
+- In the all tenants view of a multi tenant install, Rings hides wave start and ring creation.
+- CVE feed errors no longer contain the URL (for example "HTTP 503" or "v3.21/main: HTTP 404"), and redacted feed URLs in the feed status and the audit log have no query or fragment.
+- A device on a release the feed has no data for keeps its findings until data arrives. The Alpine feed may be fetched hourly while a device runs a branch without data.
+- A failed `dnf updateinfo --with-cve` listing shows as the device's pending error. Ubuntu USN records are no longer imported, only `UBUNTU-CVE` records.
+- New 409 and 422 refusals: approve or approve for everyone of a Flatpak request matching a paused, out of scope or other remote catalog app; approve for everyone of a request only or paused app with a vendor repository under four eyes; a vendor repository name used by another app with other settings; a source edit template for a metalink or mirrorlist rpm source.
+- Approval reasons are limited to 500 characters instead of 500 bytes.
+- The fleet import skips Flatpaks whose devices disagree on the origin.
+- Tenant accounts no longer receive `config.s3` from `GET /api/v1/packages`.
+- `GET /api/v1/software/flathub/search` answers 502 when Flathub cannot be reached.
+- The catalog `AppSource` repositories carry `key_file` in the API.
+- Device repositories carry a `check` field (`pinned`, `global`, `metadata` or `none`); `signed` keeps its meaning for older consumers.
+- Artifacts are limited to 100 per saved item; a merged declaration may hold up to 1000. The artifact merge replaces by path or package name, so a child blueprint's file or newer package wins over the base.
+- The catalog only Flathub filter also allows Flatpaks declared for install; a newly declared app installs one cycle after the filter is written.
+- Artifact downloads take at most 10 minutes per attempt and resume from the part already on disk. Failed artifacts report "failed N times, next attempt ...", and scripts stop after 3 failures until a new upload.
+- An artifact rolled back to an earlier upload installs again, scripts included.
+- Catalog installs from packages fail with "not detected" when the agent cannot see the app afterwards.
+- On Fedora and SUSE the `gpg-pubkey` entries of removed LiMDM keys are erased from the rpm database; dnf imports a key again from a repository's `gpgkey` when it needs it.
+- A declared apt repository whose URI and suite another file outside LiMDM already serves is not written and is reported as a repositories problem.
+- Commands that time out get SIGTERM to their process group and SIGKILL two minutes later; errors read "timed out after ...". Every command gets `ZYPP_LOCK_TIMEOUT=300`, and Arch full upgrades may take two hours.
+- A new enrollment forgets the update runs and ring waves of the previous one, so every source is due in the next window.
+- `install.sh` and `scripts/install-agent.sh` check `/etc/limdm/device.pem` before the token and writes the osquery apt source only when osquery is missing and no other source names its repository.
+
+## 0.28.1 (2026-11-30)
+
+### Fixed
+- A new agent release reached the server only up to 6 hours after it was published: the server looked for releases at start and then every 6 hours, so a release published shortly after a restart waited, and the update action of a device did nothing meanwhile. The server looks every hour now; Settings, Agents and updates, **Check for versions** still fetches at once.
+- The install script installed everything with a wrong, revoked, expired or used up enrollment token, or when the agent could not reach the server, and ended with "installed" although the agent never came online. It now asks the server whether it accepts the token (from `LIMDM_TOKEN` or an existing `/etc/limdm/enroll.conf`) before it writes the config or installs a package, over TLS pinned to the CA fingerprint, and stops with a clear message when the server is unreachable or refuses the token. When enrollment still fails during the installation, the script exits with an error instead of reporting success. The check is the new agent API endpoint `POST /api/v1/enroll/check` (204 or the 403 of enroll); it uses no token use and counts failures against the rate limit of enrollment. A device already enrolled updates without a check.
+
+### Changed
+- A wiped device no longer offers actions that cannot run. When a wipe command reports ok, the server records it (`wiped_at` on the device in the list and detail of the API), expires every command still queued for the device and refuses new ones with 409: commands, bulk actions, agent updates and remote shells, also through the admin API and four eyes approvals. Bulk commands and agent updates skip wiped devices and report them as `skipped`; tags stay editable. The device page shows when and by which method the device was wiped, hides **Sync now** and **Remote shell**, and its actions menu offers only **Retire device** and **Edit device details**.
+
+## 0.28.0 (2026-11-30)
+
+### Fixed
+- New devices got an old agent: the install script and the rollout offered only a version an admin had approved, so a device enrolled after 0.27.0 was published still installed 0.25.0. Devices now always get the newest release.
+- Wipe offered only best effort on Arch, CachyOS and Alpine devices with an NVMe or SATA disk that supports a firmware erase: their packages cannot recommend `nvme-cli` and `hdparm`. The agent installs both with its other missing tools and right before a wipe, and probes the wipe method again afterwards; a best effort result is probed again every 15 minutes instead of every 6 hours, so tools installed by hand count soon.
+- Wipe with nvme-cli 3 (Arch, CachyOS and other rolling distributions) reported "nvme id-ctrl output unreadable" and fell back to best effort: nvme-cli 3 prints a deprecation warning before the JSON. The agent reads the JSON after such text and uses `nvme id ctrl` when `id-ctrl` is gone.
+
+### Changed
+- The agent packages depend on `nftables`, `audit` (`auditd` on Debian and Ubuntu), `nvme-cli` and `hdparm` in every format (deb, rpm, pacman, apk) instead of recommending some of them for deb and rpm only; the agent installed most of them later anyway. On Debian and Ubuntu installing `auditd` starts the audit daemon. On Alpine `nvme-cli` comes from the community repository, which must be enabled. `ufw`, `firewalld` and the desktop packages stay optional.
+- **Breaking**: agent updates are automatic and immediate, as in other MDMs. Every release the server fetched and verified is available at once and reaches every device within 6 hours, each device at its own fixed point in that window. Approving versions, the update policy (automatic on or off, delay, pilot tag, rollout window) and blocking versions by hand are gone from the console and the API (`PUT /api/v1/agents/policy` and `POST /api/v1/agents/releases/{version}/{op}` are removed, `GET /api/v1/agents` has no `policy` and releases carry `fetched_at` instead of `approved_at` and `approved_by`, `/api/v1/stats/updates` reports `agent_released` instead of `agent_approved`). The stored policy is no longer read. A version that keeps failing or rolling back is still blocked automatically and the next release supersedes it. The update action per device stays: it shows while the agent is older than the newest release, names the target version and installs at the next check in without waiting for the window; Settings, Agents and updates links to the outdated devices for a bulk update. The device filter `agent:<0.28.0` finds devices on an older agent.
+
+## 0.27.0 (2026-11-29)
+
+This release fixes the findings of a full code audit of 0.26.1: every finding was confirmed by two independent reviews before it was fixed.
+
+### Security
+- Admins of the default tenant could approve user requests about global accounts (add, update, credential reset) and so receive their initial or reset credentials. Requests about global accounts can now only be decided in the global view.
+- One admin could switch four eyes off, weaken its options, swap the OIDC issuer, client or secret, change the allowed domain or role groups, or enable local login without a second admin. While four eyes is on, these settings changes now wait for approval (see Changed).
+- An OIDC login whose email was `local:<name>` signed in as the local break glass account of that name. Only plain email addresses are accepted from the identity provider now, and the `local:` prefix is refused.
+- Local login ran the Argon2 password check inside a transaction that held the account's row lock, so a burst of logins could use up the database pool. The password is checked before the transaction (unknown names hash a dummy so timing stays equal) and at most four checks run at once.
+- A credential reset left the old recovery codes and a pending TOTP enrollment valid as second factor. The reset now removes both.
+- Auditors with a device scope could read approvals of devices outside their scope and approvals that concern no device at all. They now see only approvals for devices in their scope; the pending counts on the home page and in the event stream follow the same rule.
+- A device could send any number of command results in one check in, and each was written to the audit log, also for command IDs it never received. Results are capped at 500 per check in, unknown IDs are ignored, a check in escrows at most 64 recovery keys and records at most 50 software requests.
+- The agent listener honoured `X-Forwarded-For`, so a client could pick its own address for the enrollment rate limit. The agent listener now uses the connection address (after the PROXY header).
+- A denied request wrote its raw request path into the audit log with no length limit. The path is cleaned (NUL removed, UTF-8 repaired) and cut to 200 characters.
+- The blueprint of a device and of an enrollment token was checked against the caller's tenant, so a global admin could bind a tenant's device to another tenant's blueprint. It is now checked against the tenant of the device or token.
+- A single escape sequence in a shell transcript with a huge cursor count could make the server allocate gigabytes while rendering the transcript text. Cursor counts and line width are capped at 4096 columns.
+- Shell transcript text could be read through the API without an audit entry. Reading a transcript is now audited like other audited reads, and the console stops polling a session once it has ended, so this does not write an entry every few seconds.
+- Any auditor could start any number of full audit chain verifications at the same time, each holding a database connection. Concurrent full verifications (and the daily run) now share one scan per instance.
+- A second attach to a running remote shell on the same relay instance replaced the live leg's mailbox and cut off the session. It is now refused with 409 and the live session continues.
+- Deleting the `data-signed-v1` settings row made the next start sign every catalog, remote and device row, including rows planted directly in the database. Signing of existing data now runs only when no row is signed yet, and it also leaves a `data-signed-v1` marker file in the CA directory.
+- `PATCH /api/v1/users/{login}` without `disabled`, `scope_tags` or `scope_groups` enabled a disabled account and removed its device scope. Fields left out now keep their stored value.
+- Global admins could assign library items of another tenant to a blueprint; the agent then silently dropped them. A blueprint now accepts only items of its own tenant and shared items of the default tenant.
+- The pilot list of a shared blueprint showed device IDs of other tenants. Each tenant now sees only its own pilot devices.
+- Report emails of the all tenants view could go out through a tenant's SMTP channel. Global reports now use only global email channels, both when sending and when the schedule is saved.
+- The CVE feed status showed global feed URLs (with any credentials in them) and their errors to every reader. URLs are redacted in errors and in the list, and hidden from tenant accounts.
+- Rotating the session key never resealed the secrets of backup targets and of the S3 package store, so they could no longer be opened after the old key was removed. Rotation (and its dry run) now covers them.
+- **Breaking**: backup targets (S3, B2, WebDAV) on loopback or link local addresses were refused only when a proxy was set. They are refused without a proxy too; private networks stay allowed.
+- Key rotation notices sent from the CLI also reached channels owned by tenants. They now pass the same event and tenant filter as every other notice.
+- Notification targets in NAT64 ranges (`64:ff9b::/96`) passed the address check, so a tenant channel could reach internal IPv4 addresses. The embedded IPv4 address is now checked with the same rules, and `64:ff9b:1::/48` is refused.
+- With **Allow root** on, the helpdesk role also got root shells and shells as privileged accounts. Allow root now applies to admins only; the agent also refuses privileged accounts for helpdesk, and the device API reports `allow_root` per caller role.
+- Plaintext passwords in pending user commands stayed in the database forever for devices that never came back or were retired. Open commands now expire after 7 days (at once for retired devices) and their secret payload is cleared, also by the hourly prune.
+- The agent checked the age of signed commands and shell requests against its own clock, so a device with a wrong clock accepted old commands. It now uses the server time of the last check in for these checks, for pruning done commands and for power action delays.
+- After a new enrollment the agent kept the old record's signed sequence, user list and catalog, so the previous users kept their sudo rights. A new enrollment resets this state, and the previous users are locked once the new record's user list arrives.
+- Confirming an escrow while the device was in lost mode bound the TPM again, so the disk unlocked without the recovery key. TPM binding is refused in lost mode, from the agent and from the CLI.
+- Custom file checks gave an admin a regular expression oracle on any file root can read, such as `/etc/shadow`. Content tests (`contains`, `not_contains`) are refused on secret paths at validation and on the agent, which resolves symlinks first, and the agent reads content only from files every user can read. **Breaking**: content tests on files that are not world readable (a 0600 `authorized_keys`, for example) now fail.
+- `disk.tpm` passed for TPM key slots that ignored the declared PIN and PCRs. The check now fails when no TPM token on the volume matches the declaration.
+- Idle lock enforcement trusted any running unit named like the agent's locker, which a user could start themselves. The agent now checks the unit's binary and arguments, stops a foreign unit of that name, detects compositors renamed through a symlink, and restarts the locker when the idle time changes.
+- `limdm recovery-key --all` added a second recovery key to volumes that were already escrowed, so the escrowed key stayed valid forever. It no longer adds a key to escrowed or pending volumes; with a TPM declaration it binds the TPM with the passphrase, with or without a PIN.
+- The offline lock was never enforced on running sessions. It now counts as a device lock: console sessions are ended and the device is relocked every minute.
+- Removing `--unrestricted` from the GRUB settings did not take effect: once added it stayed. With a boot loader item that sets `unrestricted: false` the agent restores the original menu entries and regenerates `grub.cfg`.
+- `accounts.admins` missed admins outside the supplementary sudo or wheel members: members by primary group, of other groups sudoers grants, and users sudoers names directly. All of them are reported now (root excluded), with the detail `unapproved admins: ...`.
+- A `DISPLAY` or `WAYLAND_DISPLAY` variable kept a text console session alive through a device lock. Only a verified compositor in the same session keeps it now.
+- The desktop socket decided too leniently whether a caller was local: when the client exited before its cgroup was read it counted as local, seatless sessions (user manager, cron) counted as local, and clients started under `user@.service` or `systemd-run --user` escaped the check. A session now counts as local only when it is active, has a seat and is a user session; anything unknown counts as remote.
+- Script parameters of declarations were shown unmasked to desktop and SSH users. Script parameters are now masked as a whole, as are keys containing `pass` or `pwd`.
+- Undeclared local accounts were locked but kept their running sessions and the groups the declaration had added. The groups are removed and the sessions ended.
+- Ending a support shell left background processes of the session running as the target user. The shell now runs in its own systemd scope, and ending it ends the logind session and kills the scope.
+- The check for privileged accounts ignored `doas` rules and sudoers lines that name a user by `#<uid>`. Both are recognized now.
+- The log file reader followed a parent directory swapped for a symlink after its checks. It now opens every path component without following symlinks and opens the file relative to the checked directory.
+- Templates could exhaust server memory and CPU through `replace` and nested `range`. `replace` fails when its result would exceed the template output limit, and a `range` inside another `range` is refused.
+- **Breaking**: files declarations could write to `/srv`, `/etc/opt` and `/var/opt` without script permission, although programs run content from there. Only `/etc/motd.d/` stays free; the other paths need `allow_scripts` on the device and four eyes approval.
+- The osquery SQL guard missed tables after an alias named `window` and table names given as string literals (`IN 'name'`). Both are checked now.
+- A services declaration could enable `debug-shell.service`, a root shell on tty9. Enabling shell, rescue, emergency and power targets is refused; disabling them stays possible.
+- sshd options `Banner`, `TrustedUserCAKeys`, `AuthorizedKeysFile` and `AuthorizedPrincipalsFile` accepted any path. `Banner` is limited to `none`, `/etc/issue` and `/etc/issue.net`, key files to paths under `/etc/ssh/` or relative to the home directory.
+- The polkit check blocked only pkexec, while rules for `org.freedesktop.machine1` or systemd unit management also grant root. Granting rules for the policykit and machine1 namespaces and for systemd unit management are refused; rules that deny or require admin authentication stay possible.
+- The install command shown in the console put the enrollment token in sudo's command line, visible in the process list. It now exports `LIMDM_TOKEN` and passes it with `sudo --preserve-env=LIMDM_TOKEN` (see Changed).
+- Editing a user whose account comes from a directory group pinned an empty device scope, which gave a scoped role the whole fleet. The account now keeps the scope tags its group mapping grants.
+- The vulnerability heatmap tooltip inserted tenant names into HTML unescaped. They are escaped now.
+
+### Fixed
+
+**Server**
+- An empty user list from Google deactivated every directory user and locked their devices. The sync now stops with "Google sync failed: no users from Google, nothing changed".
+- Accounts seeded from the environment were never enabled again or given their role again, so a disabled seeded admin stayed locked out. A restart now enables them and applies the role from the environment.
+- Removing a tenant logo always failed with a database error.
+- The last admin guard counted accounts derived from directory groups with a stale admin role, so the last real admin could be removed.
+- An approval reason over 500 characters answered 500 instead of 422; the message is translated now.
+- Automatic blocking of an agent release counted any failure report of any three devices, including download errors and reports for versions the device was never offered. Only real install failures of the offered version since the last approval count now, and the threshold is three devices or 5 % of the devices that tried, whichever is higher.
+- Large artifact downloads always timed out after two minutes on the agent and had no limit on the server. Downloads get a write deadline that grows with the file size, share the agent package download slots, and the agent allows up to 30 minutes.
+- A device whose chosen agent version was blocked or removed never updated again. It now falls back to the policy version in the same check in.
+- Enrollment reported database errors as an invalid token. They now answer 503 (with `Retry-After` when the database is busy) and are logged.
+- An instance with a partially downloaded agent release never completed it. A release counts as present only after all its packages are in place; files with a matching checksum are not downloaded again.
+- The render preview of templates and the script results answered 500 for tenant and scoped accounts.
+- `install.sh` asked GitHub's rate limited API for the latest release. It now installs the newest approved, unblocked version and falls back to the latest release only when none is approved.
+- An invalid recovery key in a check in aborted the whole check in with an unlogged 400. Only that case answers 400 now, with a warning in the log; other errors answer 500 or 503.
+- Text from devices (versions in update failures, tamper messages) reached notifications without a length limit. It is cut to fixed limits.
+- A software request notice was sent even when no request was recorded; it now lists only the requests actually recorded.
+- The database TLS check ignored fallback hosts when the first host was local. Every host is checked on its own now.
+- Templates in library items were never rendered, because the check for a template did not match the stored JSON.
+- The approvals list failed for tenant bound accounts and tokens.
+- The fleet workload list failed for tenant bound accounts.
+- Exports were cut off after five minutes by the console's write timeout; they may now run for 15 minutes, matching the query timeout.
+- An idempotent replay of a stored 4xx answer lost its body and `Retry-After`. Error answers are replayed with their problem details, and 409 and 429 answers are no longer stored, so a retry runs again.
+- `Idempotency-Key` always failed with 409 for console sessions; the header is ignored for sessions now.
+- A library item's ETag was read in a separate query from its content, so a concurrent save could be lost. Item and ETag are read together, and a save answers with the stored row and its ETag.
+- Approval requests that failed in the database answered 422 or 400 with raw database text. They now answer 500 or 503; only an over long reason answers 422.
+- The source shown for a device's blueprint ignored the tenant filter the assignment itself uses.
+- The `Bearer` scheme in the `Authorization` header was matched case sensitively.
+- A full audit chain verification ran as one statement and failed on large chains at the 30 second statement timeout. It now reads the chain in batches.
+- The device timeline answered 500 once a script result had lost its command.
+- Remote console input was relayed between instances in one message, so a paste over about 6 KB ended the session. Input is split into small parts, and a failed relay ends the session cleanly.
+- A device supplied check detail with a very long number broke the update statistics.
+- The activity category filter scanned only the newest 2000 entries and silently dropped older matches. The page now offers a cursor to continue.
+- The device timeline hid entries dated more than one hour ahead.
+- A device that moved to a private address kept its old location; location is now set only for public addresses.
+- Saving settings decoded the request into the running settings, so a rejected request still changed them, log ingestion could race with the save, and tenant log quotas could not be removed. The request is decoded into a copy; tenant quotas sent in a request replace the stored ones.
+- Deleting a parent blueprint silently removed the inherited configuration from its children. It is refused with 409 and names the child blueprints.
+- Deleting a pilot copy or its blueprint during a pilot lost the devices' previous assignment. It is refused with 409 while the pilot runs.
+- The inheritance check missed descendants and could race with a concurrent save, so a chain deeper than the limit made affected devices fail every check in. The check now runs under a lock in the save transaction and covers cycles and the full depth.
+- The library list held a database connection while it asked for more, which could deadlock a full pool.
+- Adopting firewall rules in the global view put the new item in the wrong tenant; it goes to the blueprint's tenant now.
+- Restoring a deleted item or blueprint recreated it in the default tenant. Versions now remember tenant and sharing, and a restore uses them while the tenant exists (see Changed).
+- Compliance counts per blueprint were grouped by name, although names are unique per tenant only.
+- Promoting a pilot silently overwrote changes saved to the blueprint during the pilot. Promote is refused with 409 then.
+- The one time signing of existing items wrote its marker even when reading the items failed halfway.
+- Taking over sources gave the tenth and later entries invalid repository names.
+- CVE findings of dnf and zypper devices were deleted whenever the device could not list pending updates. They stay while the list fails and are marked remediated instead of deleted when they leave the list.
+- The compliance policy locked a device again after a manual unlock and lifted manual locks. A manual lock or unlock during the same noncompliance now takes precedence.
+- Report schedules with only email recipients failed to save.
+- The "report ready" link pointed to an API route that refuses browser navigation; it opens the console's reports page now.
+- Scheduled reports buffered the whole export in memory before the 64 MB check. The buffer now stops at the limit and the run fails as too large.
+- Devices without update status broke the device updates API.
+- CVE matching of all devices raced with check ins and stopped at the first failing device. It locks each device like a check in and continues past errors.
+- Signed evidence silently dropped the newest changes beyond 200000. It keeps the newest changes, marks the bundle with `changes_truncated` and says so in the PDF.
+- One due or failing CVE feed downloaded every active feed again; only due feeds are imported now.
+- Duplicate fixes in a CVE feed kept the highest fixed version by text instead of by version.
+- Compliance history kept counting retired devices forever; retiring a device (also in a backup replay) now removes it from the history.
+- The vulnerability device count counted a device twice when its findings had different states.
+- Scheduled ring and wave audit entries were filed as global instead of under their tenant.
+- Scheduled evidence reports ignored the number of days and were served as `text/csv`; they now use the days and are served as JSON or PDF.
+- The source and result of update runs reported by devices were stored without a length limit.
+- A restore failed on device log rows, because the new database had no log partitions yet. The partitions are created during the restore, also for existing archives.
+- Backup and restore transactions were ended by the idle transaction timeout.
+- Failed backup runs were not recorded.
+- Backup retention outside schedules could not be lowered: zeros reverted to the defaults 3, 7, 4 and 12. Defaults apply only when no retention is stored.
+- SFTP targets ignored cancellation and had no handshake timeout, so a silent host could hang the backup lock forever.
+- SFTP host key pins for Ed25519 and RSA keys failed, because ECDSA was negotiated first. The pinned key type is now offered first, and a fingerprint pin tries each type.
+- Restoring an older archive skipped data migrations that came after it. A restore now runs the migrations again after it commits.
+- A package upload or delete during a backup made the backup fail.
+- Pruning backups on S3 buckets with Object Lock or versioning only added delete markers. The current version is deleted by its version ID; while a lock is active the prune is retried at the next run.
+- A reconnected HSM broke signing until the server was restarted. The PKCS#11 session logs in again and retries once.
+- Concurrent changes to backup settings could overwrite each other; they are serialized now.
+- `limdm-server restore-test` replaced the running audit key before recording its result.
+- Deleting a backup target ignored the log archive stored on it. It is refused while Settings, Logs uses the target or archived days are stored on it.
+- A partial or running log restore could be archived again over the complete archive.
+- Two log archive runs could run at the same time and corrupt archives; only one runs across all instances now.
+- With an archive retention below the log retention, log partitions were never dropped. Such settings are refused, and pruning skips days whose partition still exists.
+- A log export answered 200 with a truncated or empty file when the query failed. It now ends with "ERROR: export incomplete, run it again".
+- Log archive queries ran under the 30 second statement timeout and failed on large days.
+- A manual audit chain verification that found a break did not send the `audit.broken` notice.
+- Log lines resent by a device with a substituted timestamp were stored twice.
+- Log alert rules with regular expressions that PostgreSQL rejects were saved and never fired. They are refused with 422.
+- One notification channel whose secret could not be opened stopped all notifications. That channel is skipped and stays listed so it can be fixed.
+- Pruning the log archive removed the manifest and the record even when deleting objects failed. They are removed only after every object is gone, and the manifest is verified first.
+- Log archive retention was enforced only while archiving ran without errors. Pruning now runs on every log maintenance run, also with archiving off.
+- Discord notices longer than Discord's limits were lost; title and description are cut to fit.
+- An audit key switch that did not commit left the key file ahead of the database. The next start detects it and redoes the switch.
+- Retention never deleted old lock, unlock, lost, found and wipe commands. They are deleted now, except the newest of each type per device.
+- Deleting a device in the global view wrote its audit entry without the tenant.
+- Notification emails had no `Message-ID` header.
+- Exception, acceptance and alert name limits counted bytes while the console counted characters; they count characters now.
+- Merging repositories matched by name only and dropped repositories of other distribution families with the same name.
+- Domain checks rejected labels with `--`, so every internationalized (`xn--`) domain failed.
+- The server could hang on shutdown when startup failed after the background jobs had started.
+- The console TLS certificate was read once at start, so renewed certificates were never used. The server reloads the certificate when the files change and keeps the last good pair when a new one fails to load.
+
+**Agent**
+- Temporary errors during a self update (download, network, disk, a held dpkg lock) counted as failed versions, and three of them blocked the release. Only signature and checksum failures are reported now; everything else is retried. dpkg waits up to 10 minutes for its lock.
+- After a new enrollment recovery keys never reached the new record, because the agent still saw them as escrowed. A new enrollment escrows them again.
+- Package and artifact downloads were cut off by a two minute client timeout. Downloads may take up to 30 minutes.
+- A declared proxy was forced on the agent's own connection to the server without fallback. When the proxy fails, the agent retries the request directly.
+- The watchdog reported tamper while the agent waited in its automatic restart delay.
+- When signature filtering left no Flatpak remotes, the agent fell back to Flathub even if the server signs its data. The fallback is used only for unsigned servers.
+- The obsoletes section of `dnf check-update` (dnf4) was read as bogus third party updates.
+- `state.json`, `device.pem` and `ca.crt` were replaced without fsync and could be empty after a power loss.
+- Services declarations checked only whether a unit was running, never whether it was enabled. Enable and disable now also act on the unit file state (and the default runlevel on OpenRC).
+- `limdm-agent enroll` while the agent was running left it on the old device ID and server. The running agent is restarted after a successful enrollment.
+- Downloaded agent packages piled up in `/var/lib/limdm/updates`; at most one stays now.
+- `artifacts-done.json` was written non atomically, and a file that could not be read made the agent run every artifact again. It is written atomically, and a broken file stops artifact installs instead.
+- A device whose clock lagged behind the server delayed reboots by that lag.
+- Errors writing the dnf5 proxy drop in were discarded when `dnf.conf` existed.
+- Lost mode in the same check in as a key rotation could leave the disk without a usable key slot. Lost mode keeps the newly rotated key, and the previous recovery key is removed only after the new one is known to open the volume.
+- Lost mode discarded a device lock that was active before it; found mode returns to the lock.
+- TPM binding needed `systemd-cryptenroll --unlock-key-file`, which exists only from systemd 253. The key is passed through the environment now, which works from systemd 248, never on the command line.
+- `disk.tpm` counted every LUKS volume, including USB sticks it can never bind; it covers system volumes now.
+- `logging.sudo` failed permanently on devices without sudo; it reports not applicable there.
+- Screen lock and login screen settings removed from a declaration were never reverted. The managed files are removed when the item or a key is removed.
+- The password quality check read `pwquality.conf` before its drop ins, the opposite of libpwquality, and the fix left conflicting lines in the main file.
+- The PAM hook accepted local passwords that the PAM password policy then rejected. With `pam_pwquality` in the stack and `pwscore` installed, the password is checked first and refused with a translated message.
+- Custom file checks on a hanging mount or a FIFO could block the check in loop forever. File tests time out after 10 seconds and read only regular files.
+- `logging.journald` passed on systems without systemd once its fix had failed. On OpenRC it checks for a running syslog service; on systemd it also requires persistent storage.
+- Audit rules missed the 32 bit syscall interface on amd64 and changes to `/etc/localtime`.
+- The network certificate was issued again on every full check in, because the renewal flag was never cleared. Older network certificates of the device are now revoked as superseded when a new one is issued.
+- The firewall backend was chosen by distribution family instead of by the firewall actually running. The agent uses firewalld if active, else ufw, and reports an error when neither runs.
+- nftables rules carried live counters, so removing a rule was refused and the inventory was sent again every cycle.
+- Packages on hold in dpkg were reported as not installed.
+- Package holds wiped local pins and released holds an admin had set by hand. The agent now adds and removes only its own entries.
+- The nftables file was written before it loaded successfully, so a failed load was never retried.
+- OS updates on dnf and zypper ran with only their own repository enabled, so dependencies from other repositories failed.
+- An outbound deny rule could go live before the allow rules for the server were in place. The deny is set last, and old allow rules are kept while any new one failed.
+- One failing apt repository blocked every install and update. Repository errors are now a warning while at least one list was refreshed.
+- The Flatpak update rule failed every day on hosts without Flatpak; it reports no updates there.
+- Screen lockers running as the user could not run the SSO check of the PAM hook, so a locked password trapped the session. The hook now asks the agent over its socket, which runs the same checks and the device flow for that user.
+- An account locked while undeclared stayed locked after it was declared again unlocked.
+- Journal messages over 4096 bytes were shipped empty.
+- A failed `dconf update` was never retried and the item was reported active. The agent runs it again while the database is missing or older than its key files.
+- A script timeout killed only the interpreter; its child processes kept running as root. The whole process group is killed now.
+- A log line over 4 MiB stalled a file source until the file was rotated, then its data was lost.
+- The SSO device flow at login ignored the declared proxy.
+- An update rule with its own window ignored the days of the declaration.
+- Removing a firewall rule for SSH on a port other than 22 was not flagged as risky. The agent now uses the declared and the running SSH ports.
+- Removing the agent queued the tamper event and then stopped the agent before it was sent. The removal now waits up to 30 seconds for the event to reach the server.
+
+**Console**
+- The edit dialog of a device, opened before the device details had loaded, cleared tags, users and attributes on save. It is offered only after the details load and sends only changed fields.
+- The edit dialog pinned devices that inherit their blueprint to the default blueprint on save. Inheriting stays the default choice, and a default blueprint set on the device has its own option.
+- `j` and `k` in an open dialog moved the side sheet to another device and retargeted the dialog.
+- The shell page polled forever, and ended sessions filled the audit log with 403 entries. Polling stops when a session ends or fails.
+- The home page cached only seven pending approvals under the inbox's key, so the inbox showed too few.
+- Expired protective commands were shown as waiting for the device.
+- Every device check in refetched every device query, including full package lists. Only the queries of that device are refetched, other lists at most every 10 seconds.
+- A bulk selection survived filter changes, so bulk actions also hit devices no longer shown.
+- A click in the fleet grid showed no device unless it was among the first 200 rows.
+- Packages with several versions of the same name and architecture collided in the package list.
+- Text limits counted UTF-16 units while the server counts UTF-8 bytes; the fields and their counters count bytes now.
+- "Find in fleet" turned a partial package filter into an exact package match. It is offered only for an exact package name.
+- The command palette searched only the first 100 library items and blueprints.
+- CSV export links were offered to helpdesk users, who then got audited 403 answers.
+- Column headers of the device list kept the old language after a language switch. A language change also no longer reconnects a live shell.
+- Device attributes named like built in object properties (`constructor`, `valueOf`) were rejected.
+- The live terminal never released its terminal instance.
+- The user sheet split scope group names on spaces, which corrupted the device scope. Groups are separated by commas only.
+- The hidden "clear secret" choice stayed on after saving and discarded the next OIDC client secret.
+- Blueprint and item saves sent no `If-Match`, so concurrent edits were lost. Both editors now send the version they loaded and show a conflict when someone else saved first.
+- A new webhook signing secret was shown only in a four second toast. It opens in a dialog with a copy button.
+- A JSON map of the wrong shape crashed the blueprint editor and lost the edits. It is shown as a problem and blocks saving.
+- Renaming a backup schedule or target in its edit dialog created a duplicate; the name is read only when editing.
+- Discard kept a chosen or removed logo, and the next save applied it anyway.
+- A user change waiting for four eyes approval was shown as saved.
+- Pilot device choices included devices of child blueprints, which the server refuses. Only the blueprint's own devices are offered.
+- The backup schedule preview could show the answer of an older input.
+- The CRL token button was shown to tenant admins, although the API refuses them.
+- The token form sent hidden scope tags after the role was switched.
+- Rollback and restore were offered on shared read only objects and always failed.
+- The syslog target check rejected IPv6 targets the server accepts.
+- Arch packages were not detected as pacman packages on upload.
+- Quick ranges in the log explorer stayed anchored to the time the page was loaded unless live mode was on.
+- The device field of the log explorer brought back a cleared device filter after a moment.
+- Exception and acceptance expiry dates were shown without year and one day off.
+- "Clear filters" in the empty state of the vulnerability list did nothing.
+- The unit picker in the log explorer built `unit:` for lines without a unit, which broke the search.
+- Live tail emptied the log list and closed the open entry every minute.
+- Saved log views stored the device filter unquoted and unvalidated.
+- KEV added and due dates were shown one day early west of UTC.
+- The query suggestion for `field.` inserted the invalid key `field:`.
+- The first update ring was detected by its position value, which was wrong when rings shared a position.
+- Adding an exception directly treated an answer waiting for approval as added; it shows "requested" now.
+- The live event stream never recovered after one failed reply. It reconnects with a growing delay and sends you to the login page when the session has ended.
+- Dates without time were read as UTC, so day labels were one day early west of UTC.
+- The map editor dropped entries or edited the wrong row while a key was typed. Duplicate keys are marked instead of merged.
+- Charts kept stale colors and labels after an OS theme change or a language switch.
+- Tab in the JSON editor could save content other than what was shown.
+- Settings forms discarded unsaved edits whenever the server values were refreshed.
+- Exports saved an error answer as the export file. They now download through the API client and show an error instead.
+- The evidence export in the command palette was shown to every role and, without audit rights, replaced the console with an error page.
+- Pressing Enter in the save view dialog could create the same saved view twice.
+
+**CLI, tray and packaging**
+- The Caddy `request_body` limit of 2 MB blocked package uploads, although the server allows 512 MiB. Package uploads are exempt; the server enforces its own limit.
+- In the Docker setup Caddy stayed detached from the network after the limdm container restarted. It now restarts itself after two minutes without an answer from limdm (see Changed).
+- Removing the agent on SUSE left a `pam_exec` line in `common-auth-pc`. Every PAM file the agent changed is restored now.
+- Removing the server package left `limdm-server` running. Removal (not an upgrade) stops and disables the service.
+- `keygen` silently overwrote an existing release signing key; it refuses now.
+- The tray refreshed from two goroutines at once.
+- A tray menu entry did not open its page when the LiMDM app window was already open.
+- The fail2ban jail file set a `[DEFAULT] ignoreip` that replaced the host's own list for every jail (see Changed).
+- Release provenance attestations skipped the Arch and Alpine agent packages.
+
+### Changed
+- **Breaking**: enabling four eyes needs two active global admins; tenant admins no longer count, since they cannot decide global requests.
+- **Breaking**: while four eyes is on, settings changes that weaken it are queued as an approval (`settings.save`, decided by global admins only) and the settings `PATCH` answers 202: turning four eyes or its options off, changing the SSO issuer, client, client secret, allowed domain or role groups, and enabling local login.
+- **Breaking**: artifact downloads now share the agent package download slots (`LIMDM_UPDATE_DOWNLOADS`); raise it if many devices fetch artifacts at once.
+- **Breaking**: the install command in the console now runs `sudo --preserve-env=LIMDM_TOKEN`. Sudoers rules that do not allow `ALL` may refuse to keep the variable.
+- **Breaking**: S3 and B2 targets now send a `HEAD` before deleting an object, so the key needs read permission on the bucket.
+- **Breaking**: the Docker `compose.yaml` and the `Caddyfile` changed (Caddy supervisor, upload limit). Take over the new files on existing installs. If limdm is down for more than two minutes, Caddy restarts until it answers.
+- **Breaking**: the fail2ban jail no longer sets `[DEFAULT] ignoreip`. Add office or VPN addresses to `[DEFAULT]` in `jail.local`.
+- New database columns (tenant and sharing of library item and blueprint versions) are added automatically at start. Versions saved before keep no tenant and restore into the caller's tenant as before.
+- A restore runs the database migrations again after it commits, so data migrations newer than the archive run on the restored data.
+- Saving tenant log quotas replaces the stored map instead of merging into it; retention still merges.
+- Deleting a blueprint that has children or a running pilot answers 409, also through the admin API. Promoting a pilot answers 409 when the blueprint was saved during the pilot.
+- Saving log settings with an archive retention above 0 but below the log retention answers 422. Archive pruning runs on every log maintenance run, also with archiving off.
+- A device timestamp up to 24 hours ahead is stored as sent; missing or farther ahead timestamps get the arrival hour.
+- A backup target cannot be deleted while archived log days reference it, even after the archive target was changed.
+- With **Allow root** on, helpdesk no longer gets root or privileged shells, and the device API shows `allow_root: false` to helpdesk.
+- Retiring a device expires its open commands at once, wipe and lock included.
+- `install.sh` pins the newest approved agent version once one exists.
+- A console session sending `Idempotency-Key` runs the request without idempotency instead of failing with 409; answers of 409 and 429 are no longer stored for replay. An approval request that fails in the database answers 500 or 503 instead of 422 or 400.
+- Issuing a network certificate revokes the device's earlier network certificates (reason `superseded`), so they appear on the network CRL.
+- `PUT` and `POST /api/v1/library-items` answer with the row as stored together with its ETag.
+- The config preview API (`ConfigPreview.sample`) returns the effective `blueprint` of each sample device.
+- Signed evidence bundles may carry `changes_truncated`; existing bundles are unchanged.
+- The desktop socket counts a session as local only with a seat and a user session class. A tray started under `user@.service` is refused changing requests while the same user also has an SSH or cron session.
+- Journal collection uses `journalctl --output-fields`, which needs systemd 236 or later.
+- Masking for desktop and SSH users also hides keys whose names contain `pass` or `pwd`, such as `nopasswd` and `pwd_locked`.
+- The support shell runs in a `systemd-run --scope` unit when `systemd-run` is available.
+- `limdm recovery-key --all` binds the TPM with the passphrase on escrowed volumes instead of adding a second recovery key. `disk.tpm` counts only system volumes and also fails when PCRs or PIN differ from the declaration.
+- `SIGUSR1` (sent by `tamper-report` and `recovery-key`) starts a quick check in; escrow requests and tamper events are sent at the start of every cycle. `limdm-agent tamper-report` waits up to 30 seconds and exits 1 when the event is still queued.
+- apt updates run with `-q` instead of `-qq`, so fetched lists are visible in the output.
+- firewalld egress policies created from now on get `REJECT` only after their allow rules are in; existing policies stay as they are.
+- The polkit check now refuses only granting rules for root actions; rules that deny or require admin authentication for pkexec are allowed again.
+- Exports in reports and activity are buttons that download through the API client instead of plain links.
+- The footer of the login and error pages sits under the card at the card's width, version left, languages right.
+
+## 0.26.2 (2026-11-29)
+
+### Fixed
+- Wipe: the plan covers every local file system with data (/, /home, /var, /srv, /opt), every data disk of /etc/fstab (also when not mounted; boot and recovery partitions, network, pseudo and removable or USB disks excluded) and the active swap partitions (a hibernation image holds the volume keys), not only the root: LUKS is used only when all of them are encrypted on every disk they span. Otherwise every disk that supports it is erased by firmware, the disks behind / last; disks without firmware erase or on remote storage get best effort, which then runs first. A local file system the agent cannot map to a disk (ZFS) means best effort. Before, /home on a second disk stayed readable while the result said forensic.
+- Wipe, best effort: the key slots of the device's own LUKS volumes are erased first (failures get their own event), so a LUKS root next to a plain data disk without firmware erase stays unreadable; btrfs snapshots (snapper, timeshift in the top level subvolume, timeshift rsync) are deleted before the files, and snapshots that remain are reported; network mounts below /home (automounted NFS homes) are not deleted on the server.
+- Wipe: a forensic method without a disk to erase (a wipe resumed after an agent restart) runs best effort and records it, so a further restart resumes again instead of only rebooting. A resumed wipe keeps the temporary ATA passwords the server already has; the console gets a "wipe resumed" event without them.
+- Wipe: nvme-cli steps are retried with --force toggled (nvme-cli 1.x does not know it for format, newer versions may ask for confirmation).
+- Wipe: "device wiped" is logged only when every LUKS volume was erased.
+- Wipe method probe every six hours of wall clock time instead of hourly (hdparm -I may wake a disk from standby), and again after the clock was set back.
+- Approve and install: after the install was reported, a later approval with install installs the app again.
+- Recovery key escrow also covers volumes that /etc/crypttab names by PARTUUID=, LABEL=, PARTLABEL= (quoted or not, labels with special characters) or a /dev link (also LVM and other device mapper volumes), resolved through the udev links without a disk scan.
+- Migration 13 no longer clears install on Flatpak requests (servers that already ran it keep its result; approve those again).
+- Desktop, tray and CLI say the wiped device restarts or shuts down.
+
 ## 0.26.1 (2026-11-29)
 
 ### Changed

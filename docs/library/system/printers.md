@@ -33,7 +33,7 @@ up with `lpadmin` (separate arguments, no shell).
 
 * The queue is named `limdm-<name>`. Queues with the `limdm-` prefix that are no longer
   declared are deleted, every other queue is left alone. Removing the item deletes all
-  managed queues.
+  managed queues; so do retiring the device and removing the agent package (since 0.32.0).
 * `ipp://` or `ipps://` without `ppd` gives a driverless IPP Everywhere queue
   (`lpadmin -m everywhere`).
 * `duplex` sets `sides-default`, `paper_size` sets `media-default`.

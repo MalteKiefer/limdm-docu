@@ -25,7 +25,8 @@ A session needs all of these:
    |---|---|---|
    | Allow remote shells (admins) | off | admins may start sessions |
    | The helpdesk role may start sessions | off | |
-   | Sessions may run as root | off | otherwise `root`, every other account with UID 0 and every account with admin rights (member of `sudo`, `wheel` or `admin`, or named in a sudoers rule directly or through a `%group`, `NOPASSWD` rules included) are refused, by the server from the inventory and by the agent; the agent also refuses members of `docker`, `lxd`, `incus-admin`, `libvirt` and `disk` |
+   | Sessions may run as root | off | otherwise `root`, every other account with UID 0 and every account with admin rights (member of `sudo`, `wheel` or `admin`, or named in a sudoers rule directly or through a `%group`, `NOPASSWD` rules included, also in `/etc/sudoers-rs`) are refused, by the server from the inventory and by the agent; the agent also refuses members of the root equivalent groups `docker`, `lxd`, `incus-admin`, `libvirt`, `disk`, `shadow` and `empower`, and accounts that a polkit rule lets run pkexec, manage systemd units or install packages without a password. Helpdesk accounts never get root shells |
+   | Blueprints may switch off the user's consent | off | `consent_optional`: only with it on does `remote_shell_consent` `never` take effect ([Consent](#consent)); agents before 0.39.0 refuse shell sessions while it is on |
    | Maximum duration (minutes) | 60 | 5 to 480 |
    | Idle timeout (minutes) | 15 | 1 to 120 and not longer than the maximum; no keyboard input from the console |
 
@@ -44,6 +45,29 @@ A session needs all of these:
    scope. The admin API cannot start shells (`shell` is no API command type).
 
 Auditors never start sessions.
+
+## Consent
+
+Since 0.39.0 a session in a person's own account (UID 1000 and up) starts only after that
+person agrees in a dialog on their local desktop session. No answer within 60 seconds, a
+locked screen or a decline ends the session; the console terminal and the transcript show
+why. Without a local desktop session of that person (headless servers, a user who is not
+signed in) such a session is refused: use the support account or, where allowed, root.
+
+* The answer counts only from the person's local session: the agent refuses it from SSH
+  and other remote sessions of the same user, and only the users asked may answer. The
+  dialog's default answer is **Decline**, so a key pressed while typing elsewhere grants
+  nothing.
+* `remote_shell_consent` in the **Agent** declaration (`com.limdm.agent`,
+  [Agent](../library/agent/agent.md)) sets who is asked: `user` (default, the person's own
+  account only), `always` (also the support account and root while somebody is signed in)
+  or `never`. `never` takes effect only while **Blueprints may switch off the user's
+  consent** is on in **Settings, Remote shell**; otherwise consent stays mandatory for own
+  accounts. Blueprints that set the field need agents 0.39.0 or later.
+* The start dialog in the console says when the device will ask, and the device API
+  reports the effective mode as `shell.consent`.
+* The device notification "Remote support session started" appears when the shell
+  actually starts, after the consent.
 
 ## Starting a session
 
@@ -98,8 +122,8 @@ are missing in a build, the page says so: run `scripts/vendor-xterm.sh` and rebu
 
 Either side can end it: **End session** in the console (the user who started it or an
 admin), closing the browser window, `limdm support end` or `exit` on the device, the
-limits, or the server when the console user is disabled or loses the role or setting
-(checked every minute). A session that ended before the device picked it up expires its
+limits, or the server when the console user is disabled, signed out or revoked, or loses
+the role, tenant, scope or setting. A session that ended before the device picked it up expires its
 command.
 
 ## Audit and transcripts
@@ -139,10 +163,12 @@ these controls keep it narrow:
 * **Two opt ins.** The device's policy must allow it (**Agent**, **Remote shell** in its
   blueprint, signed like every library item) and **Settings**, **Security**, **Remote shell**
   must be on.
-  Helpdesk and root need their own switches. Without the root switch the agent also
+  Helpdesk and root need their own switches; the helpdesk never gets root shells and sees
+  only its own shell commands. Without the root switch the agent also
   refuses accounts with admin rights (uid 0, `sudo`, `wheel` or `admin` group, sudoers
   rules including `NOPASSWD`; on the agent also the root equivalent groups `docker`, `lxd`,
-  `incus-admin`, `libvirt` and `disk`). With the remote shell option of
+  `incus-admin`, `libvirt`, `disk`, `shadow` and `empower`, and accounts that polkit lets
+  run pkexec, manage units or install packages without a password). With the remote shell option of
   [four eyes approval](../concepts/four-eyes.md) a second admin approves each session first.
 * **Signed and fresh.** The `shell` command is signed like every command, and the agent
   runs it only with a pinned command key and when it is younger than 10 minutes. Someone
@@ -154,6 +180,8 @@ these controls keep it narrow:
   the role and setting at that moment, the exact `Origin` and the CSRF token, so another
   site cannot open it (cross site WebSocket hijacking). Access is checked again every
   minute while the session runs.
+* **Consent.** A shell in a person's own account needs that person's agreement in their
+  local desktop session ([Consent](#consent)).
 * **Visible and bounded.** The signed in user is notified and can end the session
   (`limdm support end`); maximum duration (default 60 minutes) and idle timeout (default 15
   minutes) are enforced on server and device; the whole process group is hung up at the end.

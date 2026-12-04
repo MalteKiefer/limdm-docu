@@ -9,7 +9,7 @@ sidebar_position: 2
 
 * HTTPS only. Without its own certificate the console binds to loopback and runs behind a
   local TLS proxy such as Caddy.
-* **Network lists.** **Settings**, **General**, **Console access by network** limits the
+* **Network lists.** **Settings**, **Console access** limits the
   console to allowed networks (addresses or CIDR ranges) and refuses blocked ones, even when
   allowed. The lists also cover the admin API and `/metrics`, which share the console
   listener. Loopback is always allowed, saving a list that would lock out your own address
@@ -23,11 +23,12 @@ sidebar_position: 2
 * **Client address.** `X-Forwarded-For` is used only when the peer is loopback or in
   `LIMDM_TRUSTED_PROXIES`; then the last entry counts. Network lists, rate limits and audit
   entries use this address.
-* **OIDC** with PKCE, nonce, `email_verified` and domain checks. **Settings**, **SSO**,
+* **OIDC** with PKCE, nonce, `email_verified` and domain checks. **Settings**, **Sign in and SSO**,
   **Require multi factor authentication** refuses sign ins whose id token shows no second
-  factor: `amr` must contain `mfa` or `mca`, or two distinct methods of which one is a
-  second factor (RFC 8176: `otp`, `hwk`, `swk`, `sms`, `tel`, `sc`, `pop`, `fpt`, `face`,
-  `iris`, `retina`, `vbm`). With **Accepted acr values** set, LiMDM requests them and the
+  factor: `amr` must contain `mfa`, or methods of two different factors (RFC 8176:
+  knowledge `pwd`, `pin`, `kba`; possession `otp`, `hwk`, `swk`, `sms`, `tel`, `sc`, `pop`;
+  inherence `fpt`, `face`, `iris`, `retina`, `vbm`). Since 0.41.0 `mca`, or two possession
+  methods, no longer count. With **Accepted acr values** set, LiMDM requests them and the
   `acr` claim must be one of them instead. A refused sign in is audited as `login.denied`
   ([Console settings](../operations/settings.md)).
 * Local accounts: argon2id password and TOTP (RFC 6238, codes usable once), one time
@@ -36,10 +37,19 @@ sidebar_position: 2
   client network only (address, IPv6 per /64), stored in the database so it counts across
   instances. Somebody who knows the name of a break glass account can therefore lock it
   only for their own network, never for the administrators who need it. A reset of the
-  credentials clears every lockout of the account.
+  credentials clears every lockout of the account. Wrong second factors after a right
+  password count per account across all sources: 10 within a day lock the local account for
+  15 minutes everywhere (0.41.0). TOTP seeds are stored sealed with `LIMDM_SESSION_KEY`
+  (AES-256-GCM, bound to the account). A new authenticator app or new recovery codes need a
+  current authenticator or recovery code besides the password; new recovery codes end the
+  account's other sessions.
 * Sessions: sealed cookies, 30 minutes idle and 8 hours absolute timeout, CSRF tokens on
   every form, `SameSite=Lax`, `Secure`, `HttpOnly`; the sign in form uses a separate
-  `SameSite=Strict` token. Signing out ends the sessions of the account everywhere.
+  `SameSite=Strict` token, and the OIDC flow and sign in form cookies carry the `__Host-`
+  prefix. Signing out ends the sessions of the account everywhere. The live event stream and
+  background refreshes do not count as activity; open event streams check the session or
+  token before every poll and end when the role, tenant, scope or token changes (0.41.1).
+  The CSRF token is bound to the tenant view (0.42.0).
   A page opened without a session sends the browser to the sign in with its own path as
   `next`; after the sign in it returns there. Only a path of the console origin is
   accepted (no other host, no `//`, no backslash or control characters, not the sign in
@@ -53,7 +63,9 @@ sidebar_position: 2
 * Admin API and metrics for automation: bearer tokens. Tokens carry a role (`admin`,
   `helpdesk`, `auditor`, `metrics`), optional scope tags, always expire, are stored as
   SHA-256 hashes, are shown once and can be revoked; creation, revocation, failed
-  authentication and role denials are audited. See [Admin API](../api/index.md).
+  authentication and role denials are audited. Since 0.41.0 a token works only while the
+  account that made it is enabled and still has at least the token's role (a token minted
+  by a token only while that one is valid). See [Admin API](../api/index.md).
 * Headers on console and agent API: `Content-Security-Policy: default-src 'self';
   frame-ancestors 'none'; form-action 'self'; base-uri 'none'` (no inline script or style),
   `Strict-Transport-Security: max-age=63072000; includeSubDomains`,

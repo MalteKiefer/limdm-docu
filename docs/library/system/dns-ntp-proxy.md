@@ -21,13 +21,27 @@ Console: **DNS**, **Time servers** and **Proxy**.
 | `domains` (dns) | list of text | search domains |
 | `dnssec` (dns) | true or false | `DNSSEC=yes`; otherwise `allow-downgrade` |
 | `servers` (ntp) | list of text | at least one host name or IP address |
+| `nts` (ntp) | true or false | authenticate the servers with Network Time Security; needs chrony and servers that offer NTS |
 | `http`, `https` (proxy) | text | `http://` or `https://` with host and optional port and path; no user or password, because the values land in world readable files |
 | `no_proxy` (proxy) | text | comma separated hosts, domains or networks |
 
-DNS uses systemd-resolved (`/etc/systemd/resolved.conf.d/60-limdm.conf`); a device without an
-active systemd-resolved reports the declaration as failed. NTP uses systemd-timesyncd
-(`/etc/systemd/timesyncd.conf.d/60-limdm.conf`) or chrony
-(`/etc/chrony/sources.d/limdm.sources`).
+DNS uses systemd-resolved (`/etc/systemd/resolved.conf.d/60-limdm.conf`, with the routing
+domain `~.`, so queries no longer also go to DHCP or VPN DNS servers) when `resolv.conf`
+really points at it. Where NetworkManager writes `resolv.conf` (Arch, Manjaro and similar)
+the agent sets NetworkManager's global DNS, which overrides the DNS servers of every
+connection; on openSUSE Leap 15 and SLES 15 with wicked it sets the netconfig static servers
+and search list and restores the previous values when the declaration is removed.
+
+NTP uses systemd-timesyncd (`/etc/systemd/timesyncd.conf.d/60-limdm.conf`) or chrony
+(Debian's `/etc/chrony/sources.d/limdm.sources`, or `/etc/chrony.d` where the distribution
+reads it; on stock `chrony.conf` files without it the agent adds the include once). Declared
+servers replace the distribution's default pools, Ubuntu's NTS pools included, and win over
+DHCP time sources; set `nts` to keep them authenticated. Outbound deny allows NTS key
+exchange (4460/tcp).
+
+The proxy also sets and locks the GNOME system proxy, applies to snapd and to package
+transactions (Flatpak, pacman, apk, zypper). When the declared proxy cannot be reached, the
+agent connects to the server directly for five minutes after the first failure.
 
 Proxy values are written to `/etc/profile.d`, `/etc/environment.d`, apt
 (`/etc/apt/apt.conf.d/60limdm-proxy`), dnf5 (`/etc/dnf/libdnf5.conf.d`), dnf4 (`proxy=` in
@@ -78,6 +92,7 @@ Console: **Time servers**.
 | Field | Type | Meaning | Limits |
 |---|---|---|---|
 | `servers` | list of string | **Servers** Host names or addresses of time servers. |  |
+| `nts` | boolean | **NTS** Authenticate the time servers with Network Time Security; needs chrony and servers that offer NTS. |  |
 
 <details>
 <summary>Example payload</summary>

@@ -24,17 +24,27 @@ switch off.
 |---|---|---|
 | `repositories[].name` | text | lower case letters, digits, `.`, `_`, `-`; `osquery` and names starting with `app-` are reserved |
 | `repositories[].family` | text | `debian`, `fedora` or `suse` |
-| `repositories[].url` | text | https, without credentials |
+| `repositories[].url` | text | https, without credentials, whitespace, control characters or commas |
 | `repositories[].suites` | text | apt suites, required for `debian` |
-| `repositories[].components` | text | apt components |
-| `repositories[].key` | text | ASCII armored signing key, up to 64 KiB |
+| `repositories[].components` | text | apt components: required unless the suite is flat (ends in `/`), and not allowed on a flat suite |
+| `repositories[].key` | text | a complete ASCII armored signing key block (BEGIN line, body, END line), up to 64 KiB |
 | `repositories[].key_file` | text | a keyring already on the device below `/usr/share/keyrings`, `/etc/apt/keyrings`, `/etc/pki/rpm-gpg` or `/usr/lib/rpm/gnupg/keys` |
 | `repositories[].signed_metadata` | true or false | rpm only: the repository signs its metadata instead of each package (`repo_gpgcheck=1`, `gpgcheck=0`) |
 | `disable` | list of text | file names of unmanaged sources to switch off |
 
 Merged by name; `disable` lists are joined. Every source is signed: exactly one of `key`
 and `key_file` is required. Each device only uses entries of its own family; Arch and Alpine
-use none.
+use none. A stored declaration that breaks these rules turns invalid, and the agent then keeps
+the current source files until it is fixed. A declared apt repository whose URI and suite a
+file outside LiMDM already serves is not written and is reported as a repositories problem.
+When the agent deletes a managed key file on Fedora or SUSE, it also removes the matching
+`gpg-pubkey` entries from the rpm database unless another key file carries the same key.
+
+On Fedora and RHEL the repository inventory and the check `packages.signatures` cover every
+repository dnf loads, including `/usr/share/dnf5/repos.d`, `/etc/distro.repos.d`, the libdnf5
+drop ins and `repos.override.d`; on Void the xbps repositories in `/etc/xbps.d` and
+`/usr/share/xbps.d` (default and vendor repositories there are switched off with a masking
+file in `/etc/xbps.d`).
 
 | Family | Source file | Key |
 |---|---|---|
@@ -52,7 +62,8 @@ longer listed.
 
 On the device page, **Edit** and **Disable** next to a reported source open a prefilled
 item: Edit copies all entries of that file into managed sources (http becomes https, check
-the URL) and disables the original. Assign the item to a blueprint to apply it.
+the URL) and disables the original. Disabled entries are skipped, and metalink and mirrorlist
+sources are refused (422). Assign the item to a blueprint to apply it.
 
 ## Field reference
 

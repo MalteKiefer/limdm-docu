@@ -47,7 +47,19 @@ drop in directories and in the main files (`/etc/sddm.conf`, `/etc/lightdm/light
 which would otherwise win. `"hide_users": true` hides the user list (GDM
 `disable-user-list`, LightDM `greeter-hide-users`, SDDM does not remember the last user).
 LightDM guest sessions are off whenever the login screen is managed. Agents before 0.9.2
-reject the two keys as unknown, so add them only after the fleet runs 0.9.2.
+reject the two keys as unknown, so add them only after the fleet runs 0.9.2. With
+`com.limdm.login` enabled, automatic login is off in GDM, SDDM and LightDM whatever
+`allow_autologin` says ([Desktop login reference](../../installation/desktop-login-reference.md#sign-in-rules)).
+
+On GNOME based desktops the item also locks removable media handling and the lock screen
+(since 0.31.0, CIS 1.7.6 to 1.7.9): `automount`, `automount-open` and `autorun-never` keep
+media from being mounted, opened or run automatically, and `show-in-lock-screen` off keeps
+notifications off the lock screen. Users cannot change these keys.
+
+`desktop.screenlock` also fails when a user overrides the dconf profile with
+`DCONF_PROFILE`, which would bypass the locked keys. Removing the item or a key removes the
+files LiMDM wrote (the GDM profile stays, GDM ships it itself); a retired or released
+device no longer enforces the idle lock.
 
 ## Field reference
 

@@ -22,6 +22,7 @@ the whole data flow, storage, archive and privacy.
 | `allow_personal` | true or false | also on devices marked personal (tag `personal` or attribute `ownership=personal`); without it those devices get the item switched off |
 | `journald` | true or false | the systemd journal |
 | `units`, `exclude_units` | list of text | journal units to include (empty: all) and exclude; `*` matches any text |
+| `user_journals` | true or false | default off: also the desktop and application lines of user sessions (uid 1000 and up); the security lines of users (`sudo`, `su`, `sshd`) ship anyway |
 | `min_priority` | text | `emerg`, `alert`, `crit`, `err`, `warning`, `notice`, `info` (default) or `debug`: this priority and more severe ones, for every source |
 | `containers` | true or false | Docker and Podman containers |
 | `container_names`, `container_labels`, `compose_projects` | list of text | only containers whose name (`*` as wildcard), label (`key=value`) or compose project matches; none of them: all containers |
@@ -31,13 +32,19 @@ the whole data flow, storage, archive and privacy.
 | `include`, `exclude` | list of text | regular expressions (RE2) on the message: with `include` only matching lines are shipped, `exclude` drops matching lines |
 | `mask_builtin` | true or false | default true: passwords, tokens, `Authorization` headers, private keys, JWTs, AWS access key IDs and credentials in URLs become `***` |
 | `mask` | list of text | further regular expressions; the matched text becomes `***` |
-| `lines_per_second` | number | 1 to 1000, default 20; bursts of ten seconds |
+| `lines_per_second` | number | 1 to 1000, default 20, per source (journal unit, user, file, container) with a 30 second burst; trusted security lines have their own budget, and an hourly event names the sources whose lines were dropped |
 | `mb_per_day` | number | 1 to 10240, default 100 |
 | `buffer_mb` | number | spool on disk while the server is not reachable, 1 to 1024, default 32; when full the oldest lines go first and are counted as dropped |
 
 Not a list type: the item evaluated last wins. Collection starts at the end of each source:
 the agent does not ship the history that was there before. It never changes journald,
-Docker or Podman settings and never ships LiMDM's own log lines.
+Docker or Podman settings and never ships the lines the agent binary writes itself; root
+lines that remote scripts and the support shell write (`useradd`, `sudo`, `systemctl` and so
+on) do ship. With `journald` on, a `/var/log` pattern leaves out the rsyslog copies of the
+journal (`auth.log`, `kern.log`, `syslog`, `messages`, `secure` and similar); name such a file
+explicitly to ship it anyway. Secrets passed as separate command line arguments
+(`--password X`, `mysql -pX`, `curl -u user:pass`) and the user names of failed logins are
+masked.
 
 ## Field reference
 
@@ -54,6 +61,7 @@ Console: **Log collection**. Ships journal, container and file logs to the serve
 | `journald` | boolean | **systemd journal** |  |
 | `units` | list of string | **Only these units** Empty: all units. * matches any text. |  |
 | `exclude_units` | list of string | **Exclude units** |  |
+| `user_journals` | boolean | **User session journals** Also ships the lines of user sessions (uid 1000 and up), for example desktop and application messages. Off by default for privacy; sudo, su, sshd and other security lines of users ship anyway. |  |
 | `min_priority` | string | **Minimum priority** Lines of this priority and more severe ones; default info. | one of `"emerg"` (emerg), `"alert"` (alert), `"crit"` (crit), `"err"` (err), `"warning"` (warning), `"notice"` (notice), `"info"` (info), `"debug"` (debug) |
 | `containers` | boolean | **Docker and Podman containers** |  |
 | `container_names` | list of string | **Only containers named** * matches any text. Without names, labels and projects every container. |  |

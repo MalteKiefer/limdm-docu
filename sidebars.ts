@@ -308,6 +308,26 @@ const sidebars: SidebarsConfig = {
     },
     {
       "type": "category",
+      "label": "WireGuard",
+      "collapsible": true,
+      "collapsed": true,
+      "link": {
+        "type": "doc",
+        "id": "wireguard/index"
+      },
+      "items": [
+        "wireguard/server",
+        "wireguard/enrollment",
+        "wireguard/console-access",
+        "wireguard/troubleshooting"
+      ],
+      "customProps": {
+        "icon": "server-network",
+        "description": "Optional WireGuard transport: agents reach the server only through a tunnel."
+      }
+    },
+    {
+      "type": "category",
       "label": "Operations",
       "collapsible": true,
       "collapsed": true,

@@ -19,7 +19,8 @@ Variables that stay in the environment, and why:
   `LIMDM_KEY_PROVIDER` and `LIMDM_PKCS11_*` (keys that protect the settings themselves; a
   console that could change them could take over the server), `LIMDM_LISTEN`,
   `LIMDM_AGENT_LISTEN`, `LIMDM_TLS_*`, `LIMDM_PUBLIC_URL`, `LIMDM_AGENT_URL`,
-  `LIMDM_AGENT_HOSTS` (sockets and certificates bound at the start),
+  `LIMDM_AGENT_HOSTS` and `LIMDM_WG_*` (sockets, certificates and interfaces bound at the
+  start),
   `LIMDM_RELEASE_PUBLIC_KEY` (trust anchor of agent packages: a stolen console session must
   not replace it), `LIMDM_ARTIFACT_DIR`, `LIMDM_RELEASE_DIR` and `TMPDIR` (file system paths
   of the host).
@@ -75,13 +76,21 @@ Read by `limdm-server serve` (`ConfigFromEnv`). The package reads them from
 | `LIMDM_MULTI_TENANT` | `false` | `true` shows the tenant pages and the tenant switcher to global administrators ([Tenants](../concepts/tenants.md)). Tenant isolation applies regardless. |
 | `LIMDM_ARTIFACT_DIR` | `/var/lib/limdm-server/artifacts` | Local store of uploaded packages, content addressed per tenant ([Package repository](../console/software/packages.md)). Part of every backup. Not used when **Software, Packages** keeps uploads in S3. |
 | `LIMDM_SKIP_UPGRADE_BACKUP` | | Set to `1` in the environment of apt or dnf to skip the backup the server package makes before an upgrade ([Before upgrades](backup/schedules.md#before-upgrades)). |
+| `LIMDM_WG_ENDPOINT` | | Public `host:port` of the WireGuard hub. Set: the hub is on and agents reach the agent API only through the tunnel ([WireGuard](../wireguard/server.md#environment-variables)). Host installs only. |
+| `LIMDM_WG_LISTEN_PORT` | `51820` | UDP port of the hub. |
+| `LIMDM_WG_POOL` | `10.88.0.0/16` | Tunnel addresses, inside one private range, used by no network of the host or the devices. |
+| `LIMDM_WG_INTERFACE` | `limdmhub0` | Name of the hub interface, never `limdm0`. |
+| `LIMDM_WG_MTU` | `1420` | MTU of the hub interface and admin configurations. |
+| `LIMDM_WG_CONSOLE_ONLY` | `false` | `true` limits the console to admin peers of the hub ([Console access](../wireguard/console-access.md)). |
+| `LIMDM_WG_TENANT_QUOTA` | `0` | Tunnel addresses one tenant may hold; 0: 1000 per tenant with more than one tenant, else the pool size. |
+| `LIMDM_WG_FORCE` | `false` | `true` for one start turns the hub off or changes its port or pool although devices have a tunnel; refused when nothing needs it. |
 | `TMPDIR` | `/tmp` | Where backup archives and uploads are staged before they go to their target. Needs room for one archive or upload; the Docker example points it at the state volume. |
 
 The server refuses to start when OIDC and local login are both off, when OIDC is set without
 an administrator in `LIMDM_ADMINS`, when `LIMDM_PUBLIC_URL` or `LIMDM_AGENT_URL` is not
 `https`, or when the console would listen on a public address without a certificate.
 
-`limdm-server local-admin -env FILE`, `limdm-server keys -env FILE` and `limdm-server backup -env FILE` read the same
+`limdm-server local-admin -env FILE`, `limdm-server keys -env FILE`, `limdm-server backup -env FILE` and `limdm-server wg-admin -env FILE` read the same
 variables from an env file ([limdm-server](command-line.md#limdm-server)).
 
 ### install.sh
@@ -94,6 +103,8 @@ by the server with its agent URL and device CA fingerprint and reads:
 | `LIMDM_TOKEN` | | Enrollment token, written to `/etc/limdm/enroll.conf`. Without it an existing `enroll.conf` (or an enrolled device) is used, so the same command serves mass deployment. |
 | `LIMDM_ALLOW_SCRIPTS` | `false` | `true` allows remote scripts on this device (`allow_scripts`). |
 | `LIMDM_ALLOW_REMOTE_SHELL` | `false` | `true` allows remote support shells on this device (`allow_remote_shell`, [Remote shell](../security/remote-shell.md)). |
+| `LIMDM_BUNDLE` | | Enrollment bundle file of a server with the WireGuard hub; the device enrolls through the bundle's tunnel ([Enrollment through the tunnel](../wireguard/enrollment.md#install-commands)). |
+| `LIMDM_KEEP_BUNDLE` | `false` | `true` keeps the bundle file after enrolling. |
 
 The keys of `enroll.conf`, the agent's files under `/etc/limdm` and `/var/lib/limdm` and the
 agent command line: [Mass deployment: enroll.conf](../installation/agent/enrollment.md#mass-deployment-enrollconf), [Files on the device](../installation/agent/files.md).

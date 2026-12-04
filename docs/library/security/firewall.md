@@ -54,13 +54,21 @@ deny is no longer declared the policy is switched back before the rules go. With
 holding the allow rules as rich rules; on Alpine the output chain of the LiMDM table. If the
 server address cannot be resolved, nothing is changed.
 
+The backend follows the firewall that actually runs: firewalld when it is active, else ufw;
+when neither runs the default of the family below is set up. A running firewalld or ufw stays
+as it is: an ACCEPT zone, wide openings or a ufw default of allow are reported by
+`firewall.active`, never switched by the agent, since that could cut access an admin relies
+on. A hand written nftables ruleset (VPN clients such as NetBird add their own tables) is
+reported instead of being overlaid with ufw. On Proxmox VE nodes the agent does not
+enforce a firewall (pve-firewall).
+
 * Debian family: ufw (installed when missing). Allow rules are added first, then
   `ufw default deny incoming` and `ufw --force enable`, so an active SSH session is never cut.
   A rule with a source becomes `ufw allow from … to any port … proto …`. A device with an
   active nftables service and no ufw is reported instead of being overwritten.
 * Other families: firewalld (installed and enabled when missing); ports in the default zone,
   rules with a source as rich rules.
-* Alpine: nftables (installed when missing). The agent writes one table it owns,
+* Alpine and Void Linux: nftables (installed when missing). The agent writes one table it owns,
   `inet limdm`, to `/etc/nftables.d/limdm.nft` and loads that file atomically with `nft -f`
   whenever it changes or is missing. The file deletes and recreates only `inet limdm` and never
   contains `flush ruleset`. The agent never starts, restarts or reloads the nftables service
@@ -71,11 +79,18 @@ server address cannot be resolved, nothing is changed.
   kernel's current firewall, needs no second policy language on top of iptables, and is what
   the `firewall.active` check reads. Other tables still apply: a packet must pass every input
   chain, so a stock `/etc/nftables.nft` with its own drop policy must allow the same ports or
-  be reduced to the include.
+  be reduced to the include. On Void (runit) a `limdm-firewall` service loads the table at
+  boot and keeps its own root only log. Releasing, retiring or uninstalling the agent
+  removes `inet limdm` and that boot service.
 
 The agent keeps the rules in line with the declaration also while the firewall is active:
 new rules are added first, rules it added earlier and that are no longer declared are
-deleted. Rules added by hand or by agents before 0.16 are never deleted. Without a firewall
+deleted. Managed rules removed locally (permanent or only at runtime) are restored in the
+next cycle and reported as an event; repeated drift is reported as an hourly count. Rules
+added by hand or by agents before 0.16 are never deleted by the declaration; the
+[firewall inventory](../../security/firewall-inventory.md) lists them, firewalld rules that
+exist only at runtime included, and its remove list deletes them on request. A declared SSH
+port other than 22 counts as the SSH port when rules are judged risky. Without a firewall
 declaration (or with `enforce` off) the rules are left as they are, so a dropped item cannot
 lock out SSH. The default library item "Host firewall, SSH allowed" allows `22/tcp`.
 

@@ -26,6 +26,12 @@ make clean                                               # removes dist/
 `go build ./cmd/limdm ./cmd/limdm-desktop`. An agent built without `UPDATE_PUBKEY` refuses
 every self update ([Release key](../operations/releases.md#release-key)).
 
+Void Linux packages are not built by goreleaser: `scripts/build-xbps.sh VERSION XBPS_ARCH
+BINDIR OUTDIR` runs `xbps-create` on a Void system or container (the release and CI use
+pinned voidlinux images) for `x86_64`, `x86_64-musl`, `aarch64` and `aarch64-musl`. xbps
+versions contain no dash, so `0.36.0-rc.1` becomes `0.36.0.rc.1`, the mapping the agent's
+self update uses as well.
+
 ### PKCS#11 build
 
 The HSM key provider (`LIMDM_KEY_PROVIDER=pkcs11`) needs cgo and the build tag `pkcs11`:

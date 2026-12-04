@@ -33,7 +33,16 @@ list but cannot create or revoke; the helpdesk role does not see the page.
 The token (`lma_...`) is shown once. The server stores only its SHA-256 hash, the first 12
 characters for recognition, the creator, the expiry and the last use (updated at most once a
 minute). The list shows each token as active, expired or revoked. **Revoke** ends a token at
-once. A token keeps working when the admin who created it leaves; revoke it then.
+once.
+
+**A token ends with its creator.** It works only while the account that made it is enabled
+and still has at least the token's role, so disabling, demoting or removing a person stops
+their tokens at once. A token minted by a token works only while that token is valid, and so
+on up the chain. When the creator was limited to a device scope after minting the token, the
+token works only while its scope tags stay within the creator's scope. A refused token
+answers `401` with the reason (for example "the token's creator no longer has this role")
+and is audited as `api.auth_failed`. An admin's own API token cannot demote or disable its
+creator.
 
 Send the token as a bearer token. The API sets no cookies and reads none, so there is nothing
 for cross site requests to abuse.
@@ -49,9 +58,18 @@ API); without scopes it can do everything its role allows. `read`: the `GET` end
 devices, commands, library items, blueprints and tags; `commands`: send device commands;
 `library`: change library items, blueprints and devices; `audit`: the audit log; `admin`:
 approvals, exceptions, tokens and tenants. A request outside the scopes answers `403` and is
-audited as `api.denied`. A token with scopes creates only tokens limited to some of its own
-scopes. Tokens are rotated by creating the successor and deleting the old
-one (`POST` and `DELETE /api/v1/tokens`); they are valid for at most 365 days.
+audited as `api.denied`. `HEAD` requests need the same scope as `GET` and are audited like
+it. A token with scopes creates only tokens limited to some of its own scopes. Further rules
+for tokens with scopes:
+
+* only tokens without scope limits create, change or reset console accounts, and only they
+  approve requests for accounts or tokens;
+* the webhook and tenant signing keys and secrets in webhook and CVE feed URLs need the
+  `admin` scope itself (`library` is not enough);
+* `/metrics` needs the `read` scope.
+
+Tokens are rotated by creating the successor and deleting the old one (`POST` and
+`DELETE /api/v1/tokens`); they are valid for at most 365 days.
 
 ### Roles
 

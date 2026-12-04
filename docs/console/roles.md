@@ -60,11 +60,14 @@ device scope only, also when they switched to a tenant. See
 ### Four eyes rules
 
 With **Require a second administrator's approval** on (**Settings**, **Security**), wipe,
-lost mode, scripts, package downgrades (also bulk and through the admin API, which answers 202 with an
-`approval_id`) and role changes of console users wait for a second admin. Optional:
-**Also for recovery key views** and **Also for remote shell sessions**. The requester never
-approves their own request, requests expire after 24 hours, and the setting needs at least
-two active admins. Details: [Four eyes approval](../concepts/four-eyes.md).
+lost mode, scripts, package downgrades, firewall rule removals and retiring devices (also
+bulk and through the admin API, which answers 202 with an `approval_id`), root effective
+library items, changes of administrator accounts and role changes of console users, admin
+API tokens and settings changes that weaken four eyes or sign in wait for a second admin.
+Optional: **Also for recovery key views**, **Also for remote shell sessions** and container
+and VM actions. Nobody decides their own request, also not through a token they created or
+an identity handed to them; requests expire after 24 hours, and the setting needs at least
+two active global admins. Details: [Four eyes approval](../concepts/four-eyes.md).
 
 ## Console users and roles
 
@@ -80,10 +83,19 @@ API tokens have their own roles, among them `metrics` ([Tokens](../api/authentic
 (`local:<name>`, password and TOTP). A new local account gets a generated password and TOTP
 secret, shown once; **Reset credentials** replaces both. Rules enforced by the server:
 
-* At least one active administrator always remains (two while four eyes approval is on).
-* Nobody can demote, disable or reset their own account. The own row in **Users** is read
-  only; personal settings live in the **Profile**.
-* With four eyes approval, role changes wait for a second administrator.
+* At least one active global administrator always remains (two while four eyes approval is
+  on). Tenant admins and administrators derived from directory groups do not count, and
+  changes of administrators are serialized across server instances.
+* Nobody can demote, disable or reset their own account, also not through an API token they
+  created. The own row in **Users** is read only; personal settings live in the **Profile**.
+* With four eyes approval, role changes and changes of administrator accounts wait for a
+  second administrator.
+* Disabling, demoting or removing a person ends their API tokens at once
+  ([Tokens](../api/authentication.md#tokens)), and the sessions, event streams and remote
+  shells of the account.
+* A directory user deactivated or deleted through SCIM or the Google sync is signed out at
+  once and keeps no role from the sign in group claim.
+* Only API tokens without scope limits create, change or reset console accounts.
 
 **Scopes.** Helpdesk and auditor accounts can be limited to device tags and directory
 groups (**Scope tags**, **Scope groups**, comma separated; a device is in scope when it
@@ -94,12 +106,14 @@ keys, CSV exports (also packages and compliance history), the compliance history
 the audit log with its CSV and JSON Lines exports (entries about devices in scope); a
 device outside the scope is answered with 404. Pages with fleet wide data that are not
 filtered (Directory, Agents, Software, Network certificates, version history, Keys) are
-refused to scoped accounts. API tokens can carry scope tags too
-([Tokens](../api/authentication.md#tokens)); scoped tokens get no metrics.
+refused to scoped accounts, and so are blueprints, the library, the compliance policy catalog
+and uploaded packages ([Roles and device scopes](../concepts/roles-and-scopes.md)). API tokens
+can carry scope tags too ([Tokens](../api/authentication.md#tokens)); scoped tokens get no
+metrics.
 
 ### Role groups
 
-**Settings, SSO, Console roles from groups** maps groups to roles, one line each:
+**Settings, Sign in and SSO, Console roles from groups** maps groups to roles, one line each:
 `group; role; tags`. Groups are directory groups by name (Google Workspace sync, SCIM) and
 the OIDC `groups` claim when the provider sends one. Tags limit helpdesk and auditor roles
 (admins cannot be limited). A person without an explicit console account whose groups map
@@ -133,7 +147,10 @@ then needs the CA directory too (`LIMDM_CA_DIR`, usually from the same env file,
 
 `add` and `reset` print the user name, a generated password and the TOTP secret
 (`otpauth://` URI), or write them to a new 0600 file with `-out`. The role defaults to
-`admin`. Local accounts sign in only while local login is allowed.
+`admin`. Local accounts sign in only while local login is allowed. TOTP seeds of local
+accounts are stored sealed with `LIMDM_SESSION_KEY` (AES-256-GCM, bound to the account), so
+`add` and `reset` need the session key too, for example from the env file given with `-env`.
+Existing seeds are sealed at the next sign in and at a session key rotation.
 
 **Tenants.** With multi tenancy, accounts belong to one tenant or are global (super
 admins); accounts added while switched to a tenant belong to it. Users lists the accounts

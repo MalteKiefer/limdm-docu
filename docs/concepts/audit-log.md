@@ -78,7 +78,7 @@ failures, the last line of the output.
 
 **SIEM.** With `LIMDM_SYSLOG=udp://host:514` or `tcp://host:514` (octet counting framing)
 the server forwards new audit entries (`MSGID audit`, structured data `id`, `actor`,
-`action`, `target`, `hash`) and device events (`MSGID event`) as RFC 5424 messages, facility
+`action`, `target`, `hash`, and `tenant` for entries of a tenant) and device events (`MSGID event`) as RFC 5424 messages, facility
 13 (log audit). Control characters in values are replaced, structured data is escaped.
 Forwarding starts with the entries written after the server started and retries unsent
 ones; there is no TLS, so use it on a trusted network or a local relay. The copy outside

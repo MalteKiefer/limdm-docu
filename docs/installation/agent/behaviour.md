@@ -42,8 +42,9 @@ The agent uses the declared proxy (`com.limdm.proxy`) for its own connections.
 
 ## Tamper protection
 
-* `limdm-agent.service` refuses `systemctl stop` (`RefuseManualStop`) and restarts after a
-  kill (`Restart=always`).
+* `limdm-agent.service` refuses `systemctl stop` (`RefuseManualStop`), and so
+  `systemctl restart` too, and restarts after a kill (`Restart=always`). An enrollment
+  restarts a running agent itself.
 * `limdm-watchdog.timer` runs `limdm-agent watchdog` every 5 minutes: it unmasks, enables and
   starts the agent when needed. The agent in turn keeps the watchdog timer enabled.
 * Removing the package needs a release from the console (**More actions**, **Agent**,

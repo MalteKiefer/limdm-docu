@@ -25,6 +25,18 @@ in the console, the audit log, the version history, the admin API, the desktop a
 `limdm blueprint`. Every field with its limits, the device side and the CRL for the RADIUS
 server: [Network profiles](../../security/network.md).
 
+Managed profiles follow the declaration; local edits do not survive. On Ubuntu, where
+NetworkManager moves a locally changed profile to netplan, the agent resets managed WLAN,
+EAP and WireGuard profiles to the declaration, so passphrase changes and removals apply
+again, and OpenVPN profiles are imported once, removed ones are deleted from netplan too
+(since 0.33.0). Retiring the device or removing the agent package removes the profiles
+LiMDM deployed, with their secrets. An EAP-TLS certificate is revoked only after the agent
+confirmed that it stored the replacement.
+
+These profiles are for networks the device joins. The LiMDM tunnel itself (`limdm0`) is
+not a profile: the agent keeps it unmanaged by NetworkManager
+([WireGuard troubleshooting](../../wireguard/troubleshooting.md#networkmanager)).
+
 ## Field reference
 
 Generated from the payload schema of the server (`GET /api/v1/schemas/{type}`), the same reference the console editor shows. Unknown fields are rejected.

@@ -17,6 +17,15 @@ longer admin or auditor gets a failed run instead of a file.
 The server keeps the last 10 files of a schedule (at most 64 MB each) and sends
 the chosen notification channels a link with the row count and the SHA-256,
 never the file; e-mail addresses go through the first e-mail channel of the
-tenant view. Downloading needs a sign in. Scheduling (`report.schedule`,
+tenant view. Schedules with only e-mail recipients work. With tenants, the
+channels of a schedule and saved views belong to one tenant. A run whose export
+grows past 64 MB fails as too large. Downloading needs a sign in. Scheduling (`report.schedule`,
 `report.unschedule`), every run (`report.run`, with the recipients) and every
 download (`report.download`) are audited.
+
+Since 0.41.1 a report file goes only to someone who still sees everything it was
+made from. Each run records the tenant and, for owners with a device scope, the
+devices it covered; the export is capped at that device list. A scoped owner
+downloads a run only while it still sees every one of those devices. Runs from
+before 0.41.1, whose scope is unknown, are available only to global accounts
+without a device scope.

@@ -23,7 +23,12 @@ Console: **GNOME settings (dconf)**.
 Defaults for every user of GNOME and other dconf based desktops. Merged by key (a later item
 wins), locks are joined. Written to `/etc/dconf/db/local.d/70-limdm-custom` and
 `/etc/dconf/db/local.d/locks/70-limdm-custom`, next to the screen lock settings, and compiled
-with `dconf update`. Removing the declaration removes both files.
+with `dconf update`. A failed `dconf update` is run again while the database is missing or
+older than its key files. Removing the declaration removes both files; releasing or
+uninstalling the agent removes every dconf setting and lock LiMDM wrote (since 0.31.0).
+LiMDM never writes a minimal `/etc/dconf/profile/gdm` that would shadow the vendor profile
+(since 0.38.0), so on Fedora the greeter keeps reading the distribution's databases
+(authselect smartcard and fingerprint settings).
 
 ## Field reference
 

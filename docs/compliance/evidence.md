@@ -50,9 +50,11 @@ account.
   device (custom checks included): device, host name, last seen, agent version, catalog
   version, check, level, status, detail, BSI, CIS and ISO references, CIS benchmark edition,
   the reason, owner, approver and expiry of the active risk exception that covers it, and the
-  generation time.
+  generation time. Outside Ubuntu 24.04 the CIS benchmark edition reads
+  `closest: …, map by title on <os> <version>`.
 * **Exceptions CSV** (`/api/v1/exports/exceptions.csv`): every risk exception with its state
-  (`active`, `expired`, `revoked`), creator and creation time.
+  (`active`, `expired`, `revoked`), creator, creation time and `tenant_id`; device scoped
+  accounts get only exceptions for their devices.
 * **Compliance history** (Compliance page, **History**, `/app/compliance/history`): devices
   report only changes, and the server stores every change of a check result
   (`compliance_changes`, 365 days; the last state before the cutoff is kept, so the state at
@@ -71,7 +73,9 @@ account.
   is signed with the command key (Ed25519, an HSM key works too) over
   `limdm-evidence/1\n` followed by the compact payload. Check it offline with
   `limdm-server evidence [-ca DIR | -key HEX] verify evidence.json`, which also accepts the
-  previous key during a key rotation.
+  previous key during a key rotation. A bundle keeps the newest 200000 changes; beyond that it
+  carries `changes_truncated` and the PDF says so. Scheduled evidence reports use the number
+  of days of their schedule and are served as JSON or PDF.
 * **Evidence report** (`evidence.pdf`): a PDF rendered on the server from such a bundle, in
   the language of the console, with score, frameworks, failing checks, active exceptions,
   versions, and the SHA-256, key ID and signature of the bundle. Each evidence export also

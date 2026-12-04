@@ -32,8 +32,9 @@ kept.
 
 On devices enrolled without `allow_scripts` (the opt in remote scripts need) only plain text
 locations are accepted: `/etc/motd`, `/etc/issue`, `/etc/issue.net`, and files below
-`/etc/motd.d`, `/srv`, `/etc/opt` and `/var/opt`. Everything else is refused, because almost
-every other system path is read as code by something running as root (cron, systemd, sudo,
+`/etc/motd.d`. Everything else, `/srv`, `/etc/opt` and `/var/opt` included (programs run
+content from there), is refused and needs `allow_scripts` and, with four eyes on, an
+approval. Almost every other system path is read as code by something running as root (cron, systemd, sudo,
 PAM, shell profiles, the dynamic linker, D-Bus, package manager hooks …). There the agent
 also refuses files with an execute bit. With `allow_scripts` any allowed absolute path works.
 

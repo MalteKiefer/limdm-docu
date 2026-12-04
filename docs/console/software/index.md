@@ -50,12 +50,23 @@ repository per family. The agent adds it right before installing the packages:
 
 | Device | Source file | Key |
 |---|---|---|
-| Debian, Ubuntu | `/etc/apt/sources.list.d/limdm-app-<name>.sources` | `/etc/apt/keyrings/limdm-app-<name>.asc` |
-| Fedora, RHEL family | `/etc/yum.repos.d/limdm-app-<name>.repo` | `/etc/pki/rpm-gpg/RPM-GPG-KEY-limdm-app-<name>` |
-| SUSE (the Fedora repository) | `/etc/zypp/repos.d/limdm-app-<name>.repo` | as for Fedora, also imported with `rpm --import` |
+| Debian, Ubuntu | `/etc/apt/sources.list.d/limdm-app-<name>-<hash>.sources` | `/etc/apt/keyrings/limdm-app-<name>-<hash>.asc` |
+| Fedora, RHEL family | `/etc/yum.repos.d/limdm-app-<name>-<hash>.repo` | `/etc/pki/rpm-gpg/RPM-GPG-KEY-limdm-app-<name>-<hash>` |
+| SUSE (the Fedora repository) | `/etc/zypp/repos.d/limdm-app-<name>-<hash>.repo` | as for Fedora, also imported with `rpm --import` |
+
+Files are named by repository name and a hash of URI and suites (`<hash>`), so apps that share a repository
+share one file and removing one app never deletes a repository another app still uses.
+Catalog repositories with the same URI and suite share one file, and an app repository
+already served by another file is skipped. Saving an app whose repository name another app
+uses with other settings is refused with 409. The agent writes vendor repositories of
+installed apps again every cycle, so a changed key, URL or suite reaches the devices.
 
 The agent keeps the repository for updates while the app is installed and removes it with
-the app. Unsigned repositories are refused. For
+the app. Removing an app is refused when the removal would take other packages along or
+touch a protected package (system and agent packages); the console, the desktop app and
+`limdm software remove --with-dependents` show that list and remove them only after an
+explicit confirmation. A package install counts only when the app is detected afterwards
+(otherwise "not detected", retried after one hour). Unsigned repositories are refused. For
 repositories that sign their metadata instead of each package (NetBird's RPM repository),
 tick **the repository signs its metadata**; dnf and zypper then check `repo_gpgcheck`.
 Package sources declared with a **Package sources** library item

@@ -8,8 +8,8 @@ sidebar_position: 5
 ## Other commands
 
 * **Install all updates**: apt (waits up to 15 minutes for a dpkg lock held by
-  unattended-upgrades or PackageKit), dnf, zypper, pacman or apk, then system wide
-  Flatpaks.
+  unattended-upgrades or PackageKit), dnf, zypper, pacman, apk or xbps, then system wide
+  Flatpaks and snaps; the result includes the snap output.
 * **Run script**: a shebang (`#!/bin/bash`, `#!/usr/bin/env python3`) picks the
   interpreter, otherwise `/bin/sh`; works on hardened systems with a noexec `/var`.
   **Parameters** (`NAME=value` per line) arrive as environment variables; names are
@@ -20,8 +20,17 @@ sidebar_position: 5
   kept per device). Recurring scripts (`com.limdm.scripts`) report the same way instead of
   an event. Scripts only run on devices enrolled with `allow_scripts`; with four eyes
   approval on they wait for a second admin.
-* **Send message**: a notification and a dialog in every graphical session; the command
-  fails when no dialog could be shown.
+* **Send message**: a notification and a dialog in every graphical session. When nobody is
+  signed in to a graphical session the command succeeds as queued and the message is shown at
+  the next login within 7 days; users read the last 10 messages again with `limdm messages`.
+  The text never appears in the process list.
+* **Retire device**: confirmed by typing the host name (with four eyes approval on it becomes
+  a request). The agent releases management at its next contact; the side sheet of a retired
+  device offers **Delete**. Blueprint, desktop users and primary user of a retired device
+  cannot be changed any more (409); tags and attributes stay editable.
+* **Wiped devices**: once a wipe reports success, the device page shows when and by which
+  method it was wiped, hides **Sync now** and **Remote shell**, and offers only **Retire
+  device** and **Edit device details**.
 * **Collect logs** (admins and helpdesk, **Commands** tab, **Diagnostics**): the agent
   sends the last 2000 lines of its own journal (agent and watchdog) and the warnings and
   errors of the current boot (last 1000 lines), at most 512 KiB. Before sending it masks

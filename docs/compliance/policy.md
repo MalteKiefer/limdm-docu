@@ -52,10 +52,13 @@ approver, the requester as its creator. A helpdesk account limited to device tag
 one of its own tags.
 
 Adding (`exception.add`) and revoking (`exception.revoke`) are audited. With several tenants an exception
-belongs to its tenant.
+belongs to one tenant: adding one in the all tenants view asks to pick a tenant, and
+`exceptions.csv` carries a `tenant_id` column. Device scoped accounts see only exceptions for
+their devices, also in the evidence bundle and `exceptions.csv`.
 
 The server merges the active exceptions into the compliance declaration it sends to each
 device. An expired or revoked exception is no longer sent, so it stops applying at the next
 check in. The agent only knows the resulting `exclude` and `advisory` lists and reports such
-checks as `excluded by policy (exception)`. Lists written directly in a compliance library
+checks as `excluded by policy (exception)`. Excepted checks are still evaluated, never
+remediated, and their detail shows the current real outcome as audit evidence. Lists written directly in a compliance library
 item still work, but have no reason, owner or expiry.
