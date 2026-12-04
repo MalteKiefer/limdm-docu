@@ -48,19 +48,19 @@ sidebar_position: 4
 | `GET /api/v1/devices/{id}/packages` | read | | `200` `{"items": [{"name", "version", "arch"}]}` |
 | `GET /api/v1/devices/{id}/timeline` | read | `kind`, `limit`, `cursor` | `200` page of events, commands, script results, shell sessions (helpdesk: its own), diagnostics bundles (admin, helpdesk), compliance check changes and audit entries about the device (audit permission; reading them is audited like `/api/v1/audit`), newest first |
 | `GET /api/v1/devices/{id}/diagnostics/{cid}` | helpdesk | | `200` text attachment; audited as `device.diagnostics.download` |
-| `POST /api/v1/devices/{id}/retire` | admin | | `200` device; audited as `device.retire` |
+| `POST /api/v1/devices/{id}/retire` | admin | `{"confirm"}` (the host name), optional `reason` | `200` device; `202` approval request while four eyes approval is on; audited as `device.retire` |
 | `DELETE /api/v1/devices/{id}` | admin | `confirm` (the host name) | `204`; `409` unless retired; audited as `device.delete` |
-| `POST /api/v1/devices/{id}/agent-update` | admin | `{"version"}` (empty: newest approved) | `202`; audited as `agent_update.request` |
+| `POST /api/v1/devices/{id}/agent-update` | admin | `{"version"}` (empty: newest release) | `202`; `422` for a version that is not newer than the installed one; audited as `agent_update.request` |
 | `POST /api/v1/devices/{id}/recovery-keys/{uuid}/view` | helpdesk | `{"reason"}` | `200` `{"key", "rotate", ...}`; with four eyes for recovery keys `state` `reason`, `requested` or `pending` instead of the key; audited as `recovery.view` |
 | `POST /api/v1/devices/{id}/shell` | helpdesk, console session | `{"user"}` | `201` `{"id"}`, the terminal connects to `/shell/{id}/ws?csrf=`; `202` waits for approval; audited as `shell.start` |
 | `GET /api/v1/devices/{id}/shell-sessions`, `GET /api/v1/shell-sessions/{sid}` | read | | sessions; the transcript (plain text) for admins and auditors after the end |
 | `GET /api/v1/shell-sessions/{sid}/transcript` | audit | | `200` raw recorded bytes of an ended session (`application/octet-stream`, `.log`), audited read; `409` while it runs |
 | `POST /api/v1/shell-sessions/{sid}/end` | helpdesk | | `204`; the user who started it or an admin |
-| `POST /api/v1/devices/bulk` | helpdesk | `{"ids": [...], "action": "command:sync", "params": {...}}`; actions `command:<type>` (not `lost`, `wipe`), `agent-update`, `tag-add`, `tag-remove` (admin) | `202` `{"status": "queued"}` or `{"status": "approval", "approvals": n}` |
+| `POST /api/v1/devices/bulk` | helpdesk | `{"ids": [...], "action": "command:sync", "params": {...}}`; actions `command:<type>` for commands whose payload is the same on every device (`sync`, `update`, `reboot`, `shutdown`, `lock`, `unlock`, `message`, `script`, `app_install`, `app_remove`, `diagnostics`; a reboot or shutdown takes a delay in minutes), and (admin) `agent-update`, `tag-add`, `tag-remove`, `blueprint`, `retire` and `delete` (`retire` and `delete` need `confirm`, the number of devices). Accepts an `Idempotency-Key` header | `202` `{"status": "queued"}` or `{"status": "approval", "approvals": n}`; skipped devices by reason (`skipped_wiped`, `skipped_retired`, `skipped_active`, `skipped_cooldown`, `skipped_catalog`, `skipped` the total) and failed devices; tags also apply to retired devices, commands only to active ones |
 | `GET /api/v1/devices/catalog-apps` | read | | `200` enabled catalog apps (`id`, `name`) for bulk install and removal |
 | `GET /api/v1/devices/primary-users` | admin | `q` | `200` up to 20 directory email addresses, 120 searches a minute. The directory is installation wide: an account bound to a tenant or a device scope sees, and may set as primary user, only people who already are the primary user of a device in its tenant and scope (the console device page applies the same rule) |
 | `GET /api/v1/enrollment-tokens` | read | | `200` active tokens with `agent_url`, `public_url`, `fingerprint`, `release_repo` for the install command and `enroll.conf` |
-| `POST /api/v1/enrollment-tokens` | admin | `{"note", "blueprint_id", "uses", "days"}` | `201` `{"id", "token"}` (shown once); audited as `token.create` |
+| `POST /api/v1/enrollment-tokens` | admin | `{"note", "blueprint_id", "uses", "days"}` | `201` `{"id", "token"}` (shown once), with the WireGuard hub also `bundle`, the [enrollment bundle](../wireguard/enrollment.md) with one bootstrap slot per use (its keys only in this answer); audited as `token.create`. With the hub: `409` when the tenant would hold more than 1000 open slots or its share of the pool (`LIMDM_WG_TENANT_QUOTA`) is used up, `503` when the pool has no free address, `429` after 30 tokens of one account within 5 minutes |
 | `DELETE /api/v1/enrollment-tokens/{id}` | admin | | `204`; audited as `token.revoke` |
 | `GET /api/v1/devices/facets` | read | [filters](#query-language) | `200` counts per status, OS, agent, blueprint and tag |
 | `GET /api/v1/me` | read | | `200` the caller: `login`, `role`, `tenant`, `super`, scope, `scopes`, `permissions` (`read`, `audit`, `commands`, `admin`, `tenants`), `four_eyes`, `locale`, `company_name`, `accent`, and for sessions `csrf_token` |
@@ -98,7 +98,7 @@ sidebar_position: 4
 | `GET /api/v1/activity` | read | `kind`, `category`, `q`, `actor`, `action`, `target`, `from`, `to`, `limit`, `cursor` | `200` audit log (admins and auditors, audited as a read like `/api/v1/audit`) and device events (device scope) as one stream, newest first |
 | `GET /api/v1/activity/histogram` | read | the filters of `/api/v1/activity` | `200` counts per day and category, default the last 30 days, at most 400 |
 | `GET /api/v1/audit/status`, `POST /api/v1/audit/verify` | audit | | `200` first broken entry (0 = intact), last full verification, keyed from, known actions; `verify` checks the whole chain now (audited as `audit.verify`) |
-| `GET /api/v1/stats/updates` | read | `days` (1 to 400, default 30) | `200` devices with pending security updates (from the detail of the check `updates.security`), their sum, devices failing it for more than 14 days, devices on the newest approved agent release (else the newest reported); daily history in the global view |
+| `GET /api/v1/stats/updates` | read | `days` (1 to 400, default 30) | `200` devices with pending security updates (from the detail of the check `updates.security`), their sum, devices failing it for more than 14 days, devices on the newest agent release (else the newest reported); daily history in the global view |
 | `GET /api/v1/update-rings` | read | | `200` update rings of the tenant view with wave, pause, approval and devices (by their last check in), the newest 20 waves, devices in no ring; see [Patch management](../patching/rings.md#update-rings) |
 | `POST /api/v1/update-rings`, `PUT /api/v1/update-rings/{id}` | admin | `{"name", "position", "deferral_days", "wave_days", "require_approval", "all_devices", "tags", "groups", "blueprints"}` | `200` the ring; `422` names the field; audited as `update_ring.save` |
 | `DELETE /api/v1/update-rings/{id}`, `POST /api/v1/update-rings/{id}/{action}` | admin | `action` `pause`, `resume`, `approve` | `204` or the ring; audited as `update_ring.delete` and `update_ring.<action>` |
@@ -125,7 +125,7 @@ sidebar_position: 4
 | `POST /api/v1/logs/archive/run` | admin | | `202` archives finished days in the background; audited as `logs.archive_run` |
 | `POST /api/v1/logs/archive/restore` | admin | | `200` loads an archived `day` (optional `tenant_id`) back into the search; audited as `logs.restore` |
 | `GET`, `POST /api/v1/logs/alerts`, `PUT`, `DELETE /api/v1/logs/alerts/{id}`, `POST /api/v1/logs/alerts/{id}/test` | audit (read), admin | | alert rules (query, threshold, window, severity); audited as `logs.alert_save` and `logs.alert_delete` |
-| `GET /api/v1/stats/annotations` | audit | `days` | `200` key rotations, approved agent releases, blueprint changes and failed backups per day, for the history charts |
+| `GET /api/v1/stats/annotations` | audit | `days` | `200` key rotations, new agent releases (`agent_release.fetch`), blueprint changes and failed backups per day, for the history charts |
 | `GET /api/v1/report-schedules` | audit | | `200` own schedules (admins: all of the tenant view) and the channels a schedule may use |
 | `POST /api/v1/report-schedules` | admin or auditor person, not a token | `{"view_id", "cadence", "channels", "emails"}` | `200` schedule of a saved report (list `reports`); audited as `report.schedule`; see [Scheduled reports](../console/reports.md) |
 | `DELETE /api/v1/report-schedules/{id}`, `POST .../{id}/run`, `GET .../{id}/runs` | owner, or admin of the tenant view | | `204`, the new run, or the kept runs; audited as `report.unschedule` and `report.run` |
@@ -211,15 +211,56 @@ for API tokens too:
   read). A section saves only its own fields; left out fields keep their value. Secrets
   (OIDC client secret, logo bytes) are never returned; `oidc_client_secret` sets one,
   `clear_secret` removes it. The lockout guards of the console apply (own address,
-  local login only off with an OIDC admin, four eyes approval needs two admins).
+  local login only off with an OIDC admin, four eyes approval needs two admins). While four
+  eyes approval is on, a change that weakens it or sign in answers `202` with an approval
+  request ([Four eyes approval](../concepts/four-eyes.md)). The section `agents` holds the hold
+  for new agent releases (`agent_release_hold`, `agent_release_hold_minutes`).
 * `/api/v1/users`: add (local accounts answer their credentials once), change role, state
   and scope, reset local credentials. Self demotion is refused, the last admin stays,
   admin changes wait for approval (`202` with the approval) while four eyes approval is on.
-* `/api/v1/tenants/{id}` (name, state, branding), `/api/v1/tenants/shared`,
-  `POST /api/v1/tenants/switch` (super admin sessions, audited as `tenant.switch`).
-* `/api/v1/keys`, `/api/v1/backup` (targets, schedules with a preview, runs, verify),
-  `/api/v1/notification-channels`, `/api/v1/directory`, `/api/v1/network`,
-  `/api/v1/agents` and the own `/api/v1/profile` (console sessions only).
+  Tokens limited to scopes cannot create, change or reset accounts.
+* The device detail carries `tunnel` (address and last handshake, `null` without the hub).
+
+| Method and path | Level | Answer |
+|---|---|---|
+| `GET /api/v1/users` | audit | `200` console users |
+| `POST /api/v1/users` | admin, unscoped token | `201` user (local accounts with their credentials, shown once); `202` approval request |
+| `PATCH /api/v1/users/{login}` | admin, unscoped token | `204`; `202` approval request; change role, state or scope |
+| `POST /api/v1/users/{login}/reset` | admin, unscoped token | `200` new password and TOTP of a local account; `202` approval request |
+| `GET /api/v1/tenants/{id}`, `PATCH /api/v1/tenants/{id}` | admin | `200` tenant (name, state, branding) |
+| `GET /api/v1/tenants/shared`, `PUT /api/v1/tenants/shared` | admin, super admin | `200` shared objects, `204` saved |
+| `POST /api/v1/tenants/switch` | read, super admin session | `204`; switches the tenant view; audited as `tenant.switch` |
+| `GET /api/v1/keys` | admin, global | `200` device CA, network CA, command key, session key, webhook secret with active and retiring key and rotation progress |
+| `POST /api/v1/keys/{kind}/{op}` | admin, global | `op` `rotate` (optional `name`) or `finish` (optional `force`); the session key is rotated with `limdm-server keys rotate session` |
+| `GET /api/v1/backup`, `PUT /api/v1/backup` | admin, global | `200` configuration and history; `204` saves recipients, time zone and retention |
+| `POST /api/v1/backup/run` | admin, global | `202` backup now |
+| `POST /api/v1/backup/{id}/verify` | admin, global | `204` archive verified |
+| `PUT`, `DELETE /api/v1/backup/targets/{name}`, `POST .../{name}/test` | admin, global | `204` saved or removed; `200` test result |
+| `POST /api/v1/backup/schedules/preview` | admin, global | `200` next runs of a schedule |
+| `PUT`, `DELETE /api/v1/backup/schedules/{name}`, `POST .../{name}/{op}` | admin, global | `204`; `op` `run` (`202`), `pause`, `resume` |
+| `GET /api/v1/notification-channels` | audit | `200` channels of the tenant view |
+| `POST /api/v1/notification-channels` | admin | `201` channel |
+| `PATCH`, `DELETE /api/v1/notification-channels/{id}`, `POST .../{id}/test` | admin | `204`; switch on or off, delete, send a test |
+| `GET /api/v1/directory`, `GET /api/v1/directory/users` | audit, global | `200` groups and connections; people of the directory |
+| `PUT /api/v1/directory/groups/{id}` | admin, global | `204` group mapped to a blueprint with a priority |
+| `POST /api/v1/directory/scim-token` | admin, global | `201` new SCIM token (shown once; the previous one stops working) |
+| `PUT /api/v1/directory/google`, `POST /api/v1/directory/google/sync` | admin, global | `200`; configure or run the Google Workspace sync |
+| `GET /api/v1/network` | audit | `200` network CA and certificates |
+| `POST /api/v1/network/crl-token` | admin, global | `201` new CRL download token |
+| `GET /api/v1/agents` | audit, global | `200` `releases`, `fleet`, `latest`, `outdated`, `repo` ([Agent updates](../installation/agent/updates.md)) |
+| `POST /api/v1/agents/fetch` | admin, global | `200` `{"fetched"}`, checks for releases now; `502` when fetching fails |
+| `GET /api/v1/wireguard` | read | `200` hub state, `console_only`; for accounts that see the whole fleet the peers by kind and `devices_without_tunnel` |
+| `GET /api/v1/wireguard/admin-peers` | read | `200` `items` (each with `mine`) and `all`: own console access peers, a global admin sees every account's ([Console access through the tunnel](../wireguard/console-access.md)) |
+| `POST /api/v1/wireguard/admin-peers` | self, console session | `201` console access for the caller with a wg-quick configuration (key shown once); `403` with an API token (console access is personal), `409` with the hub off or at 5 peers, `429` at 10 within 5 minutes |
+| `DELETE /api/v1/wireguard/admin-peers/{id}` | self | `204` revoked; own peers, a global admin any; `404` for another account's peer |
+| `GET /api/v1/profile` | read, console session | `200` own profile |
+| `POST /api/v1/profile/password` | self, console session | `204` own password changed |
+| `POST /api/v1/profile/totp/{step}` | self, console session | `step` `start`, `confirm`, `cancel`: replace the authenticator app |
+| `GET /api/v1/profile/totp/qr.svg` | read, console session | QR code of the pending authenticator secret |
+| `POST /api/v1/profile/recovery-codes` | self, console session | `200` new recovery codes (shown once) |
+| `GET /api/v1/glossary` | read | `200` glossary terms of the console |
+| `POST /api/v1/config/library/render` | admin | `200` a files, firewall or hostname template rendered for one device |
+| `GET /api/v1/config/scripts/results` | read | `name`; `200` last run of a recurring script per device |
 
 Global pages (settings, keys, backup, directory, agents) refuse tenant accounts and
 accounts with a device scope.
@@ -246,7 +287,7 @@ strings, numbers or booleans; `true` is sent as a checked box.
 |---|---|
 | `sync`, `update`, `reboot`, `shutdown`, `lock`, `unlock`, `message`, `user_password`, `user_lock`, `user_unlock`, `diagnostics` | admin, helpdesk |
 | `script`, `lost`, `found`, `wipe`, `allow_uninstall`, `app_install`, `app_remove`, `user_create`, `user_admin`, `user_delete`, `software_remove`, `package_hold`, `package_downgrade`, `firewall_remove_rule` | admin |
-| `workload_action` | admin; helpdesk when Settings, Approvals allow it |
+| `workload_action` | admin; helpdesk when Settings, Four eyes approval allows it |
 
 Fields: `minutes` (reboot, shutdown: 0 to 1440, default 1), `confirm` and `message` (lost,
 wipe: `confirm` is the host name), `title` and `text` (message), `payload` (script), `app`

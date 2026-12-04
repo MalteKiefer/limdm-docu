@@ -14,6 +14,61 @@ new version runs.
 With several instances upgrade one at a time, unless the release notes ask for a full stop
 ([Upgrades](../installation/high-availability.md#upgrades)).
 
+### Upgrading to 0.40 through 0.45
+
+* **0.41.0:** API tokens end with their creator: a token works only while the account that
+  made it is enabled and still has at least the token's role. `limdm-server local-admin add`
+  and `reset` need `LIMDM_SESSION_KEY` (for example with `-env`); TOTP seeds are sealed with
+  it at the next sign in.
+* **0.42.0:** tenant separation is stricter; the release notes list every breaking change.
+  The console's CSRF token is bound to the tenant view, so open tabs of another view reload.
+* **0.44.0:** the optional [WireGuard hub](../wireguard/index.md). Nothing changes without
+  `LIMDM_WG_ENDPOINT`. Turning it on cuts off every device without a tunnel: follow
+  [Moving an existing fleet](../wireguard/enrollment.md#moving-an-existing-fleet). With
+  several instances enable the hub only once every instance runs 0.44.0. A downgrade below
+  0.44 strands devices with a tunnel ([Downgrade](../wireguard/server.md#downgrade)).
+* **0.45.0:** agents with a tunnel hide `limdm0` from NetworkManager and route the WireGuard
+  packets past full tunnel VPNs ([Other VPNs](../wireguard/troubleshooting.md#other-vpns)).
+  No action on the server, but roll the agent out in stages: [Agent 0.45](#agent-045).
+
+### Agent 0.45 {#agent-045}
+
+Only installations with the WireGuard hub on are affected. Agent 0.45 changes the routing of
+every device with a management tunnel (rules, mark, NetworkManager drop in, sysctl) and
+reaches the fleet within the 6 hour rollout window.
+
+1. Before the release is fetched, raise **Settings, Agents, Hold for new releases**
+   (`agent_release_hold`, `agent_release_hold_minutes`) to a few days
+   ([Agent updates](../installation/agent/updates.md)).
+2. Install 0.45 by hand with `install-agent.sh` and the release files on one device per
+   distribution and VPN client ([Manual installation](../installation/agent/manual.md)).
+3. Check there: `ip rule` (preference 43, and 42 while the agent bypasses a full tunnel VPN),
+   `ip route show table 4242`, `limdm status` and the device events
+   ([Other VPNs](../wireguard/troubleshooting.md#other-vpns)).
+4. Devices with a VPN kill switch need an exception for UDP to the address and port of
+   `LIMDM_WG_ENDPOINT`, or `"wg_bypass": false` in `/etc/limdm/agent.json`; otherwise the
+   tunnel is down for 3 to 6 minutes after each network change and every 24 hours.
+5. On systemd-networkd hosts, restart `systemd-networkd` once on a test device. A device event
+   "... restored" afterwards means networkd removes the rules: set
+   `ManageForeignRoutingPolicyRules=no` and `ManageForeignRoutes=no`
+   ([systemd-networkd](../wireguard/troubleshooting.md#systemd-networkd)).
+6. Lower the hold again.
+
+The server offers no agent downgrade; the watchdog rolls back a failed update. An agent rolled
+back to 0.44 leaves rule 42 and 43, table 4242 and the NetworkManager drop in behind. Remove
+them as root:
+
+```bash
+ip rule del pref 42 fwmark 0x1092 lookup 4242
+ip -6 rule del pref 42 fwmark 0x1092 lookup 4242
+ip rule del pref 43 to 10.88.0.1 lookup main      # the hub address
+ip route flush table 4242
+ip -6 route flush table 4242
+rm /etc/NetworkManager/conf.d/90-limdm-tunnel.conf && nmcli general reload conf
+```
+
+A later 0.45 agent takes its rules over again.
+
 ### Upgrading from 0.16 to 0.17
 
 1. **Full stop with several instances** ([Upgrades](../installation/high-availability.md#upgrades)):

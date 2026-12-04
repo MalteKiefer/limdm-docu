@@ -15,19 +15,31 @@ One off actions from the device page or the device list:
 | `update` | install all updates | admin, helpdesk |
 | `reboot`, `shutdown` | now or after a delay of up to 1440 minutes (default 1) | admin, helpdesk |
 | `lock`, `unlock` | blocks new logins and locks running sessions, and releases it again | admin, helpdesk |
-| `message` | notification and dialog in every graphical session | admin, helpdesk |
+| `message` | notification and dialog in every graphical session; with nobody signed in to a graphical session the message is kept and shown at the next login within 7 days (`limdm messages` shows the last 10) | admin, helpdesk |
 | `user_password`, `user_lock`, `user_unlock` | reset the password of, lock or unlock a local account; never an account with uid 0; for the helpdesk never an account with admin rights | admin, helpdesk |
 | `diagnostics` | collect redacted agent logs | admin, helpdesk |
 | `user_create`, `user_admin`, `user_delete` | create a local account, change its admin right, delete it | admin |
 | `app_install`, `app_remove`, `software_remove` | install or remove catalog apps, remove software found on the device | admin |
 | `script` | root shell script with parameters and a timeout, only on devices enrolled with `allow_scripts` (no protection against admins, see below) | admin |
-| `allow_uninstall` | allow removing the agent package for one hour | admin |
+| `allow_uninstall` | allow removing the agent package for one hour; the agent accepts the release only within two hours of its creation in the console | admin |
+| `package_hold`, `package_downgrade` | hold a package, or install an older version and hold it | admin |
+| `firewall_remove_rule` | remove a rule of the host firewall ([Firewall inventory](../security/firewall-inventory.md#inventory)) | admin |
+| `workload_action` | start, stop or restart a container or VM ([Containers and VMs](../console/workloads.md)) | admin; helpdesk when allowed |
 | `lost`, `found` | lost mode and its end ([Disk encryption on lost devices](../security/lost-devices.md#disk-encryption-on-lost-devices)) | admin |
 | `wipe` | erase the device ([Wipe](../security/wipe.md)) | admin |
 
-`lost` and `wipe` are confirmed by typing the host name and are sent to one device at a
-time. With four eyes approval on, `wipe`, `lost` and `script` wait for a second admin
-([Four eyes approval](four-eyes.md)). `allow_scripts` does not keep an
+`lost`, `wipe` and retiring a device are confirmed by typing the host name; lost mode and
+wipe go to one device at a time. Bulk actions send only commands whose payload is the same on
+every device (`sync`, `update`, `reboot`, `shutdown`, `lock`, `unlock`, `message`, `script`,
+`app_install`, `app_remove`, `diagnostics`); account, firewall, package and uninstall commands
+go to one device at a time. Retiring and deleting in bulk are confirmed by typing the number of
+devices. With four eyes approval on, `wipe`, `lost`, `script`, `package_downgrade`,
+`firewall_remove_rule` and retiring wait for a second admin ([Four eyes approval](four-eyes.md)).
+
+The server queues no command for a retired device. A device whose wipe reported success gets
+no new commands, agent updates or remote shells (409); its queued commands expire, and the
+device page shows when and by which method it was wiped. Retiring a device expires its open
+commands at once. `allow_scripts` does not keep an
 administrator out of a device: other declarations (repositories, packages, sudo, local
 users, artifacts) also run code as root. Four eyes approval, signed commands and the audit
 log are the controls against a single administrator
@@ -37,7 +49,10 @@ log are the controls against a single administrator
 API.
 
 Commands are signed with the command key and delivered until the device reports a result;
-the agent runs each one once. Unanswered commands expire after 7 days, finished ones are
+the agent runs each one once. A command interrupted by an agent restart is reported as
+failed with an unknown state; only reboot, shutdown and a wipe already started count as done.
+Reboot, shutdown, script and shell commands are refused while the agent cannot save its state
+(a full or read only `/var`), so they cannot repeat after a restart. Unanswered commands expire after 7 days, finished ones are
 deleted after 180 days. Results show on the device page and in the audit log. Reboot and
 shut down now, lock and account lock ask for confirmation first.
 
@@ -45,8 +60,9 @@ shut down now, lock and account lock ask for confirmation first.
 
 Besides the regular check in, the agent asks the server every 30 seconds whether something waits
 (`POST /api/v1/poll`, a single boolean) and checks in at once if so: queued commands, and an
-agent update that is due (a version picked for the device, an admin request, or an approved
-version the rollout policy releases for it). Agent updates can carry security fixes, so they
+agent update that is due (a version an admin requested for the device, or the newest
+release once the device's point in the rollout window has come,
+[Agent updates](../installation/agent/updates.md)). Agent updates can carry security fixes, so they
 do not wait for the next regular check in. A version being installed or one that already
 failed on the device does not trigger check ins. After failed polls the agent waits longer,
 up to 5 minutes plus up to half of that as random delay, and returns to 30 seconds with the

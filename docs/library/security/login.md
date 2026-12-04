@@ -32,6 +32,25 @@ Always name the `mode`. An item without `mode` but with `local_password` (and
 
 Desktop login with SSO. See [Desktop login (PAM)](../../installation/desktop-login.md).
 
+Rules the server and agent enforce since 0.30:
+
+* `allowed_domain` matches with ASCII case folding only; providers other than Google are
+  checked by the email domain, not the `hd` claim. For a Microsoft Entra ID tenant issuer the
+  agent accepts `preferred_username`, or `email` with `xms_edov`, without `email_verified`.
+* A `client_secret` stored under a case variant of its key, or a sealed value that does not
+  open on this server, is refused with 422. When a login item's signature or sealed secret
+  fails at a check in, the server withholds the whole declaration set and logs an error, so
+  devices keep their current declarations instead of switching SSO off.
+* With the item enabled, the agent turns automatic login off in GDM, SDDM and LightDM, adds
+  `limdm-agent pam-account` to the PAM account stack (managed users whose confirmation is due
+  are refused whatever the authenticator; during a device or offline lock every account
+  except root), and writes `/etc/ssh/sshd_config.d/00-limdm-sso.conf` with `DenyUsers` for
+  managed users whose password is locked, keys included.
+* SSO password locks apply only while the PAM hook is active in the auth stack. swaylock and
+  i3lock do not run the device login.
+* Unsharing a Default tenant login item that blueprints of other tenants still use is refused
+  with 409. With four eyes on, saving the item needs a second admin.
+
 ## Field reference
 
 Generated from the payload schema of the server (`GET /api/v1/schemas/{type}`), the same reference the console editor shows. Unknown fields are rejected.

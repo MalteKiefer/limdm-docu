@@ -14,6 +14,11 @@ sidebar_position: 2
 | SUSE | openSUSE Leap 16, openSUSE Tumbleweed, SLES and SLED 16 | zypper, `.rpm` | systemd | see [SUSE](#suse) |
 | Arch | Arch (also installed with Omarchy), Manjaro, BigLinux, EndeavourOS, Garuda, CachyOS | pacman, `.pkg.tar.zst` | systemd | no osquery (native inventory); pending updates through `pacman-contrib`; updates are always full upgrades |
 | Alpine | Alpine 3.17 and later | apk, `.apk` | OpenRC | no osquery; host firewall with nftables; SSO login needs linux-pam; no systemd watchdog (supervise-daemon restarts the agent) |
+| Void | Void Linux, glibc and musl (since 0.36.0) | xbps, `.xbps` | runit | see [Void Linux](#void-linux) |
+
+Image based systems (Fedora Silverblue, Kinoite and other Atomic variants, bootc images)
+are not supported. The installers refuse them with a clear message, and patch runs and self
+updates report them as unsupported (since 0.38.0).
 
 The agent needs OpenSSL 3: the installer verifies the Ed25519 signature of the release with
 `openssl pkeyutl -rawin`, which OpenSSL 1.1.1 lacks, and the packages depend on
@@ -64,3 +69,23 @@ dependencies, and the agent installs any missing tool itself.
   SHA-256 was checked against the signed release checksums before.
 * Transactional systems (openSUSE MicroOS, SL Micro) are not supported: their read only
   root needs `transactional-update`.
+
+## Void Linux
+
+* Packages: one `.xbps` per libc (`amd64` and `amd64-musl`, `arm64` and `arm64-musl`). xbps
+  installs only from repositories, so the installers and the self update put the verified
+  package into a temporary local repository and install exactly that version; xbps itself
+  is updated first.
+* Init: the package installs the runit services `/etc/sv/limdm-agent` (log kept by svlogd
+  in `/var/log/limdm-agent`) and `/etc/sv/limdm-watchdog`, and links both into
+  `/var/service`. Its INSTALL script enrolls from `/etc/limdm/enroll.conf`; its REMOVE
+  script refuses to remove an enrolled agent without a release from the console, as on the
+  other distributions.
+* Watchdog: restores a downed, unlinked or stopped agent, restarts an agent whose heartbeat
+  file goes stale over two runs, kills a hung or frozen agent by its pid and moves an agent
+  that was put into another cgroup back. Files added to the service directories and runsv
+  hooks (control, finish, check) are reported and removed. The watchdog and the firewall
+  service keep their own root only logs, which the diagnostics bundle includes.
+* Sessions through elogind, logs through svlogd and socklog. No osquery (native inventory).
+* Package holds use `xbps-pkgdb`. When another xbps holds the package database lock, the
+  agent waits up to 15 minutes and then reports which process holds it.

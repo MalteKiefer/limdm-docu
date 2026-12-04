@@ -22,5 +22,8 @@ The workflow fails when either is missing. See [Release key](../operations/relea
 The workflow runs goreleaser (packages, archives, SBOMs, checksums, the server image
 `ghcr.io/maltekiefer/limdm-server`), signs `SHA256SUMS` with
 `limdm-server sign -key-env RELEASE_SIGNING_KEY` and uploads `SHA256SUMS.sig`, and attests
-build provenance for packages, archives, checksums, `scripts/install-agent.sh` and the
-image.
+build provenance for packages (deb, rpm, pacman, apk and the four Void Linux xbps packages,
+built with `scripts/build-xbps.sh` in a Void container pinned by digest), archives,
+checksums, `scripts/install-agent.sh` and the image. The server fetches a release only when
+every package listed in its `SHA256SUMS` is present and the signature verifies against
+`LIMDM_RELEASE_PUBLIC_KEY`; releases without a valid signature are not rolled out.

@@ -8,11 +8,15 @@ sidebar_position: 3
 ## Restore an archive
 
 A restore runs on the command line, into an **empty** database and an empty CA directory
-(`-force` overrides both checks). It refuses archives from a newer server version and, unless
+(`-force` overrides both checks; a CA directory that is not empty is then moved aside to
+`ca.pre-restore-TIME` and the restored one swapped in with one rename, so no key files of
+other generations stay among the restored ones). A restore run as root hands the files to
+the owner of the state directory (the service user). It refuses archives from a newer server version and, unless
 forced, a `LIMDM_SESSION_KEY` other than the one the archive was made with.
 
 1. Install the same or a newer server version. Keep the agent port closed (firewall) until
-   step 6.
+   step 6; with the [WireGuard hub](../../wireguard/index.md) keep its UDP port closed. The
+   archive brings back `wg-hub.key`; without it every device with a tunnel enrolls again.
 2. Set `LIMDM_SESSION_KEY` from the separate safe, `LIMDM_DATABASE_URL` to a new database.
 3. `limdm-server backup verify -identity limdm-backup.agekey -command-key HEX FILE`
 4. Export the audit entries written after the backup, if any copy survived: the syslog
@@ -38,6 +42,7 @@ database and copy `ca/` from there.
 | a device enrolled | **by hand**: it is unknown to the restored database; enroll it again |
 | a device was retired or deleted | **automatic with `-replay`**: retired again |
 | an enrollment token or API token was revoked | **automatic with `-replay`**: revoked again |
+| a WireGuard peer was revoked (`wg.peer.revoke`) | **automatic with `-replay`**: revoked again |
 | console users disabled or changed, roles, settings, key rotations, library and blueprint changes, approvals | **by hand**: `restore` prints every later audit entry it did not apply; review them in order |
 | a key rotation step | restore the archive made **after** the rotation (a rotation triggers a backup); an older CA directory does not match newer device certificates |
 

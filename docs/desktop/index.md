@@ -23,7 +23,7 @@ one instance per user.
 |---|---|
 | `limdm-desktop` | tray icon and reminders |
 | `--no-tray` | only the reminders, for sessions without a tray host |
-| `--message TEXT`, `--message-title TITLE` | show a message from IT (started by the agent) |
+| `--message-stdin` | show a message from IT, read as JSON from standard input (started by the agent). Since 0.34.0 `--message` and `--message-title` are gone, so the text never appears in the process list |
 | `--reboot-at HH:MM`, `--reboot-defers N`, `--reboot-defer-minutes M` | offer to postpone a planned restart (started by the agent) |
 
 ## Recovery key prompt
@@ -66,7 +66,8 @@ style of GNOME Settings (GTK 4, libadwaita 1.4) with these pages:
 | Blueprint | every setting (declaration) of the blueprint in force, secrets masked |
 | Certificates | CA certificates IT installed, with subject, issuer, validity and fingerprint |
 | Disk Encryption | store a recovery key with the disk passphrase |
-| Agent Log | journal entries of the agent and its watchdog, optionally only warnings and errors |
+| Agent Log | journal entries of the agent and its watchdog, optionally only warnings and errors; shown only to root and members of `adm`, `systemd-journal` or `wheel` (on runit: `wheel` or `socklog`), other users see that the logs are withheld |
+| Privacy | what the device reports to IT and what IT may do on it, as `limdm privacy` |
 | About | versions and server |
 
 The window reloads the device state every minute. It rebuilds the visible page only when
@@ -74,6 +75,16 @@ the data changed, and never while the user types in it or a field holds text not
 (the disk passphrase); the software search keeps its text. It shows the company logo, or the LiMDM logo, and follows the system's light or dark style;
 the button next to the logo switches between system, dark and light. Without GTK 4 and
 libadwaita 1.4 (Ubuntu 22.04) the tray falls back to simple dialogs.
+
+## Remote shell consent
+
+A remote shell in a person's own account (uid 1000 and up) starts only after that person
+agrees in a dialog on their local desktop session. The default answer is **Decline**; no
+answer within 60 seconds, a locked screen or a decline ends the session, and the console
+shows why. The answer counts only from the person's local session, never from SSH or other
+remote sessions of the same user. The notification "Remote support session started" appears
+when the shell actually starts. Which sessions ask is set with `remote_shell_consent` in
+[`com.limdm.agent`](../library/agent/agent.md); see [Remote shell](../security/remote-shell.md).
 
 ## Dialogs and notifications
 

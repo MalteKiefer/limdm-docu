@@ -38,8 +38,11 @@ variable is switched off again later.
 
 ## Global administrators (super admins)
 
-A console user without a tenant is global. Accounts from `LIMDM_ADMINS`, `LIMDM_AUDITORS`,
-from directory group mappings and from `limdm-server local-admin` are global.
+A console user without a tenant is global. Accounts from `LIMDM_ADMINS`, `LIMDM_AUDITORS`
+and `limdm-server local-admin` are global, and so are administrators from directory group
+mappings. With multi tenancy on, helpdesk and auditor accounts from group mappings belong to
+the Default tenant, also when an account created as admin later drops to a lower role: a
+global helpdesk or auditor would see every tenant.
 
 * **Tenants** (`/app/settings?s=tenants`): create tenants, open one to rename, disable or brand it, and
   choose the **shared objects** (below).
@@ -47,7 +50,14 @@ from directory group mappings and from `limdm-server local-admin` are global.
   every page to it. The choice lives in the signed session cookie and is checked on every
   request. Objects created in a tenant belong to it, objects created in the global view
   belong to Default. Users and API tokens created in a tenant belong to it, created in the
-  global view they are global.
+  global view they are global. The console's CSRF token is bound to the view: switching the
+  tenant reloads every other open tab, and a tab still showing another view gets 403 and
+  reloads.
+* **Tenant shown everywhere**: super admins see the tenant of devices (list, header, search
+  and destructive dialogs), approvals, API tokens and risk exceptions. The current tenant
+  stays visible with a collapsed sidebar and on small screens. Forms that need a tenant
+  (a risk exception, for example) ask to pick one in the all tenants view; other forms name
+  where the object lands.
 * **Global audit view**: the audit log in the global view shows every entry.
 
 To set up a customer: create the tenant, switch to it, add its first admin under **Users**,
@@ -61,6 +71,8 @@ library items, enrollment tokens, users, approvals, audit log and exports, API t
 notification channels (the only tab of **Settings** they see), network certificates of
 their devices, and **Company** for the branding. Helpdesk and auditor accounts of a tenant
 can be limited further with device scopes ([Console users and roles](../console/roles.md#console-users-and-roles)).
+A tenant admin works only on what belongs to the tenant: shared items and blueprints of
+Default are readable, never writable.
 
 Every other page answers 403: Directory, Agents, Software, the other settings tabs
 (including the **Keys** card), the network CRL and its token, Tenants, **Verify whole
@@ -78,10 +90,26 @@ or delete them. There is one `default` blueprint for the whole installation: it 
 Default, applies to every device of every tenant without another blueprint, and is shared
 (the server shares it again at every start, even if it was unchecked).
 
-A blueprint can only reference items and a parent the tenant can see; saving any other
-reference is refused. When a device's declarations are resolved, only library items of the
-device's tenant and of Default are loaded, so a reference across tenants never delivers
-another tenant's item.
+A blueprint can only reference items the tenant can see, and a parent of its own tenant or a
+shared blueprint of Default; saving any other reference is refused. When a device's
+declarations are resolved, only library items of the device's tenant and of Default are
+loaded, so a reference across tenants never delivers another tenant's item.
+
+**Installation wide configuration is changed in the all tenants view only.** Accounts and
+tokens of the Default tenant, and super admins viewing Default, cannot change, roll back,
+pilot, rename or delete the `default` blueprint, shared blueprints, their parents, shared
+items or items those blueprints name, because every tenant's devices receive them. The
+server answers "only the all tenants view changes what other tenants receive".
+
+* A shared blueprint that other tenants still use (devices, enrollment tokens, child
+  blueprints, pilots) cannot be unshared or deleted (409); `default` always stays shared.
+  Unsharing an item that blueprints of other tenants still name is refused with 409 too, and
+  deleting a library item checks its use in every tenant.
+* A pilot copy is created in the original blueprint's tenant with its shared flag and
+  reaches only devices allowed to use it.
+* Firewall rule merges, upload deletes, version histories and group assignments stay within
+  the tenant. Tenants see versions of a shared item or blueprint only from the time it was
+  shared.
 
 ## Branding
 
@@ -104,12 +132,34 @@ then disable it.
   global chain; the tenant is hashed as a fifth field when set, so entries from before
   tenants keep their hashes and moving an entry to another tenant breaks verification.
   Tenant admins see their tenant's entries; global entries only global administrators.
+  Entries land in the tenant of the object or account they are about, also when a global
+  administrator acts: library, blueprints, pilots, uploads, approvals, exceptions,
+  enrollment tokens, channels, alerts, accounts, tokens, tenant edits and switches, sign ins
+  of tenant accounts and failed token sign ins. Syslog forwarding adds the tenant as SD
+  parameter `tenant`.
 * Device events reach the notification channels of the device's tenant and all global
-  channels. Events without a device (role changes, approval requests, a broken audit chain)
-  reach global channels only.
-* Four eyes requests belong to the requester's tenant (for global administrators: the
-  tenant of the target device or user). They are decided by an admin of that tenant or a
-  global administrator.
+  channels. Approval requests reach the channels of the request's tenant and the global
+  ones, role change notices the account's tenant. Events of the whole installation (a broken
+  audit chain, key rotations) reach global channels only.
+* Four eyes requests belong to the tenant the requester works in (a global administrator's
+  current view; in the all tenants view the tenant of the target device or account). They
+  are decided by an admin of that tenant or a global administrator. Requests that act for
+  the whole installation (settings, global accounts and tokens, the catalog) belong to no
+  tenant and are decided in the all tenants view only
+  ([Four eyes approval](four-eyes.md#tenants)).
+* Saved views, report schedule channels and notification channel names are separated per
+  tenant (channel names are unique per tenant). Role change notices go to the account's
+  tenant. Inbox warning mutes are kept per account and tenant.
+* A risk exception belongs to one tenant: adding one in the all tenants view asks to pick a
+  tenant. `exceptions.csv` has a `tenant_id` column. Global CVE risk acceptances are shown to
+  tenants as such and cannot be reopened there.
+* Network certificates name the device's tenant (`OU=tenant-<id>` and the URI SAN
+  `urn:limdm:tenant:<id>`), so a RADIUS server can require its own tenant. There is one
+  network CA for all tenants.
+* The automatic block of an agent release needs install failures from at least two tenants
+  when tenants are on.
+* With the [WireGuard transport](../wireguard/index.md), `LIMDM_WG_TENANT_QUOTA` limits the
+  tunnel addresses one tenant may hold ([Pool and limits](../wireguard/server.md#pool-and-limits)).
 
 Library item and blueprint names are unique per tenant: two tenants can each have an item
 called `firewall`, and a name another tenant uses is neither refused nor revealed. The name
@@ -117,8 +167,11 @@ called `firewall`, and a name another tenant uses is neither refused nor reveale
 
 ## Limits
 
-* Version history: restoring a deleted library item or blueprint is available in the global
-  view only, and the restored object belongs to Default.
+* Version history: restoring a deleted library item or blueprint is available in the all
+  tenants view only. Versions remember tenant and sharing, so the restored object returns to
+  its tenant while that tenant exists; versions saved before 0.27.0 carry no tenant and
+  restore into Default.
+* A CA per tenant (device CA or network CA) is not supported.
 * Directory, SSO and the software catalog are per installation. Directory group role
   mappings create global accounts. A directory group assigned to a blueprint applies only to
   devices of that blueprint's tenant (or to all, for a shared blueprint of Default); devices
@@ -141,6 +194,7 @@ an admin of one tenant against the data of another.
 
 The tenant of an account is read from the database on every request; the tenant a super
 admin switched to is kept in the signed session cookie and checked against the tenants
-table. A disabled tenant ends the sessions and API tokens of its accounts and stops its
-enrollment tokens. Metrics, server settings, keys, the directory and the network CRL are
+table. A database error while loading an account's tenant ends the request instead of
+falling back to the global view. A disabled tenant ends the sessions and API tokens of its
+accounts and stops its enrollment tokens. Metrics, server settings, keys, the directory and the network CRL are
 global only.

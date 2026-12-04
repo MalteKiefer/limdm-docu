@@ -12,7 +12,8 @@ sidebar_position: 13
 | Command | Purpose |
 |---|---|
 | `serve` | run the server with the [environment variables](environment.md#server) |
-| `local-admin [-env FILE] [-role admin\|helpdesk\|auditor] [-out FILE] add\|reset\|disable\|enable\|list [NAME]` | local console accounts ([Local admins](../console/roles.md#local-admins)) |
+| `local-admin [-env FILE] [-role admin\|helpdesk\|auditor] [-out FILE] add\|reset\|disable\|enable\|list [NAME]` | local console accounts ([Local admins](../console/roles.md#local-admins)); `add` and `reset` need `LIMDM_SESSION_KEY` (for example with `-env`), since TOTP seeds are sealed with it (0.41.0) |
+| `wg-admin [-env FILE] [-out FILE] add LOGIN\|list\|revoke ID` | break glass console access through the WireGuard hub: a wg-quick configuration with a key shown once ([Break glass](../wireguard/console-access.md#break-glass)) |
 | `keys [-env FILE] status` | active and retiring keys, rotation progress |
 | `keys [-env FILE] rotate ca\|network-ca\|command\|session\|webhook [-name NAME]` | start a rotation (`-name` is required with an HSM) |
 | `keys [-env FILE] finish KIND [-force]` | finish a rotation ([Rotation](key-rotation.md#rotation)) |

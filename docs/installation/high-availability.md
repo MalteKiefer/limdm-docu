@@ -52,6 +52,10 @@ PostgreSQL itself is made highly available with the usual tools (see
   versions still pinned to devices, copy the directory from an existing instance.
 * The console port of each instance has TLS (`LIMDM_TLS_CERT`) or a local reverse proxy;
   without a certificate the console listens on loopback only.
+* With the WireGuard hub every instance uses the same hub settings and the same
+  `wg-hub.key` from the shared CA directory, and the hub goes on only once every instance
+  runs 0.44.0 or newer. Behind a UDP load balancer keep each device on one instance
+  ([Several instances](../wireguard/server.md#several-instances)).
 
 ## What the instances share
 

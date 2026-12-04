@@ -28,7 +28,14 @@ Console: **polkit rules**.
 Merged by name.
 
 * Written to `/etc/polkit-1/rules.d/60-limdm-<name>.rules`; polkitd reloads by itself.
-* `org.freedesktop.policykit.*` (pkexec) cannot be granted.
+  Where `/etc/polkit-1/localauthority` exists (polkit 0.105, Ubuntu 22.04, Mint 21) the agent
+  also writes an equivalent `.pkla` file.
+* Actions that are as good as root cannot be granted: the `org.freedesktop.policykit.*`
+  (pkexec) and `org.freedesktop.machine1` namespaces, systemd unit management,
+  `org.libvirt.unix.manage`, `org.freedesktop.accounts.user-administration`, the udisks2 raw
+  device actions and `org.freedesktop.packagekit.package-install-untrusted`. Rules with
+  result `no` or `auth_admin` for them stay allowed.
+* The name `store-readonly` is reserved for LiMDM's own store lock rule.
 * `result` `yes` needs `groups` or `local_active_only`, so nobody gets an action without
   authentication from remote.
 

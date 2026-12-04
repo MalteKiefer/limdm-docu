@@ -16,8 +16,13 @@ Console: **Software store policy**.
 | Field | Type | Rules |
 |---|---|---|
 | `restrict_flathub` | true or false | remotes marked "Only catalog apps" offer only runtimes and catalog apps |
-| `stores_read_only` | true or false | GNOME Software and KDE Discover cannot install, remove or change repositories |
+| `stores_read_only` | true or false | GNOME Software and KDE Discover cannot install, remove or change repositories; this also covers PackageKit downgrade, reinstall, signing key trust and offline updates, snapd (Ubuntu App Center, `snap install` for non root users), dnf5daemon and Fedora's third party repository switch, Manjaro's pamac (AUR support off while the lock holds) and Flatpak bundles |
 | `only_managed_remotes` | true or false | every Flatpak remote not allowed under **Software**, **Remotes** is disabled, also in users' installations |
+
+With the store lock or `only_managed_remotes` on, apps a user installs into their own Flatpak
+installation from a remote the catalog does not allow are removed on the next cycle and
+logged as events. `only_managed_remotes` leaves an unmanaged remote enabled while it still has
+installed apps or runtimes, so they keep getting updates, and reports it instead.
 
 Store policy of the software catalog per blueprint; see [Store policy](../../console/software/policy.md#store-policy).
 

@@ -110,7 +110,8 @@ The server ignores everything in the CSR except the key and fills in:
 | Field | Value |
 |---|---|
 | Subject | `CN=<device ID>, O=LiMDM network` |
-| SAN URI | `urn:limdm:device:<device ID>` |
+| Subject OU | `tenant-<id>`, the device's tenant (since 0.42.0) |
+| SAN URI | `urn:limdm:device:<device ID>` and `urn:limdm:tenant:<id>` (since 0.42.0) |
 | SAN DNS | `<device ID>.<domain>` when **Network certificates**, **Certificate domain** is set, else none |
 | SAN email | the primary user's email as the directory knows it (active SCIM or Google user), else none |
 | Validity | 90 days |
@@ -124,7 +125,8 @@ comes only from the directory entry set as the device's primary user.
 
 **What RADIUS should match.** Authorize on the certificate chain (network CA only, CRL
 checked) and on the device ID: the subject CN or the SAN URI `urn:limdm:device:<device ID>`,
-or the DNS SAN under your certificate domain. Use the email SAN only to map the session to a
+or the DNS SAN under your certificate domain. With tenants, require the tenant as well (OU
+`tenant-<id>` or SAN URI `urn:limdm:tenant:<id>`): all tenants share one network CA. Use the email SAN only to map the session to a
 person (VLAN by department, accounting), never as proof of the device. Do not match on host
 names: certificates issued before this rule may still carry the host name the device
 reported, until they renew (at most 90 days).

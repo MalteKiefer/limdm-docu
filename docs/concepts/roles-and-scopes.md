@@ -8,18 +8,37 @@ sidebar_position: 7
 
 Console roles are `admin`, `helpdesk` and `auditor` ([Console users and roles](../console/roles.md#console-users-and-roles)).
 Role, scope and tenant are read from the database on every request, so a change or removal
-takes effect immediately.
+takes effect immediately. Open event streams check the permissions of their session or API
+token before every poll (every 3 seconds) and end as soon as the role, tenant, device scope
+or token changes, is revoked or expires; the browser reconnects with the new permissions.
+Open remote shells end when their session is signed out, revoked or loses its role, tenant
+or scope.
 
 * **Admin:** everything, never scoped.
 * **Helpdesk:** reads and runs the device commands sync, update, reboot, shutdown, lock,
   unlock, message, user password, user lock and unlock, and log collection; remote shells
-  only with the helpdesk switch of the remote shell setting. No wipe, lost mode, scripts,
-  audit log, exports or administration pages.
-* **Auditor:** reads, including the audit log and exports; changes nothing.
+  only with the helpdesk switch of the remote shell setting, never as root or a privileged
+  account (**Allow root** applies to admins only), and it sees only its own remote shell
+  commands. No wipe, lost mode, scripts, audit log, exports or administration pages.
+* **Auditor:** reads, including the audit log and exports; changes nothing. Webhook and CVE
+  feed URLs are shown without their secrets, as in the audit log.
 
 Helpdesk and auditor accounts and API tokens can be limited to device tags or directory
 groups (of the device's primary user). Roles can also come from directory groups or the
-OIDC `groups` claim (**Settings**, **SSO**, **Console roles from groups**; explicit console
+OIDC `groups` claim (**Settings**, **Sign in and SSO**, **Console roles from groups**; explicit console
 users win). One condition (`scopeCond`) builds the device filter for every listing, device
 page, command, export, compliance history, recovery key, remote shell and admin API path;
 a device outside the scope is not found (deny by default).
+
+Device scoped accounts and tokens (scope tags or groups, also an admin token with scope
+tags) never read or change fleet wide configuration: blueprints, the library and its
+templates, previews, version histories, rollbacks and pilots, the compliance policy catalog
+and uploaded packages answer 403. They see the CVE feed state, catalog apps, audit status,
+risk exceptions and the evidence bundle only for their own devices and tenant, and no log
+alert counts.
+
+A scheduled report file goes only to someone who still sees everything it was made from.
+Each run records its tenant and, for an owner with a device scope, the devices it covered;
+the export is capped at that list, and a scoped owner downloads a run only while it still
+sees every one of those devices. Runs from before 0.41.1, whose scope is unknown, are
+available to global accounts without a device scope only.

@@ -17,7 +17,11 @@ Rings stage updates: a pilot ring installs first, the broad fleet later.
   counts devices by their last check in.
 * A **wave** starts in the first ring, by an admin (**Start a new
   wave**) or every `wave_days` days (first ring only). The first ring has
-  it at once.
+  it at once unless its own `deferral_days` or `require_approval` hold it:
+  both apply to every ring, the first included, and approving the first
+  ring approves up to the tenant's newest wave. In the all tenants view
+  **Start a new wave** and **Add ring** are hidden with a hint to pick a
+  tenant.
 * Ring N gets the newest wave that is at least its `deferral_days` old
   (counted from the start of the wave) and that ring N-1 already has. A
   paused ring N-1 stops the rollout to ring N and every ring after it.

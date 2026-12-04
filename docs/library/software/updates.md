@@ -51,19 +51,39 @@ What runs per distribution family:
 | openSUSE Tumbleweed | `zypper dup` (no separate security channel) | `zypper dup` |
 | Arch | `pacman -Syu` plus Flatpak updates (always everything) | same |
 | Alpine | `apk upgrade` plus Flatpak updates (always everything) | same |
+| Void Linux | `xbps-install -S`, `xbps-install -yu xbps`, then `xbps-install -yu` (every update counts as security) | same |
+
+With rules per source, `os_all` without an unrestricted `third_party` install rule in the same
+window installs the distribution packages of a fresh pending list instead of a full upgrade,
+and on Fedora `os_security` installs the distribution security updates by name. Image based
+systems (Fedora Silverblue, Kinoite, bootc) and transactional SUSE systems report update runs
+as unsupported.
 
 * `days`: a window across midnight belongs to the day it starts on. Pending security updates
   count as handled until the next window (up to 8 days with `days`, 48 hours without).
 * `hold` also applies when `mode` is `off`. Debian family: `apt-mark hold` (installed
-  packages only); Fedora family: `excludepkgs` in a libdnf5 drop in and in `/etc/dnf/dnf.conf`
-  (dnf4), so dnf neither upgrades nor installs them; Arch: `IgnorePkg` in `/etc/pacman.conf`.
-  Alpine refuses `hold` (pin versions in `/etc/apk/world`); SUSE ignores it. Packages removed
-  from the list are released again; values changed by hand in `dnf.conf` or `pacman.conf` are
-  left alone.
+  packages only); Fedora 41 and later: `dnf versionlock`, so held packages stay visible and
+  their pending security updates are reported; older Fedora and RHEL: `excludepkgs` in a
+  libdnf5 drop in and in `/etc/dnf/dnf.conf` (dnf4); SUSE: zypper locks; Arch: `IgnorePkg` in
+  `/etc/pacman.conf` (installs and updates that would upgrade a held package fail with a
+  clear error); Void: `xbps-pkgdb`. Alpine refuses `hold` (pin versions in `/etc/apk/world`).
+  Packages removed from the list are released again; the agent changes only the holds and
+  locks it set itself.
+* While an OS update rule is not off, the agent turns off the distribution's
+  unattended-upgrades on Debian and Ubuntu (`/etc/apt/apt.conf.d/99-limdm-no-auto-upgrade`),
+  and local users can no longer install those updates themselves through PackageKit or
+  Flatpak; GNOME Software no longer downloads or offers them.
+* OS update runs wait while a laptop runs on battery (and on Debian and Ubuntu on a metered
+  connection or a held package manager lock) and are retried later in the window. A run that
+  leaves security updates pending is recorded as failed and names them.
+* A window whose start equals its end is refused, and a package or Flatpak listed under both
+  install and remove fails validation.
 * `autoremove`: `apt-get autoremove --purge` (old kernels included), `dnf autoremove`, pacman
   orphans (`pacman -Qdtq`). No effect on SUSE and Alpine.
-* `snap_refresh` (only where snapd is installed): `hold` stops automatic snap refreshes,
-  `window` sets `refresh.timer` to the update window and days. Removing it restores the snapd
+* `snap_refresh` (only where snapd is installed): `hold` stops automatic snap refreshes and
+  lets the OS update runs refresh snaps in their window and ring, `window` sets
+  `refresh.timer` to the update window and days. LiMDM sets the hold or timer again when it
+  was changed on the device, and retiring the device removes it. Removing it restores the snapd
   default.
 * Restart notice and deferral (with `reboot`): the restart is scheduled with `shutdown -r`
   `reboot_notice_minutes` ahead and announced in every desktop session. With

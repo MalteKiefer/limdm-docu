@@ -11,10 +11,16 @@ This page covers the agent API. The REST API for administrators and integrations
 
 The agent talks to the server over its own listener (`LIMDM_AGENT_LISTEN`), TLS 1.3 only. The
 server certificate comes from the device CA; the agent pins that CA by its SHA-256
-fingerprint at enrollment. Every endpoint except `GET /api/v1/ca` and `POST /api/v1/enroll`
-needs the device's client certificate from the device CA, and the server accepts only the
-serial currently registered for the device (or its pending successor after a renewal). JSON
-bodies are UTF-8 (RFC 8259), times RFC 3339.
+fingerprint at enrollment. Every endpoint except `GET /api/v1/ca`, `POST /api/v1/enroll`
+and `POST /api/v1/enroll/check` needs the device's client certificate from the device CA,
+and the server accepts only the serial currently registered for the device (or its pending
+successor after a renewal). JSON bodies are UTF-8 (RFC 8259), times RFC 3339. The agent
+listener uses the connection address (after a PROXY header) and ignores `X-Forwarded-For`.
+
+With the [WireGuard transport](../wireguard/index.md) on, agents reach this listener only
+through the tunnel: it binds the hub address, and a device address works only with that
+device's client certificate. New devices then enroll through a bootstrap slot of an
+enrollment bundle ([Enrollment through the tunnel](../wireguard/enrollment.md)).
 
 ## Versioning
 
@@ -37,14 +43,15 @@ Content-Type: application/problem+json
 
 | Status | Meaning |
 |---|---|
-| 400 | malformed JSON, body above the limit of the endpoint, or an invalid certificate signing request |
-| 401 | no valid client certificate from the device CA |
-| 403 | certificate not the registered one (revoked, replaced, device retired), enrollment token invalid, expired or used up, tenant disabled, or no EAP-TLS network profile for `network-cert` |
+| 400 | malformed JSON, body above the limit of the endpoint, or an invalid certificate signing request; with the WireGuard hub on, a plain token enrollment without `wg_public_key` |
+| 401 | no valid client certificate from the device CA; through a WireGuard bootstrap slot an invalid or expired enrollment token (the installer then stops instead of trying the next slot) |
+| 403 | certificate not the registered one (revoked, replaced), enrollment token invalid, expired or used up (outside a slot), a bootstrap slot refused with the header `X-Limdm-Slot: refused` (used, ending, revoked or of another token; the installer tries the next slot), tenant disabled, or no EAP-TLS network profile for `network-cert`; `device wiped` for a device whose wipe was reported (it still checks in and reports, but gets no new declarations, catalog, agent update, certificate renewal, network certificate or artifacts) |
 | 404 | unknown remote shell session; agent packages, catalog icons and Flathub icons answer a plain `404` without problem details |
-| 409 | remote shell session already connected |
-| 429 | rate limit (failed enrollments per address, Flathub search and icons, network certificates per device) |
+| 409 | remote shell session already connected; an enrollment with a WireGuard key a live peer already uses |
+| 410 | the device was retired (also when its record was deleted since): the answer carries the signed retirement proof, and the agent releases management and stops checking in |
+| 429 | rate limit (failed enrollments per token and address, check ins and polls per device, Flathub search and icons, artifacts, network certificates per device), with `Retry-After` |
 | 500 | internal error; details only in the server log |
-| 503 | remote shell relay to another server instance unavailable |
+| 503 | database busy (enrollment, with `Retry-After`), remote shell relay to another server instance unavailable, or an instance without the WireGuard hub while the hub runs elsewhere |
 
 A body above the limit ends the JSON decoding, so it answers `400`, not `413`.
 
@@ -53,12 +60,15 @@ A body above the limit ends the JSON decoding, so it answers `400`, not `413`.
 | Method and path | Auth | Body limit | Purpose |
 |---|---|---|---|
 | `GET /api/v1/ca` | none | | the device CA certificate (PEM) |
-| `POST /api/v1/enroll` | token | 64 KiB | `{"token", "csr", "hostname", "machine_id"}` → `{"device_id", "cert"}`. Only failed attempts count: 20 per 5 minutes and address, so a rollout behind one NAT is not slowed. The device joins the tenant and blueprint of its token. A second enrollment of the same `machine_id` in the same tenant is recorded in the audit log (`device.duplicate`); retiring the older record is left to an admin, because the machine ID proves nothing. |
+| `POST /api/v1/enroll` | token | 64 KiB | `{"token", "csr", "hostname", "machine_id"}`, optional `tpm` evidence and, with the WireGuard hub, `wg_public_key` → `{"device_id", "cert"}`, with the hub also `wg` (the device's tunnel). Only failed attempts count: 20 per 5 minutes for one token from one address, and 200 per 5 minutes and address, so a rollout behind one NAT is not slowed. The device joins the tenant and blueprint of its token. A second enrollment of the same `machine_id` in the same tenant is recorded in the audit log (`device.duplicate`); retiring the older record is left to an admin, because the machine ID proves nothing. A database error answers `503`, never "invalid token". |
+| `POST /api/v1/enroll/check` | token | 4 KiB | `204` when `enroll` would accept the token now, otherwise the answer `enroll` gives. Uses no token use; failures count against the enrollment rate limit. `/install.sh` calls it before it installs anything. |
 | `POST /api/v1/renew` | device (expired allowed) | 64 KiB | `{"csr"}` → `{"device_id", "cert"}`. The new certificate becomes active at its first use and revokes the old one then. A certificate that expired less than 180 days ago may still renew. |
 | `POST /api/v1/checkin` | device | 16 MiB | status, inventory, packages, command results, events → declarations, users, commands, catalog, branding, update offer, key fields. See [Check in](#check-in). |
 | `POST /api/v1/poll` | device | | → `{"pending": true}` when commands, a due agent update or a directory change for a device user wait; the agent then checks in |
+| `POST /api/v1/logs` | device | 4 MiB | shipped log lines ([Logs](../operations/logs/index.md)), optionally gzip (`Content-Encoding: gzip`, 4 MiB also decompressed); at most 2000 lines per batch (`413` above), 30 batches a minute per device (`429`), `429` when the daily quota (UTC day) of the device or tenant is reached (`Retry-After` until midnight, at most an hour), `503` while the log store is full |
 | `POST /api/v1/network-cert` | device | 64 KiB | `{"csr"}` → `{"device_id", "cert"}`: EAP-TLS certificate from the network CA, only when an EAP-TLS network profile applies to the device; 5 per 10 minutes and device. See [Network profiles](../security/network.md#device-certificates-for-eap-tls). |
-| `GET /api/v1/agent-packages/{version}/{file}` | device | | agent package of an approved, not blocked release, or of the version an admin picked for the device; the file must be listed in the release's `SHA256SUMS` |
+| `GET /api/v1/agent-packages/{version}/{file}` | device | | agent package of a release that is not blocked; the file must be listed in the release's `SHA256SUMS` |
+| `GET /api/v1/artifacts/{sha}` | device | | an uploaded package or script of an artifacts item ([Uploaded packages](../console/software/packages.md)); 10 per 10 minutes and device |
 | `GET /api/v1/catalog/icons/{id}` | device | | catalog app icon (PNG) |
 | `GET /api/v1/catalog/search?q=` | device | | Flathub search through the server; 30 per 10 minutes and device, cached for an hour |
 | `GET /api/v1/catalog/flathub-icon?u=` | device | | Flathub icon proxy, only `dl.flathub.org` and PNG; 300 per 10 minutes and device, cached |
@@ -71,7 +81,12 @@ fleet. After failures the poll doubles its wait three times (up to four minutes)
 10 seconds of jitter. After a poll answered `pending` the agent polls every 10 seconds for
 five minutes, and a check in for queued commands skips converging and the inventory (see
 [Command delivery](../concepts/commands.md#command-delivery)). One check in per device runs
-at a time (row lock).
+at a time (row lock). Each device may send 40 check ins and 120 polls per ten minutes; beyond
+that the server answers `429` with `Retry-After: 60` and logs the device, so one runaway
+agent cannot take the check in slots. Check ins are idempotent: one resent after a lost
+answer does not duplicate script results, events, tamper alerts, webhooks or audit entries.
+A check in carries at most 500 command results (unknown command IDs are ignored), 64
+recovery keys and 50 software requests.
 
 ## Check in
 
@@ -106,6 +121,7 @@ The response carries:
 | `device_cas` | the PEM bundle of the device CAs to trust (both during a CA rotation), when `ca_hash` differs |
 | `renew_cert` | the client certificate was issued by a device CA that is being retired: renew now |
 | `renew_network_cert` | the same for the EAP-TLS certificate during a network CA rotation |
+| `wg` | with the WireGuard hub: the device's current tunnel (`address`, `server_public_key`, `endpoint`, `server_address`, `allowed_ips`, `keepalive`); the agent stores and applies it, so a changed endpoint reaches the fleet. Also in poll answers. The hub key cannot change this way |
 
 Agents renew their client certificate and their EAP-TLS certificate 30 days before expiry
 (both are valid 90 days), or at once when `renew_cert` or `renew_network_cert` is set.

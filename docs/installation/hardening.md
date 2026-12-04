@@ -60,6 +60,10 @@ sudo firewall-cmd --reload
 
 Plain nftables: `tcp dport { 80, 443, 8444 } accept` in the input chain with policy drop.
 
+With the [WireGuard hub](../wireguard/index.md) do not open 8444 publicly: open the hub's
+UDP port and, on the hub interface only, the agent port
+([Host firewall](../wireguard/server.md#host-firewall)).
+
 ### Caddy
 
 [`deploy/Caddyfile`](https://github.com/MalteKiefer/limdm/blob/main/deploy/Caddyfile) proxies the console, writes a JSON access log for

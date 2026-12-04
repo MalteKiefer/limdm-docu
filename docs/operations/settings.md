@@ -6,20 +6,26 @@ sidebar_position: 2
 
 # Console settings
 
-**Settings** is open to admins (edit) and auditors (read). It has the tabs General,
-Security, SSO, Notifications, Branding, Data retention, Operations, Enrollment, CVE data and
-Backup (saving and Backup: global admins only); each form saves only its own fields, changes
-take effect at once on every instance and are written to the audit log (`settings.save`).
-Accounts of a tenant see only the Notifications tab with their own channels
-([Tenants](../concepts/tenants.md)).
+**Settings** is open to admins (edit) and auditors (read). Its sections are grouped in the
+side navigation: **General** (General and branding, Console access, Privacy), **Security**
+(Sign in and SSO, Password policy, Four eyes approval, Remote shell, Enrollment, Keys,
+WireGuard), **People** (Users and roles, Tenants, API tokens), **Operations**
+(Notifications, Backup, Data retention, Operations, Logs) and **Fleet** (Directory, Network
+certificates, Agents and updates, CVE data). Saving and Backup are for global admins only;
+each form saves only its own fields, changes take effect at once on every instance and are
+written to the audit log (`settings.save`). Installation wide sections are hidden from
+tenant accounts and accounts with a device scope; they see Users and roles, API tokens,
+Notifications, Network certificates and WireGuard for their own tenant
+([Tenants](../concepts/tenants.md)). Tenants shows only with multi tenancy.
+
+**Console access** is the section with the allowed and blocked networks; the WireGuard hub
+and its console access peers are in the section **WireGuard**.
 
 ## General
 
-* **Access.** **Allow local accounts (password + TOTP)**. Local accounts can only be switched
-  off while OIDC is configured, an OIDC administrator exists and you are signed in with
-  OIDC, so nobody locks everyone out. **Device counts as stale after (hours)**: 1 to 2160.
-  The public URL is shown read only.
-* **Console access by network.** **Allowed networks** and **Blocked networks**: addresses
+* **General and branding.** **Device counts as stale after (hours)**: 1 to 2160. The public
+  URL is shown read only. Branding: see [below](#branding).
+* **Console access.** **Allowed networks** and **Blocked networks**: addresses
   or CIDR ranges, separated by spaces or lines. Empty allowed networks means every network;
   blocked networks are refused even when allowed. Loopback is always allowed, the agent API
   is not affected. Saving is refused when your own address would be locked out. Behind a
@@ -42,9 +48,10 @@ Accounts of a tenant see only the Notifications tab with their own channels
   (sends them to `LIMDM_GEOIP_URL`) and **Agents may ask public DNS over HTTPS resolvers
   (Cloudflare, Google) when the system resolver fails** ([Privacy](../security/privacy.md)).
 * **Remote shell.** **Allow remote shells (admins)**, **The helpdesk role may start
-  sessions**, **Sessions may run as root**, **Maximum duration (minutes)** (5 to 480,
-  empty 60) and **Idle timeout (minutes)** (1 to 120, empty 15). A device also needs
-  `allow_remote_shell` at enrollment ([Remote shell](../security/remote-shell.md)).
+  sessions**, **Sessions may run as root**, **Blueprints may switch off the user's consent**
+  (`consent_optional`, off), **Maximum duration (minutes)** (5 to 480, empty 60) and
+  **Idle timeout (minutes)** (1 to 120, empty 15). The device's blueprint must allow the
+  remote shell in its **Agent** item ([Remote shell](../security/remote-shell.md)).
 * **Keys.** Only for global administrators without a scope. Lists the device CA, network CA,
   command key, session key and webhook signing secret with the active and retiring key,
   rotation progress and where each is stored, and starts and finishes rotations
@@ -52,16 +59,19 @@ Accounts of a tenant see only the Notifications tab with their own channels
   `limdm-server keys rotate session`. Each step is audited and takes effect after every
   instance restarted ([Keys and HSM](../installation/keys.md)).
 
-## SSO
+## Sign in and SSO
 
+* **Local accounts.** **Allow local accounts** (password and TOTP). Local accounts can only
+  be switched off while OIDC is configured, an OIDC administrator exists and you are signed
+  in with OIDC, so nobody locks everyone out.
 * **Single sign on (OIDC).** Issuer, client ID, client secret (stored encrypted, **Remove the
   stored secret** clears it) and allowed domain (Google `hd` claim or email domain). Changes
   are checked against the provider's discovery document before they take effect, no
   restart needed. Redirect URI: `<LIMDM_PUBLIC_URL>/auth/callback`.
 * **Require multi factor authentication (amr claim of the id token).** An OIDC sign in is
-  refused unless the `amr` claim names `mfa` (or `mca`), or two methods one of which is a
-  second factor (`otp`, `hwk`, `swk`, `sms`, `tel`, `sc`, `pop`, `fpt`, `face`, `iris`,
-  `retina`, `vbm`). With **Accepted acr values** (up to 10, separated by spaces) the `acr`
+  refused unless the `amr` claim names `mfa`, or methods of two different factors
+  (RFC 8176: knowledge, possession, inherence; since 0.41.0 `mca` or two possession methods
+  do not count, see [Single sign on](../security/sso.md#multi-factor)). With **Accepted acr values** (up to 10, separated by spaces) the `acr`
   claim must be one of them instead, and the sign in request asks for them (`acr_values`).
   Refused sign ins are audited as `login.denied`. Google sends neither claim: enforce two
   step verification in the Workspace admin console, or use acr values your provider sets.
@@ -121,6 +131,23 @@ tenant (a tenant can also require it on its own). Section `enrollment` of
 `default_days`, `require_tpm`. Every token use is audited
 ([TPM bound device key](../installation/agent/enrollment.md#tpm-bound-device-key)). The domain of EAP-TLS device certificates is
 under **Network** (`network_cert_domain`, [Network profiles and device certificates](../security/network.md)).
+
+## Agents and updates
+
+**Hold for new releases** (since 0.43.0): the server looks for new agent releases every hour,
+but fetches, shows and offers a release only once the hold after its publication has passed,
+which leaves time to spot a broken release. On by default with 10 minutes; 1 minute to 90
+days in minutes, hours or days. Off: a release is fetched at the next check. Section
+`agents` of `PATCH /api/v1/settings/{section}` with `agent_release_hold` and
+`agent_release_hold_minutes` ([Agent updates](../installation/agent/updates.md)).
+
+## WireGuard
+
+For the [WireGuard hub](../wireguard/index.md) (without it the page says the hub is off): the hub state
+(endpoint, hub address, pool, interface, `LIMDM_WG_CONSOLE_ONLY`), for accounts that see the
+whole fleet the peers by kind and the devices without a tunnel, and the console access peers
+with **Create access** ([Console access](../wireguard/console-access.md#admin-peers)). The
+hub itself is set in the environment only.
 
 ## CVE data
 

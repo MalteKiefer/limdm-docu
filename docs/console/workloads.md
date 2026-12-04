@@ -46,7 +46,7 @@ Actions are off by default and need all of the following:
 1. **Policy:** `"workload_control": true` in `com.limdm.agent` (console: blueprint, **Agent**,
    **Workload control**). Without it the server answers `409` with the reason, the console
    shows the buttons disabled with the same hint, and the agent refuses the command as well.
-2. **Role:** admins. The helpdesk role only when **Settings, Approvals, Helpdesk may start,
+2. **Role:** admins. The helpdesk role only when **Settings, Four eyes approval, Helpdesk may start,
    shut down and restart containers and VMs** is on.
 3. **Four eyes:** with four eyes approval on and **Also for shutting down and restarting
    containers and VMs**, stop and restart wait for a second admin in the inbox. Start never does.
@@ -55,7 +55,7 @@ The console sends the signed command `workload_action` with `kind`, `id` and `ac
 (`start`, `stop`, `restart`), one device at a time (bulk sends are refused). The server checks
 the ID against the kind (Proxmox: a number, Docker and Podman: the full hexadecimal ID, others:
 letters, digits, dot, dash and underscore, never starting with a dash) and requires an exact
-match in the device's last inventory. The agent checks the policy again, needs a pinned command
+match in the device's last inventory. Retired and wiped devices get no commands (409). The agent checks the policy again, needs a pinned command
 key, reads the live inventory of that kind and runs the action only for a workload that exists
 right now. Commands run with an argument list, never through a shell:
 
@@ -99,6 +99,9 @@ So that neither the console nor a busy admin floods a device:
 | Server, sync now | one `sync` per device and 30 seconds, whoever sends it: another answers `429` with `Retry-After`; `sync_wait` in the workloads answer is the rest, the **Refresh** button counts it down |
 | Server, workload actions | `409` while another action for the same workload waits (pending or sent), and while 5 actions wait for the device |
 | Agent | the settle wait after an action reads one kind every 2 s for at most 30 s; the full inventory is read at most every 15 s, so check ins in quick succession reuse it (an action marks it stale) |
+
+People at the device see on the Privacy page of the desktop app and with `limdm privacy`
+whether IT may control containers and VMs there ([Desktop app](../desktop/index.md)).
 
 Nothing acts on its own: the agent never starts, stops or restarts a workload without an
 explicit command from the console, so a host that runs important containers (for example a

@@ -54,7 +54,7 @@ Device states:
 | `non-compliant` | at least one check fails and the grace period is over; notification and automatic lock follow if the compliance item sets them |
 | `stale` | no check in for longer than **Device counts as stale after (hours)** in **Settings**, **General**; the shown state may be outdated |
 | `pending` | enrolled, but no compliance results yet |
-| `retired` | no longer managed; the certificate is revoked and the device cannot check in |
+| `retired` | no longer managed; the certificate is revoked, the agent released management at its next contact (it undoes LiMDM's sources, holds, sudo and polkit rules, desktop login, network profiles and managed files and lifts an offline lock; a device lock or lost mode IT set stays) and stays idle until the device is enrolled again |
 
 The help page of the console and the tooltips of the status labels use the same wording.
 

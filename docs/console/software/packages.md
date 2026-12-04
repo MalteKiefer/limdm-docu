@@ -22,7 +22,7 @@ and add it with `com.limdm.repositories`.
 | `apk` | `.apk` | `apk add --allow-untrusted` | Alpine |
 | `pacman` | `.pkg.tar.zst`, `.pkg.tar.xz` | `pacman -U` | Arch |
 | `flatpak` | `.flatpak` bundle | `flatpak install --system --bundle` | all with Flatpak |
-| `script` | starts with `#!` | `/bin/sh file`, once | all |
+| `script` | starts with `#!` | the interpreter of its shebang, once | all |
 | `file` | anything | written to `path` with `mode`, owner root | all |
 
 The upload checks the start of the file against the kind (deb archive, rpm lead, gzip,
@@ -70,7 +70,15 @@ only their tenant's uploads.
 2. The agent downloads `GET /api/v1/artifacts/<sha256>` over the mTLS agent API. The server
    answers only when the device's own resolved declarations contain that hash and the upload
    is approved and belongs to the device's tenant or the default tenant.
-3. The agent keeps the file only when its SHA-256 matches, then installs it.
+3. The agent keeps the file only when its SHA-256 matches, then installs it. A download
+   takes at most 10 minutes per attempt and resumes from the part already on disk. Failed
+   artifacts are retried with a growing wait from 15 minutes up to 24 hours and report
+   "failed N times, next attempt …"; a script stops after 3 failures until a new upload.
+
+A different upload under the same path or package installs again, also as a downgrade, so
+rolling an artifacts item back to an earlier upload installs that one, scripts included.
+Rejected or expired uploads are deleted, row and stored file. The reason of an upload is
+limited to 500 characters.
 
 With S3 the server streams the object to the device. Presigned URLs are not used: the agent
 trusts only the device CA for its server connection, and the hash check makes a second

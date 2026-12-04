@@ -15,12 +15,24 @@ sidebar_position: 3
   the same user in an SSH session (remote logind session or below the SSH service) may
   read status and catalog, gets no journal or agent log lines, and is refused every change:
   app install, removal and requests, recovery key escrow, SSO confirmation, reboot deferral
-  and ending a remote support session. A process started
-  through the user's systemd manager belongs to no session and is not told apart.
+  and ending a remote support session. Since 0.42.0 sessions are matched by the logind
+  rule (`session-<id>.scope` directly below the user slice, same uid), so a process in a
+  user service cannot pass as a desktop session.
 * The SSO device flow starts only at the device: never from `su` or `sudo`, never with
   `PAM_RHOST`, a pseudo terminal or a remote parent session
   ([Desktop login (PAM)](../installation/desktop-login.md)).
 * Secrets on the device (`device.pem`, login configuration, state) are root only, 0600.
+* With the [WireGuard hub](../wireguard/index.md) the device's tunnel key never leaves the
+  device, the tunnel carries only the hub address, and the table `inet limdm_tunnel` drops
+  every connection opened from the hub side: the server host cannot reach the device.
+  Behind a full tunnel VPN the encrypted tunnel UDP goes past the VPN through the physical
+  uplink, so the local network sees the hub endpoint and the timing of the tunnel; see the
+  [trade off](../wireguard/troubleshooting.md#other-vpns) and `wg_bypass` to turn it off.
+* Wrong escrow passphrases are counted per user over all volumes and kept across agent
+  restarts (5 within 15 minutes); one user's guesses never lock out another user (0.42.0).
+* A device whose wipe was reported still checks in and reports, but gets no new
+  declarations, catalog, agent update, certificate renewal, network certificate or artifacts
+  (403 "device wiped", 0.42.0).
 * **Custom compliance checks** run no shell. A query check starts `osqueryi` with one read
   only `SELECT` over an allowlist of local tables (validated on server and agent, enforced
   again with `--enable_tables` and `--disable_tables`, no extensions, 30 seconds; only row

@@ -1,5 +1,5 @@
 # Docusaurus
-node_modules/
+node_modules
 build/
 .docusaurus/
 .cache-loader/
@@ -7,3 +7,6 @@ build/
 # Python (scripts/)
 __pycache__/
 *.pyc
+
+# Local review notes, never committed
+GAPS-*.md

@@ -22,6 +22,7 @@ each one without enrolling the fleet again.
 | Log archive key (`logs`) | wraps the per tenant data keys of the log archive ([Encryption](../operations/logs/archive.md#encryption)); independent of the session key | Ed25519; the key encryption key is HKDF over its deterministic signature of a fixed label, AES-256-GCM | `LIMDM_CA_DIR/<name>.key` (0600, created at the first start), or the HSM object `limdm-<name>` | yes, with the CA directory: without it archived logs cannot be decrypted |
 | Release key | signs `SHA256SUMS` of agent releases; its public half is compiled into the agent and the server (`/install.sh` embeds it, `LIMDM_RELEASE_PUBLIC_KEY` overrides it) | Ed25519 | CI secret `RELEASE_SIGNING_KEY`, an offline file, or the HSM ([Release key](../operations/releases.md#release-key)) | offline |
 | Console TLS key | HTTPS of the console | any | `LIMDM_TLS_KEY` or the reverse proxy | as usual |
+| WireGuard hub key | private key of the hub interface; every device with a tunnel trusts its public key ([WireGuard](../wireguard/server.md#backup-and-restore-of-the-hub-key)) | Curve25519 | `LIMDM_CA_DIR/wg-hub.key` (0600), created at the first start with the hub | yes, with the CA directory: it cannot be pushed to devices, losing it means every device enrolls again |
 
 The agent listener certificate is issued by the device CA at every start (one year, renewed
 a month before expiry) and is not stored.

@@ -26,7 +26,15 @@ Console: **Boot loader password**.
 * Debian, Ubuntu, Arch and others: `/etc/grub.d/01_limdm_password`, `--unrestricted` in
   `10_linux`, `grub-mkconfig`, `grub.cfg` set to 0600. SUSE uses `grub2-mkconfig` and
   `/boot/grub2/grub.cfg`. Fedora family: `/boot/grub2/user.cfg` in the format of
-  `grub2-setpassword` (superuser `root`, `superuser` is ignored).
+  `grub2-setpassword` (superuser `root`). Fedora's GRUB setup protects only editing entries
+  and the console: since 0.38.0 the agent reports a problem when the item asks for another
+  superuser than `root` or for password protected booting (`unrestricted: false`), and
+  `boot.password` says that only editing is protected.
+* `unrestricted: false` restores the original menu entries and regenerates `grub.cfg`. On
+  Arch and Manjaro a pacman hook keeps the default entries unrestricted after a GRUB
+  upgrade.
+* `boot.password` ignores commented password lines and requires the GRUB configuration to
+  be owned by root with mode at most 0600; its fix sets owner and mode.
 * systemd-boot and Limine (8 and later, `limine.conf`) have no password. The agent turns their
   editor off instead (`editor no` in `loader.conf`, `editor_enabled: no` at the top of
   `limine.conf`, marked with a `# LiMDM` comment), so nobody changes the kernel command line at

@@ -6,22 +6,24 @@ sidebar_position: 1
 
 # Agent installation
 
-`limdm-agent` runs as a root service on every device (systemd, OpenRC on Alpine). Every
-release ships the agent package as `.deb`, `.rpm`, Arch package (`.pkg.tar.zst`) and
-`.apk` for amd64 and arm64, plus a `tar.gz`. The package contains
+`limdm-agent` runs as a root service on every device (systemd, OpenRC on Alpine, runit on
+Void Linux). Every release ships the agent package as `.deb`, `.rpm`, Arch package
+(`.pkg.tar.zst`), `.apk` and `.xbps` (glibc and musl) for amd64 and arm64, plus a `tar.gz`.
+The package contains
 
 * `limdm-agent`, the agent,
 * `limdm`, the command line for users ([Command line for users](../../desktop/limdm.md)),
 * `limdm-desktop` and `/usr/lib/limdm/limdm-desktop-ui`, the tray and the desktop app
   ([Desktop app and tray](../../desktop/index.md)),
 * the units `limdm-agent.service`, `limdm-watchdog.service` and `limdm-watchdog.timer`
-  (or `/etc/init.d/limdm-agent`), the rollback script `/usr/lib/limdm/limdm-watchdog.sh`,
+  (or `/etc/init.d/limdm-agent`, or the runit services `/etc/sv/limdm-agent` with svlogd
+  logging and `/etc/sv/limdm-watchdog`), the rollback script `/usr/lib/limdm/limdm-watchdog.sh`,
   the PAM profile for `pam-auth-update`, the XDG autostart entry, the systemd user unit
   `limdm-desktop.service` and the menu entries.
 
 osquery is a hard dependency of the deb and rpm and comes from the official osquery
-repository. Arch and Alpine have no osquery package; the agent uses its native inventory
-there.
+repository. Arch, Alpine and Void have no osquery package; the agent uses its native
+inventory there.
 
 ## Dependencies
 
@@ -43,3 +45,7 @@ OpenVPN plugin; the firewall, time synchronisation, Flatpak and printers did so 
 Mandatory access control (AppArmor, SELinux) is only reported: the agent installs nothing for
 it and never edits the kernel command line. The check detail lists the active kernel
 security modules, so a missing `apparmor` in `lsm=` shows.
+
+With the [WireGuard hub](../../wireguard/index.md) the agent (0.44.0 or newer) also needs the
+`wireguard` kernel module and iproute2; it installs nftables for the inbound filter of its
+tunnel when that is missing.

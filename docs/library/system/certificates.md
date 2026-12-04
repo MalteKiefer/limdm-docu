@@ -16,7 +16,7 @@ Console: **CA certificates**.
 | Field | Type | Rules |
 |---|---|---|
 | `certificates[].name` | text | lower case letters, digits, `.`, `_`, `-`; referenced by `eap.ca_cert` of network profiles |
-| `certificates[].pem` | text | one PEM certificate with the CA flag |
+| `certificates[].pem` | text | exactly one PEM certificate with the CA flag; bundles are refused, and the agent installs only the validated certificate |
 
 Merged by name. CA certificates only, added to the system trust store as `limdm-<name>` and
 removed when no longer declared:

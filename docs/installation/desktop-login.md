@@ -168,7 +168,11 @@ offline login. Use this mode for shared or kiosk devices with permanent network 
 LiMDM server for longer than that:
 
 * The agent writes `/etc/nologin` (`pam_nologin` refuses every login except root),
-  locks the local passwords of all managed users and locks running sessions.
+  locks the local passwords of all people accounts (managed or not) and locks running
+  sessions. With `com.limdm.login` enabled the PAM account check also refuses every account
+  except root at login screens and lockers, whatever the authenticator.
+* Setting the clock back does not lift the lock: a clock more than 15 minutes behind the
+  latest time the agent has seen or behind the last contact counts as overdue.
 * The PAM hook also refuses managed users while the lock is active, and checks the time of
   the last server contact itself, so a device that was switched off for a long time is
   locked even before the agent ran.
@@ -178,3 +182,6 @@ LiMDM server for longer than that:
 
 Check in happens every `checkin_seconds`, so `offline_lock_hours` should be much larger than
 the check in interval, for example 72 hours for laptops that travel.
+
+The sign in rules for locked accounts, SSH, automatic login, fingerprint and other
+authenticators are in the [Desktop login reference](desktop-login-reference.md#sign-in-rules).

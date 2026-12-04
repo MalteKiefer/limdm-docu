@@ -18,7 +18,12 @@ sidebar_position: 10
   CAs. A TLS terminating proxy cannot sit in between.
 * **Revocation without CRLs:** the server accepts only the certificate serial currently
   registered for a device. Retiring a device or rotating its certificate revokes the old
-  one at once.
+  one at once. A retired device (also one deleted since) gets `410` with a retirement proof
+  signed by the server; the agent then releases management, and removing the agent from a
+  retired device needs that proof. A device enrolled with a TPM attested key cannot renew
+  without valid TPM evidence, also when the TPM requirement is off.
+* **Optional WireGuard transport:** with the hub on, the agent API is reachable only through
+  a WireGuard tunnel, on top of mTLS ([WireGuard transport](../wireguard/index.md)).
 * **Rotation:** certificates last 90 days and rotate 30 days before expiry with a new key.
   A device that was offline past expiry may still renew for 180 days: the handshake proves
   possession of the key and the serial must still be the registered one. This exception
