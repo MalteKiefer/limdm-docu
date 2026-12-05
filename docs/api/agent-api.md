@@ -69,7 +69,7 @@ A body above the limit ends the JSON decoding, so it answers `400`, not `413`.
 | `POST /api/v1/network-cert` | device | 64 KiB | `{"csr"}` → `{"device_id", "cert"}`: EAP-TLS certificate from the network CA, only when an EAP-TLS network profile applies to the device; 5 per 10 minutes and device. See [Network profiles](../security/network.md#device-certificates-for-eap-tls). |
 | `GET /api/v1/agent-packages/{version}/{file}` | device | | agent package of a release that is not blocked; the file must be listed in the release's `SHA256SUMS` |
 | `GET /api/v1/artifacts/{sha}` | device | | an uploaded package or script of an artifacts item ([Uploaded packages](../console/software/packages.md)); 10 per 10 minutes and device |
-| `GET /api/v1/catalog/icons/{id}` | device | | catalog app icon (PNG) |
+| `GET /api/v1/catalog/icons/{id}` | device | | catalog app icon (PNG) of an enabled app the device's tenant may see; 300 per 10 minutes and device across all icons |
 | `GET /api/v1/catalog/search?q=` | device | | Flathub search through the server; 30 per 10 minutes and device, cached for an hour |
 | `GET /api/v1/catalog/flathub-icon?u=` | device | | Flathub icon proxy, only `dl.flathub.org` and PNG; 300 per 10 minutes and device, cached |
 | `POST /api/v1/shell/{session}` | device | stream | remote shell relay, only for the device of the session. See [Remote shell relay](#remote-shell-relay). |
@@ -99,7 +99,12 @@ The request carries `agent_version`, `arch`, the hashes of what the agent alread
 `command_key` (the pinned command key). `status_hash` leaves out small changes (free space
 within 5 % of a volume, SSO confirmations on the same day), so the full `status` is sent
 only when something relevant changed; the compliance detail of a pending reboot names the
-date since when, not a running duration.
+date since when, not a running duration. In `status`, `apps` holds the catalog state of each
+app (`id`, `installed`, `via`, `error`); since 0.46.0 an entry with `user` is the state of a
+per user install for that local account.
+
+Since 0.46.0 the server compresses a larger answer with gzip when the request accepts it
+(`Accept-Encoding: gzip`, which agents send).
 
 The response carries:
 
@@ -113,7 +118,7 @@ The response carries:
 | `server_time` | always |
 | `recovery_rotate` | escrowed recovery keys that were viewed and must be replaced |
 | `branding` | company name and logo of the device's tenant, when `branding_hash` differs ([Customer branding](../development/brand.md#customer-branding)) |
-| `catalog` | the self service app catalog, when `catalog_hash` differs; every app and remote carries `signature` (command key over `limdm-catalog-app-v1` or `limdm-catalog-remote-v1` and the signed fields, [Agent channel](../concepts/agent-channel.md#agent-channel)) |
+| `catalog` | the self service app catalog, when `catalog_hash` differs; every app and remote carries `signature` (command key over `limdm-catalog-app-v1` or `limdm-catalog-remote-v1` and the signed fields, [Agent channel](../concepts/agent-channel.md#agent-channel)). `apps` are the device's apps with the mode of the winning catalog entry and `catalog`, its name (display only, not signed). Since 0.46.0 `users` holds one section per local account (`username`, `apps`, `requests`) with the apps of [per user catalogs](../console/software/catalogs.md#per-user-apps) that are stronger than the device's; the server sends it only to agents 0.46.0 and newer (release candidates such as 0.46.0-rc1 count) and hashes what the agent gets. The agent takes a section only for an account on the signed device user list (`signed_users`); a section of any other account is dropped and reported as refused, since usernames are not signed. Requests carry `user` |
 | `signed_data`, `signed_users` | the server signs catalog entries and the user list; `signed_users` is `{"users", "signature"}`, the list as saved (signature over `limdm-users-v1`, the device ID and the list), of which `users` may be a subset |
 | `fallback_dns` | the server setting that allows public DNS over HTTPS when the system resolver fails |
 | `command_key` | always: the public command key (hex) |

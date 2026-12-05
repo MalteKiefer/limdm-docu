@@ -57,9 +57,13 @@ Details: [Reporting vulnerabilities](/security/reporting/).
   desktop login. See [Single sign on](/security/sso/) and
   [Desktop login](/installation/desktop-login/).
 * **Directory** sync via SCIM 2.0 or the Google Directory API. See [Directory](/concepts/directory/).
-* **Software store** in the desktop app: a curated catalog from Flathub and vendor
-  repositories, requests for other apps and approval in the console. See
-  [Software catalog](/console/software/).
+* **Software store** in the desktop app: curated apps from Flathub and vendor repositories
+  (for example Tailscale, Mullvad, NetBird), requests for other apps and approval in the
+  console. Several catalogs per tenant, each assigning apps as available, on request or
+  required to all devices, devices, blueprints, tags, device users or directory groups; on a
+  device the strongest mode wins. User and group targets install the app as a Flatpak in that
+  user's home. See [Software catalog](/console/software/) and
+  [Catalogs](/console/software/catalogs/).
 * **Notifications** to email, Slack, Discord and signed webhooks. See
   [Notifications](/operations/notifications/).
 * **Disk encryption recovery keys** created on the device with the user's passphrase,
@@ -110,6 +114,9 @@ rpm packages, a tar.gz or the container image ([Installation](/installation/#sup
   plain text on the device (0600, root only).
 * SUSE support, TPM binding and printers are not yet verified on real SUSE, TPM and CUPS
   systems.
+* Per user catalog apps need agent 0.46.0 or newer and space in the user's home (runtimes
+  go to the system installation); homes on NFS are not recommended. They are best effort:
+  the user owns the user installation and can change its remotes.
 
 ### Source
 

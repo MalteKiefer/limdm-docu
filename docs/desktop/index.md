@@ -61,7 +61,7 @@ style of GNOME Settings (GTK 4, libadwaita 1.4) with these pages:
 | Page | |
 |---|---|
 | Overview | state, who manages the device, last sync, **Sync Now**, open tasks such as a missing recovery key |
-| Software | the company catalog: install, remove or request apps ([Software catalog](../console/software/index.md)) |
+| Software | the company catalog: install, remove or request apps ([Software catalog](../console/software/index.md)); apps of a [per user catalog](../console/software/catalogs.md#per-user-apps) show **Only for you** and install into the user's home |
 | Compliance | every check with its result, grouped by failing, exceptions, not applicable and passed |
 | Blueprint | every setting (declaration) of the blueprint in force, secrets masked |
 | Certificates | CA certificates IT installed, with subject, issuer, validity and fingerprint |

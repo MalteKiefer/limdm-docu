@@ -47,8 +47,8 @@ sidebar_position: 10
   change ([Command key](../operations/key-rotation.md#command-key)).
 * **Signed declarations.** Everything else a device acts on as root is signed with the same
   key when an admin saves it, never when it is delivered: library items (name, type,
-  payload), catalog apps (ID, name, mode, sources with their package repositories, detect
-  names), managed Flatpak remotes and the user list of each device (bound to the device,
+  payload), catalog apps (ID, name, sources with their package repositories, detect names,
+  and the mode of each catalog entry; one signature per entry), managed Flatpak remotes and the user list of each device (bound to the device,
   with the admin flags). The server checks the signature before it delivers anything and
   leaves out what fails, with an error in its log. The agent checks catalog apps, remotes and
   the user list again with its pinned key once the server announces that it signs them
@@ -64,12 +64,16 @@ sidebar_position: 10
   entry (the database clock in microseconds, so it keeps growing after a restore). The agent
   keeps the highest number it accepted per app, remote and user list and refuses a lower
   one, so an older signed state written back into the database (an earlier repository, a
-  revoked admin flag) is not applied again. Not covered: a deleted catalog entry written
-  back with its old signature on a device that never saw a newer state of it.
+  revoked admin flag) is not applied again. All entries of an app carry the app's number and
+  are signed again at every change of the app or of one of its entries. Not covered: a
+  deleted catalog entry, or an older state of an app, written back with its old signatures
+  on a device that never saw a newer state of it. Catalog targets, the catalog an entry
+  belongs to, which entry wins on a device and the usernames of per user sections are not
+  signed; the agent takes a per user section only for an account on the signed user list.
 
   Whoever can only write to the database cannot make a device run, install or trust anything
   an admin did not sign. They can still change which signed items and apps reach which
-  device (blueprint assignment, approved app requests), stop delivery (a broken signature
+  device (blueprint assignment, catalog targets, approved app requests), stop delivery (a broken signature
   withholds the entry), and change what grants nothing on a device: summary, category and
   icon of apps, branding, the store switches (which only restrict), risk exceptions (which
   only exclude compliance checks), the public DNS fallback switch (TLS to the pinned CA still

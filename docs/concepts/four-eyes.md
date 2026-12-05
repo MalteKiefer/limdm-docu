@@ -29,9 +29,12 @@ itself. With the setting off everything runs directly.
   compliance and so on) are saved directly. Assigning an approved item to a blueprint needs
   no further approval.
 * **Uploaded packages:** an upload becomes installable only after approval.
-* **Software catalog:** apps that are required or bring a vendor package repository.
-  **Approve for everyone** of a software request is refused (409) when it would unpause such
-  an app or open a request only app with a vendor repository.
+* **Software catalogs:** saving an app that brings a vendor package repository or that a
+  catalog holds as required (`catalog.save`); saving a catalog that adds an app as required
+  or raises one to required, adds an app with a vendor repository, or changes its targets or
+  sharing while it holds such an app (`catalog.assign`). The same applies to **Approve for
+  everyone**, approving a request into a catalog and adding from Flathub. A catalog request fails when the catalog changed after it was filed
+  ([Catalogs](../console/software/catalogs.md#four-eyes)).
 * **Accounts and tokens:** adding an administrator, every change of an administrator account
   and every role change, resetting a local administrator's credentials, and admin API
   tokens.
@@ -81,7 +84,8 @@ Before an approval runs, the server checks again:
 
 A request belongs to the tenant the requester works in: a tenant account's tenant, or the
 tenant a global administrator views; in the all tenants view the tenant of the device or
-account concerned. Requests that act for the whole installation (settings, the catalog,
+account concerned. Requests for catalogs and apps belong to their tenant, those of the
+Default tenant to no tenant. Requests that act for the whole installation (settings,
 global accounts and tokens, library items of the all tenants view) belong to no tenant:
 tenant accounts cannot read them, and they are decided in the all tenants view only. An
 approval is refused when its content names another tenant than the one it was filed in.

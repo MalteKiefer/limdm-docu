@@ -37,6 +37,10 @@ checks them) and `LICENSE` into `docs/`, `internal/server/openapi.json` and the 
 Swagger UI (`internal/server/web/static/vendor/swagger-ui`) into `static/api/`. Run
 `npm run build` afterwards.
 
+Release checklist: every docs pull request for a release runs the sync against a checkout of
+the release tag (`git checkout v<version>` in the product), so `docs/changelog.md`,
+`static/api/openapi.json` and the API reference match the released server.
+
 Everything else under `docs/` is written here. The pages were imported from the product's
 former `docs/` folder, split into one topic per page; the library field references and the
 check catalog were generated from the product code (payload schemas and

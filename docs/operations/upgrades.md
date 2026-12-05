@@ -14,6 +14,107 @@ new version runs.
 With several instances upgrade one at a time, unless the release notes ask for a full stop
 ([Upgrades](../installation/high-availability.md#upgrades)).
 
+### Upgrading to 0.46: software catalogs {#catalogs-046}
+
+0.46.0 moves the mode and the blueprint scope of every app into
+[catalogs](../console/software/catalogs.md). Migration 15 runs once and keeps what each device
+gets: apps, modes and signatures stay the same, except for apps scoped to several tenants
+(step 5)
+([From apps with mode and scope](../console/software/catalogs.md#from-apps-with-mode-and-scope)).
+
+1. Check that the backup before the upgrade exists and keep it until 0.46 is final: it is the
+   way back ([Rollback to 0.45](#rollback-045)). The packages make it when backups are
+   configured; with Docker run it by hand ([Before upgrades](backup/schedules.md#before-upgrades)).
+2. Upgrade every server instance before anyone edits software. A 0.46 server no longer
+   maintains the app signature 0.45 reads, and leaves out apps an older instance changed
+   until they are saved again (logged as `catalog app changed by an older server, save it
+   again`). While 0.45 and 0.46 instances run side by side, an agent downloads its whole
+   catalog again each time it reaches an instance of the other version: keep that window short.
+3. Submit again the pending app approvals that had a mode or scope: the migration expires
+   them (audited).
+4. Update API clients (**Breaking**):
+   * `POST /api/v1/software/apps` and `PUT /api/v1/software/apps/{id}` answer 400 to a body
+     with `mode` or a non empty `scope`.
+   * Items of `GET /api/v1/software/catalog` no longer carry `mode` and `scope`; the mode is
+     per catalog in `catalogs[].mode` (`id`, `name`, `mode`).
+   * Items of `GET /api/v1/software/requests` carry `catalog_id` and `catalog`.
+   * `POST /api/v1/software/flathub`, `approve-all` and approving a request for a Flatpak
+     outside the catalog need `catalog` (400 `choose a catalog`).
+
+   See [Endpoints](../api/endpoints.md).
+5. Search the server log of the first start for `migration 15: app of several tenants kept
+   private to the default tenant`. Each line names an app whose scope named blueprints of
+   several tenants without a shared blueprint (deleted blueprints do not count): it no longer reaches the devices of those tenants until a
+   global admin shares it and adds it to their catalogs, or creates a copy in each tenant
+   ([From apps with mode and scope](../console/software/catalogs.md#from-apps-with-mode-and-scope)).
+   Required apps among them (VPN or endpoint clients) need this first.
+6. Per user apps need agent 0.46.0. Older agents get the device's apps as before; the device
+   page shows that the user section is not delivered.
+
+Do not rotate the command key until 0.46 is final: after a rotation the old app signatures
+0.45 reads no longer verify.
+
+#### Rollback to 0.45 {#rollback-045}
+
+The rollback is a restore of the backup made before the upgrade:
+
+1. Decide the pending `catalog.assign` requests, or note them: they do not exist after the
+   restore.
+2. Stop every instance, install 0.45 and restore the archive into an empty database with
+   `-replay` ([Restore an archive](backup/restore.md#restore-an-archive)).
+3. `restore` prints the audit entries written after the backup that it did not apply. Every
+   catalog, app and request decision made on 0.46 (`catalog.*`) is among them: repeat on 0.45
+   what you need.
+
+Upgrading again later is an ordinary upgrade: the restored database has no migration 15, so
+it runs again with the data of 0.45.
+
+An in place rollback (0.45 on the 0.46 database) starts, because the schema changes of 0.46
+(migrations 14 to 16, the catalog tables and the new columns such as `app_signature`) only add
+tables and columns and reset a column default, but 0.45 ignores catalogs and reads the old app
+columns. Use it only when
+the restore is not possible, and expect:
+
+1. Apps created on 0.46 carry a scope that matches no blueprint, so 0.45 delivers them nowhere.
+   Delete them on 0.45, or set their scope before you save them: saved with an empty scope
+   they reach every device of every tenant.
+2. Entries removed or lowered on 0.46 come back with the mode from before the upgrade; apps
+   added to catalogs on 0.46 lose those catalogs.
+3. Apps changed on 0.46 drop from their devices until they are saved again on 0.45.
+4. After a command key rotation on 0.46, 0.45 drops every app.
+5. Pending `catalog.assign` requests fail on 0.45 (HTTP 500): decide them before rolling back.
+
+Apps created on 0.46 have no old signature, apps changed on 0.46 a newer `updated_at` than
+migration 15:
+
+```sql
+SELECT slug, name, signature = '' AS created_on_046, updated_at FROM catalog_apps
+ WHERE signature = '' OR updated_at > (SELECT applied_at FROM schema_migrations WHERE version = 15);
+```
+
+An agent installed by hand below 0.46.0 on a device with read only stores or only managed
+remotes removes the per user apps at its next cycle.
+
+#### Upgrading again after an in place rollback {#reupgrade-046}
+
+Migration 15 ran already and does not run again. After the second upgrade:
+
+1. Apps added on 0.45 are in no catalog and reach no device: add them to catalogs.
+2. Mode and scope changes made on 0.45 are lost: carry them into the catalogs by hand.
+3. Apps saved on 0.45 are left out (`catalog app changed by an older server, save it
+   again`). A catalog that holds such an app refuses saves and deletion with 409 and names
+   the app and its catalogs. Save the app on 0.46 in full: the entries that no longer verify
+   are removed from their catalogs (audited as `catalog.save`). Then add the app to those
+   catalogs again, with four eyes where the rules ask for it.
+
+Instead of these steps you may restore a backup made on 0.46 before the rollback, when nothing
+done on 0.45 needs to be kept.
+
+#### Agents after a downgrade
+
+An agent downgraded below 0.46.0 and upgraded again forgets which apps it installed per user
+(`user_installed`): such a per user copy then counts as a device install.
+
 ### Upgrading to 0.40 through 0.45
 
 * **0.41.0:** API tokens end with their creator: a token works only while the account that

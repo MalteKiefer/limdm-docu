@@ -17,3 +17,7 @@ People and groups come from SCIM 2.0 or Google Workspace ([Directory](../console
   without a directory entry are not affected.
 * Directory groups can grant console roles and limit helpdesk and auditor accounts to the
   devices of their members ([Roles and permissions](../console/roles.md#roles-and-permissions)).
+* Directory groups can be targets of [software catalogs](../console/software/catalogs.md#tenants-and-shared-catalogs).
+  A tenant admin sees and targets the groups with an active member bound to a desktop user
+  of the tenant's devices. Tenant admins edit those user lists themselves, so adding an
+  address there shows that person's group memberships to the tenant admin.

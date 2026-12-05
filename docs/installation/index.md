@@ -57,8 +57,13 @@ Architectures: amd64 and arm64. Feature differences per device family:
 | 5432 | PostgreSQL | the server only; prefer the unix socket |
 
 Outbound: HTTPS to the OIDC provider, Google Directory API (if used), GitHub
-(`LIMDM_RELEASE_REPO`, agent releases), the geolocation service (only if turned on),
-notification targets, and the syslog target (`LIMDM_SYSLOG`).
+(`LIMDM_RELEASE_REPO`, agent releases), Flathub (`flathub.org` for the app search, app
+metadata and the lookup of requested apps, `dl.flathub.org` for icons), the geolocation
+service (only if turned on), notification targets, and the syslog target (`LIMDM_SYSLOG`).
+The server honours `HTTPS_PROXY` and `NO_PROXY` for these calls. Without access to Flathub
+(egress allowlist, air gapped) the app search and adding from Flathub fail, requests for apps
+outside the catalog show **Flathub not reachable** and icons stay empty; apps with their own
+sources and uploaded icons work as before.
 
 ## Files
 
@@ -103,7 +108,8 @@ admin network), run the server as an unprivileged sandboxed service, keep the ho
 * Linux host with a public DNS name, for example `mdm.example.com`.
 * PostgreSQL 15 or newer. Local via unix socket, or remote with `sslmode=verify-full`
   (the server refuses remote connections without certificate verification).
-* Outbound HTTPS for the OIDC provider and, if used, the Google Directory API.
+* Outbound HTTPS for the OIDC provider, Flathub for the software catalog and, if used, the
+  Google Directory API.
 
 One instance is enough for most fleets. For several instances behind a load balancer see
 [High availability](high-availability.md).

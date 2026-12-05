@@ -26,14 +26,15 @@ variable is switched off again later.
 
 * **Tenant 1, Default**, owns everything from before tenants existed and the objects global
   administrators create in the global view. It cannot be disabled.
-* **Owned by one tenant**: devices, enrollment tokens, library items, blueprints, risk
-  exceptions, approvals, network certificates, device events, compliance history and the
-  tags on its devices.
+* **Owned by one tenant**: devices, enrollment tokens, library items, blueprints, software
+  catalogs and catalog apps, risk exceptions, approvals, network certificates, device
+  events, compliance history and the tags on its devices. Catalogs and apps of the Default
+  tenant can be shared with every tenant ([Catalogs](../console/software/catalogs.md#tenants-and-shared-catalogs)).
 * **Tenant or global**: console users (OIDC and local), API tokens and notification
   channels. A NULL tenant means global.
 * **Global only**: server settings (listeners, OIDC, password policy, four eyes, retention,
   remote shell, privacy), the CA and signing keys, the directory (SCIM, Google Workspace,
-  role mappings), the software catalog and Flatpak remotes, agent releases, the network CA
+  role mappings), Flatpak remotes and the store settings, agent releases, the network CA
   and its CRL, and the Prometheus metrics.
 
 ## Global administrators (super admins)
@@ -69,12 +70,13 @@ A tenant admin works like an admin of a single company install, limited to the t
 devices, commands, remote shell, compliance and its history, risk exceptions, blueprints,
 library items, enrollment tokens, users, approvals, audit log and exports, API tokens,
 notification channels (the only tab of **Settings** they see), network certificates of
-their devices, and **Company** for the branding. Helpdesk and auditor accounts of a tenant
+their devices, **Company** for the branding, and under **Software** the catalogs, apps and
+requests of the tenant ([Catalogs](../console/software/catalogs.md#tenants-and-shared-catalogs)). Helpdesk and auditor accounts of a tenant
 can be limited further with device scopes ([Console users and roles](../console/roles.md#console-users-and-roles)).
 A tenant admin works only on what belongs to the tenant: shared items and blueprints of
 Default are readable, never writable.
 
-Every other page answers 403: Directory, Agents, Software, the other settings tabs
+Every other page answers 403: Directory, Agents, Flatpak remotes and store settings, the other settings tabs
 (including the **Keys** card), the network CRL and its token, Tenants, **Verify whole
 chain** on the audit log (the chain is global), and pages added later until they are made
 tenant aware.
@@ -144,7 +146,8 @@ then disable it.
 * Four eyes requests belong to the tenant the requester works in (a global administrator's
   current view; in the all tenants view the tenant of the target device or account). They
   are decided by an admin of that tenant or a global administrator. Requests that act for
-  the whole installation (settings, global accounts and tokens, the catalog) belong to no
+  the whole installation (settings, global accounts and tokens, catalogs and apps of the
+  Default tenant) belong to no
   tenant and are decided in the all tenants view only
   ([Four eyes approval](four-eyes.md#tenants)).
 * Saved views, report schedule channels and notification channel names are separated per
@@ -172,7 +175,8 @@ called `firewall`, and a name another tenant uses is neither refused nor reveale
   its tenant while that tenant exists; versions saved before 0.27.0 carry no tenant and
   restore into Default.
 * A CA per tenant (device CA or network CA) is not supported.
-* Directory, SSO and the software catalog are per installation. Directory group role
+* Directory, SSO, Flatpak remotes and the store settings are per installation. App IDs are
+  unique across tenants, so an ID in use by another tenant is refused (409). Directory group role
   mappings create global accounts. A directory group assigned to a blueprint applies only to
   devices of that blueprint's tenant (or to all, for a shared blueprint of Default); devices
   of other tenants fall through to their default blueprint.
