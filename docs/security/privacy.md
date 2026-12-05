@@ -37,7 +37,10 @@ sidebar_position: 11
   Directory API (if configured), the compliance webhook and notification channels (if
   configured: Slack, Discord, webhook URLs, SMTP servers), the syslog target
   (`LIMDM_SYSLOG`), GitHub for agent releases, Flathub for the app catalog and the location
-  service (only when geolocation is on). Devices talk to the
+  service (only when geolocation is on). Flathub gets the search terms of admins and users,
+  the Flatpak IDs of catalog apps and of the apps users request, and the server's address,
+  never a user or device name. There is no switch to turn the Flathub calls off; block them
+  at the firewall if needed ([Outbound](../installation/index.md)). Devices talk to the
   LiMDM server, the identity provider during desktop login, their package repositories and
   the osquery repository. `/install.sh` downloads from GitHub and verifies the release
   signature before it installs.

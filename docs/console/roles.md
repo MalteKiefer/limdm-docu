@@ -48,7 +48,7 @@ groups claim (**Console roles from groups**, `group; role; tag,tag` per line;
 With multi tenancy, an account bound to a tenant reaches only tenant aware pages: the
 Overview, Devices, Compliance, Library, Blueprints, Enrollment, Audit log, Approvals,
 Users, Settings (Notifications only), API tokens, Network certificates of its devices,
-Company and Help. Everything global answers 403: Directory, Agents, Software, the other
+Company and Help, and under Software the catalogs, apps and requests of its tenant. Everything global answers 403: Directory, Agents, Flatpak remotes and store settings, the other
 settings tabs and the Keys card, Tenants, the CRL token and **Verify whole chain**.
 
 Global administrators (accounts without a tenant) see all tenants, switch between them

@@ -1,7 +1,7 @@
 ---
 title: "Flatpak remotes and store policy"
 description: "Manage Flatpak remotes and the store policy of the desktop app."
-sidebar_position: 3
+sidebar_position: 4
 ---
 
 # Flatpak remotes and store policy
@@ -46,9 +46,36 @@ either way.
 
 AppImages are not supported on purpose: no signature checks, no updates, no central removal.
 
+## Per user apps
+
+Apps from [per user catalogs](catalogs.md#per-user-apps) change the store policy only in
+these points:
+
+* The filter of a remote (`/etc/flatpak/limdm-<remote>.filter`) is one file for the system
+  and all users. It allows the device's apps and the per user apps of every user of the
+  device; every local account can read it. The users' remotes use the same file.
+* Per user limits apply only while the stores are read only or only managed remotes count.
+  The agent then allows in each user's installation the device's apps, the apps of that
+  user's own section and the apps it installed for that user; another user's per user app
+  counts as outside the catalog. An app the agent installed for a user stays when the
+  catalog no longer reaches the user.
+* The agent runs `flatpak --user` as that user to read, install and set up remotes. The user
+  owns that installation and can change its remotes or filter: per user restrictions and
+  required per user apps are best effort.
+* `flatpak --user` gets the agent's proxy only when no proxy URL carries credentials, since a
+  user could read them from the process. Otherwise it runs without a proxy, and a failed
+  install says that the proxy was left out. Where devices reach Flathub only through a proxy,
+  give per user installs a proxy without credentials (for example one that allows the
+  devices by address).
+* A per user install puts a missing runtime into the system installation, but never updates
+  a runtime that is there already: runtimes are updated with the other system Flatpaks.
+* When a remote no longer needs a filter (filter off, remote blocked or no longer catalog
+  only), its filter file is not deleted but allows every app. A user remote the agent could
+  not reach in that cycle (home not mounted) still points to a valid file.
+
 ## Audit
 
 Saving and deleting apps, settings and every request decision are in the audit log
-(`catalog.*`, an approval with install as `catalog.request.approve+install`); requests also
+(`catalog.*`, catalog changes as `catalog.assign` and `catalog.drop`, an approval with install as `catalog.request.approve+install`); requests also
 record the user and their note. Installs and removals on a
 device are device events.

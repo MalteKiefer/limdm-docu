@@ -20,7 +20,7 @@ the user also has an active local session (root is always allowed).
 | `limdm messages` | the last 10 messages from IT, also those shown at login because nobody was signed in when they were sent |
 | `limdm log [-n 50]` | latest entries of the agent log; only at the device itself (over SSH it exits with an error that points to `journalctl`; root gets the lines) |
 | `limdm sync` | request a quick check in now; exits non zero and says the agent is still busy when a cycle has been running for minutes |
-| `limdm software list` (alias `limdm software`, `limdm apps`, `ls`) | catalog apps with mode and state |
+| `limdm software list` (alias `limdm software`, `limdm apps`, `ls`) | catalog apps with mode and state, including the [per user apps](../console/software/catalogs.md#per-user-apps) of the user who runs it, marked as only for you. Run as root it shows the device's apps only |
 | `limdm software install APP`, `limdm software remove APP [--with-dependents]` | install or remove an app the catalog offers (ID or name). A removal that would take other packages along is refused and names them; `--with-dependents` removes them too |
 | `limdm software request APP [--note TEXT]` | ask IT for a catalog app in request mode |
 | `limdm software search QUERY` | search Flathub for apps outside the catalog |
