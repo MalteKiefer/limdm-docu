@@ -60,7 +60,8 @@ loss) and is repeated: create users and directories only when they are missing, 
 * **Interpreter:** the first line names it. The editor prefills `#!/bin/sh`, and that line is
   part of the signed text. A script needs at least one command after it; the server
   refuses one with only the interpreter line ("The script has no commands after the
-  interpreter line."). The agent checks that the interpreter exists and reports
+  interpreter line."). Comment lines (starting with `#`) and blank lines do not count as
+  commands, so a body of only `#!/bin/sh` and `# todo` is refused too. The agent checks that the interpreter exists and reports
   "interpreter /bin/bash missing" instead of failing obscurely. Alpine and Void have no bash
   by default; use `/bin/sh`.
 * **Containment:** on systemd devices each hook runs as a transient unit (`systemd-run
@@ -146,10 +147,12 @@ variable (`PARAM_<NAME>`), but:
   with `allow_scripts` on, and audits the fetch (names and versions, no values). The agent
   aborts when a version differs from the signed one, keeps the values in memory only and
   removes every value from the output before reporting it.
-* **Gone before removal:** when the secret variables of an uninstall hook no longer exist
-  (deleted, or changed after the app left the catalog), the agent skips the hook, removes the
+* **Gone before removal:** the server serves secret variables only for an app in the
+  device's catalog. When an app with secret variables leaves the catalog (unassigned from the
+  device or deleted), its uninstall hook is therefore always skipped: the agent removes the
   package and reports "removed {name}, its uninstall script was skipped: the secret params
-  of this app are not available".
+  of this app are not available". The same happens when the secret variables were deleted or
+  changed. Cleanup that needs a secret is done by hand.
 
 Limits: whoever controls the server or holds the session key can read the values, a hook can
 still leak a value on purpose, and the output filter catches exact matches only (not a
