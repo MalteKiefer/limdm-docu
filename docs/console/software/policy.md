@@ -42,9 +42,82 @@ either way.
 * **GNOME Software and KDE Discover are read only.** A polkit rule
   (`/etc/polkit-1/rules.d/60-limdm-store-readonly.rules`) refuses installing, removing and
   repository changes through PackageKit and Flatpak for users. The agent runs as root and is
-  not affected. The desktop app shows a note that software comes from the catalog.
+  not affected. The desktop app shows a note that software comes from the catalog. What the
+  lock covers and where it ends: [Store lock](#store-lock).
 
 AppImages are not supported on purpose: no signature checks, no updates, no central removal.
+
+## Store lock
+
+**Stores read only** (`stores_read_only`) is the store lock. While it is on:
+
+* **Stores and PackageKit.** The polkit rule `/etc/polkit-1/rules.d/60-limdm-store-readonly.rules`
+  denies users installing, removing, downgrading and repository changes through GNOME
+  Software, KDE Discover, PackageKit, snapd, dnf5daemon, rpm-ostree, aptdaemon,
+  software-properties, synaptic, Flatpak and pamac (AUR builds off). polkit 0.105 (Ubuntu
+  22.04, Mint 21, Debian before 12) gets the same list as a `.pkla` file. polkit stops users
+  only: root, and so `sudo`, always passes it. The actions of Mint's mintinstall and
+  mintupdate are not verified on a device yet.
+* **Firmware.** Every fwupd action (`org.freedesktop.fwupd.*`) is denied to users: no
+  remotes such as LVFS testing, no configuration changes, no firmware install, downgrade or
+  approval, no BIOS settings. LiMDM has no firmware deployment of its own: IT installs
+  firmware with an [IT script](../../library/system/scripts.md) (`fwupdmgr update`, it runs as root)
+  or at the device. Pending firmware updates show in the check `firmware.updates` (level 2).
+* **Package managers, also with sudo.** The agent installs guards that refuse transactions
+  it did not start:
+
+  | Package manager | Guard |
+  |---|---|
+  | dnf 4 (Fedora, RHEL family) | plugin `limdm_lock.py` with `/etc/dnf/plugins/limdm_lock.conf` |
+  | dnf5 (Fedora 41 and later) | `/etc/dnf/libdnf5-plugins/actions.d/limdm-lock.actions` |
+  | apt (Debian, Ubuntu) | `/etc/apt/apt.conf.d/50limdm-lock` (`DPkg::Pre-Invoke`) |
+  | pacman (Arch, Manjaro) | `/etc/pacman.d/hooks/00-limdm-lock.hook` (`PreTransaction`, `AbortOnFail`) |
+  | zypper (openSUSE) | none, detection only: commit hooks cannot abort a transaction |
+  | xbps (Void) | none, detection only (needs socklog) |
+  | rpm-ostree (Silverblue, Kinoite) | none: polkit stops users, `sudo rpm-ostree install` is detected only |
+  | apk (Alpine) | none, no detection |
+  | snap (Ubuntu) | none for root: polkit stops users, `sudo snap install` is neither stopped nor detected |
+
+  The apt, pacman and dnf5 guards call `/usr/libexec/limdm/pkg-guard`, the dnf 4 plugin makes
+  the same check itself. A transaction passes when the lock is off, when it carries the token
+  of a running agent job, or when it runs in the distribution's automatic update unit
+  (`apt-daily-upgrade.service`, `dnf-automatic`, `dnf5-automatic`), so devices without an OS
+  update rule keep their security updates. Otherwise it stops with `Software is installed
+  through LiMDM on this device (store lock). Ask IT.` A guard removed or changed by someone
+  else is restored at the next agent cycle and reported; new guard content from an agent
+  update is written without a report. While IT allowed the uninstall in the console, the
+  guards are off so the agent's removal passes.
+* **Detection.** The agent reads the package history (dnf and dnf5 history, apt
+  `history.log` and `dpkg.log`, zypper history, `pacman.log`, xbps through socklog) and
+  reports every transaction it did not make as the device event `package transaction outside
+  LiMDM by <user>: <action> <packages>`. A transaction counts as the agent's only inside one
+  of its run windows, without a user in the record and without a sudo call of the tool in that
+  window; a `sudo dnf install` during an agent run is reported. What no history records
+  (`rpm -i`, `dpkg --log=/dev/null`, history switched off) shows as a package new or changed
+  in the inventory: the event names the action `install (no history)` or `change (no
+  history)` and the user `unknown`. On ostree the layered packages of rpm-ostree are compared.
+  Packages are not rolled back.
+* **Tamper reports.** Package transactions outside LiMDM and restored guards count as tamper
+  attempts: the device page shows the tamper notice, the audit log an `agent.tamper` entry,
+  and the `device.tamper` notification and webhook go out.
+* **Compliance.** The check [`store.sudo`](../../compliance/checks.md#storesudo) fails while
+  local users that LiMDM does not manage as admins can reach root.
+
+The agent's own jobs, uploaded artifacts, IT scripts and agent updates pass the guards. The
+support shell from the console does not: it is bound by the lock like any root shell, so IT
+installs through the catalog or an IT script.
+
+Limits: the lock holds against users without root; keep `store.sudo` passing. Root can
+remove the guards, skip them with one flag (`dnf --noplugins`, `apt -o DPkg::Pre-Invoke::=`,
+`pacman --hookdir`), call `rpm` or `dpkg` directly or edit the history before the agent reads
+it; detection still sees most of that through the history or the inventory. The dnf5 guard
+needs `libdnf5-plugin-actions` with `raise_error` (dnf5 5.2); without it dnf5 is detection
+only. A root login without sudo during an agent run is not told apart from the agent. Not
+covered at all: `sudo snap install`, system Flatpak installs from an added remote, apk on
+Alpine, and installs in user space (toolbox and distrobox containers, AppImage, user Flatpak
+outside the catalog filter, binaries in the home directory); `noexec` on `/home` or
+application allowlisting are the controls for those. See
+[Troubleshooting](../../operations/troubleshooting.md).
 
 ## Per user apps
 
