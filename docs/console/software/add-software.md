@@ -14,7 +14,8 @@ and custom installs are IT tasks, and the console says so.
 ## Step 1: What do you want to install?
 
 On top, **Search Flathub** ("for example Zoom"). An app that is in your library already shows
-first: "{name} is already in your library.", and **Change who gets it** opens it. Below the search,
+first: "{name} is already in your library.", and **Change who gets it** opens that app in the
+stepper on the step **Who gets it?**. Below the search,
 under **Or choose where it comes from**, five cards:
 
 | Card | Creates | Root risk |
@@ -75,6 +76,11 @@ ID is generated from the name and can be changed under **Advanced**, together wi
 detection names. Global admins choose the tenant and whether the app is shared
 ([Tenants and shared catalogs](catalogs.md#tenants-and-shared-catalogs)).
 
+When another app already has the ID, saving goes back to the step with the ID (**Name**, or
+**Where does it come from?** for Flathub and distribution packages), opens **Advanced** and
+says at the ID field "Another app already uses this ID. Enter a different ID or open the
+existing app.", next to the link **Open the existing app**.
+
 ## Who gets it?
 
 Every catalog of the tenant is listed with its targets; choose a mode per catalog
@@ -101,7 +107,8 @@ catalogs reach nobody) and shows:
 * the family matrix (**Systems**) with the reason for every family that does not get the
   app: "no: no package name", "no: no fitting file", "no: architecture does not fit", "no:
   image based system, Flatpak only", "no: agent older than 0.49";
-* "Needs agent 0.49 or newer on N devices." when target devices run an older agent;
+* "N devices skip the software: their agent is older than 0.49." when target devices run an
+  older agent;
 * how many target devices do not allow scripts (root risk apps only);
 * hooks collapsed to line count and SHA-256 (the approver sees them in full);
 * hints from the script check ([Lint warnings](hooks.md#lint-warnings)); they never block.
@@ -149,4 +156,5 @@ into a root risk app.
 ## Who may add software
 
 Admins and [software managers](../roles.md#software-manager) of the tenant; auditors see the
-pages read only.
+pages read only. Software managers cannot use shared catalogs: they neither save an app into
+one nor create or edit shared catalogs and shared apps; that is for global admins.

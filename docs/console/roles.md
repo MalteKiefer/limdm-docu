@@ -28,13 +28,15 @@ its tenant without admin rights:
 |---|---|
 | Sees | Overview, Devices (read), Compliance (read) and under Software the catalogs, apps, files, requests and preview counts of its tenant |
 | Changes | catalogs, their apps and targets, apps, [Add software](software/add-software.md), uploads, hooks, variables and secret variables, decisions on requests, all within its tenant |
-| Approves | `catalog.*` and `software.*` requests of **another** person in its tenant, never its own, nothing else |
+| Approves | `catalog.*`, `software.*` and `artifact.upload` requests of **another** person in its tenant, never its own, nothing else |
 | Not | the audit log, device commands, remote shell, logs, scripts, users, settings, tenants, Flatpak remotes and store settings |
 
 A [root risk app](software/add-software.md#root-risk-apps) changed by a software manager is
 approved by an admin or another software manager of the tenant, also when the tenant
 accepted the [single admin risk](../concepts/tenants.md#single-admin-risk). A global software
-manager (without a tenant) works on the Default tenant and may share its apps. API tokens can
+manager (without a tenant) works on the Default tenant only. Shared catalogs and shared apps
+reach every tenant and stay with global admins: a software manager cannot create, edit or
+delete them or save an app into a shared catalog. API tokens can
 have the role too ([Tokens](../api/authentication.md#tokens)).
 
 Device commands of the helpdesk role (`helpdeskCommands` in `internal/server/web.go`, one

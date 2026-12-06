@@ -58,7 +58,9 @@ loss) and is repeated: create users and directories only when they are missing, 
 ## How a hook runs
 
 * **Interpreter:** the first line names it. The editor prefills `#!/bin/sh`, and that line is
-  part of the signed text. The agent checks that the interpreter exists and reports
+  part of the signed text. A script needs at least one command after it; the server
+  refuses one with only the interpreter line ("The script has no commands after the
+  interpreter line."). The agent checks that the interpreter exists and reports
   "interpreter /bin/bash missing" instead of failing obscurely. Alpine and Void have no bash
   by default; use `/bin/sh`.
 * **Containment:** on systemd devices each hook runs as a transient unit (`systemd-run
