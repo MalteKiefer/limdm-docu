@@ -13,8 +13,9 @@ and custom installs are IT tasks, and the console says so.
 
 ## Step 1: What do you want to install?
 
-On top, a Flathub search ("Which program? for example Zoom"). Below it, under **I have my own
-file or instructions**, five cards:
+On top, **Search Flathub** ("for example Zoom"). An app that is in your library already shows
+first: "{name} is already in your library. Change who gets it" opens it. Below the search,
+under **Or choose where it comes from**, five cards:
 
 | Card | Creates | Root risk |
 |---|---|---|
@@ -24,21 +25,24 @@ file or instructions**, five cards:
 | **Upload your own package file** | uploaded package files (kind `upload`) | yes |
 | **Custom install with a script** | an install script (kind `script`) | yes |
 
-Each card shows the families of your fleet it fits, with device counts. Root risk apps run
-code as root beyond what Flathub and the distribution ship. They follow stricter rules:
-[Root risk apps](#root-risk-apps).
+Root risk apps run code as root beyond what Flathub and the distribution ship. They follow
+stricter rules: [Root risk apps](#root-risk-apps).
 
 ## The steps per card
 
 | Card | Steps |
 |---|---|
 | Flathub, Distribution package | What, Source, Who gets it, Check and save |
-| Vendor source, Upload, Custom script | What, Source, Name, Who gets it, Extra instructions (optional), Check and save |
+| Vendor source, Upload, Custom script | What, Source, Name, Who gets it, Extra instructions, Check and save |
+
+Flathub and distribution apps get the step **Extra instructions** only through **Advanced:
+run scripts** on the review step (then five steps).
 
 **Next** is always clickable. When a step is incomplete, it jumps to the first invalid field
-and says why in plain words. Finished steps in the step bar are clickable, and the review step
-has **Change** next to every line. A link with `?step=` opens the first step that is still
-invalid, never a later one. Leaving the stepper with unsaved input asks first.
+and says why ("The name is missing."). Finished steps in the step bar are clickable, and the
+review step has **Change** next to every line. A link with `?step=` opens the first step that
+is still invalid, never a later one. Leaving the stepper with unsaved input asks first
+("Leave without saving?").
 
 The browser keeps a draft of the plain fields (name, sources, catalogs) for the tab, so a
 reload does not lose them. Hook bodies, param values and secret values are never stored in
@@ -46,29 +50,23 @@ the browser.
 
 ## Step 2: Where does it come from?
 
-* **Flathub:** name, summary and icon come from Flathub.
+* **Flathub:** **Flatpak ID** and name, filled from the search; summary and icon come from
+  Flathub.
 * **Distribution package:** with **Same name everywhere** checked, one field holds the name
-  for every family. Unchecked, one row per family of your fleet with its device count
-  ("Ubuntu, 42 computers"); **Show all families** under **Advanced** lists all six (debian,
-  fedora, suse, arch, alpine, void). An empty row means:
-
-  | Family | Empty row |
-  |---|---|
-  | suse | uses the Fedora name, as before 0.49 |
-  | arch, alpine, void | not offered on that family |
-
-  Apps created before 0.49 keep their Debian and Fedora names and the Fedora fallback for
-  SUSE, Arch and Alpine. Once an app has names per family, an empty family is not offered.
+  for every family. Unchecked, one row per family of your fleet with its device count; the
+  other families are under **Show all families**. An empty row means the app is not offered
+  on that family ("empty: not offered on {family}").
 * **Vendor source:** repository URL and signing key for Debian, Fedora and openSUSE, as
   described in [Vendor package repositories](index.md#vendor-package-repositories).
-* **Upload:** one drop zone for one or more files. The server decides the kind from the
-  content and explains a refusal ("This is a Windows file ..."). The result is a family
-  matrix; the console asks only what it cannot know: Fedora, openSUSE or both for an `.rpm`,
-  Arch or Void when a zstd package is ambiguous, and the architecture. Details:
+* **Upload:** "Drop files here or choose them", one or more files, "Up to N MB per file". The
+  server decides the kind from the content and explains a refusal. Each file then shows its
+  kind, families and architecture to confirm: Fedora, openSUSE or both for an `.rpm`, and the
+  architecture ("Detected by the server; please confirm."). Details:
   [Custom installs](custom-installs.md).
-* **Custom script:** an editor with `#!/bin/sh` prefilled (or **load from file**), an optional
-  check script ("exit code 0 means installed"), an optional uninstall script and the target
-  families. Details: [Hooks and variables](hooks.md).
+* **Custom script:** the install script in an editor with `#!/bin/sh` prefilled (or **Load
+  from file**) and an optional check script ("Check whether installed (exit code 0 means
+  installed)"). Pre, post and uninstall scripts follow on the step **Extra instructions**.
+  Details: [Hooks and variables](hooks.md).
 
 ## Step 3: Name
 
@@ -79,10 +77,10 @@ detection names. Global admins choose the tenant and whether the app is shared
 
 ## Who gets it?
 
-Every catalog of the tenant is listed with what it reaches ("Accounting: 12 people, 14
-computers"); choose a mode per catalog ([Apps and modes](catalogs.md#apps-and-modes)).
-**Do not assign yet** is fine: the review step then says "Nobody gets this yet. You can
-assign it later under Apps."
+Every catalog of the tenant is listed with its targets; choose a mode per catalog
+([Apps and modes](catalogs.md#apps-and-modes)) or leave it at **Not in this catalog**. No
+catalog at all is fine: the review step then says "Nobody gets this yet. You can assign it
+later under Apps."
 
 For root risk apps, **On request** is disabled ("Not possible for software with scripts or
 uploaded files"), and **Available** notes "Only on devices that allow scripts". The server
@@ -91,26 +89,26 @@ refuses On request for these apps too.
 ## Extra instructions (optional)
 
 Scripts that run before the installation, after it and before removal, plus variables and
-secret variables. Flathub and distribution apps reach this step through **Advanced: run
-scripts** on the review step; such an app becomes a root risk app. See
+secret variables. Any of them makes the app a root risk app. See
 [Hooks and variables](hooks.md).
 
 ## Check and save
 
-The review step speaks in sentences ("Zoom is installed automatically on 14 computers of
-Accounting. Not available on 3 Alpine computers.") and shows:
+The review step sums up who gets the app ("No device is reached yet." while the chosen
+catalogs reach nobody) and shows:
 
-* the family matrix with the reason for every family that does not get the app: no package
-  name, no fitting upload, architecture mismatch, image based system (Flatpak only), agent
-  too old ("Needs agent 0.49 or newer on N devices");
-* how many target devices lack `allow_scripts` (root risk apps only);
+* the family matrix (**Systems**) with the reason for every family that does not get the
+  app: "no: no package name", "no: no fitting file", "no: architecture does not fit", "no:
+  image based system, Flatpak only", "no: agent older than 0.49";
+* "Needs agent 0.49 or newer on N devices." when target devices run an older agent;
+* how many target devices do not allow scripts (root risk apps only);
 * hooks collapsed to line count and SHA-256 (the approver sees them in full);
-* warnings from the script check ([Lint warnings](hooks.md#lint-warnings)); they never block.
+* hints from the script check ([Lint warnings](hooks.md#lint-warnings)); they never block.
 
 The button is **Save**, or **Submit for approval** when a second admin has to approve. After
 submitting, the console says "Waits for approval by a second admin. You find the request
-under Approvals." and the app row shows that it waits for approval. With the single admin
-risk accepted, the review step says "Applied right away (single admin risk accepted)".
+under Approvals. It appears under Apps once approved." With the single admin risk accepted,
+it says "Applied right away (single admin risk accepted)."
 
 ## Root risk apps
 
@@ -125,8 +123,8 @@ hook (check, pre, post, uninstall). For these apps:
   tenant.
 * **Devices need `allow_scripts`** ([Enrollment](../../installation/agent/enrollment.md)). A
   device without it refuses the app and reports it.
-* **The agent needs 0.49.0 or later.** Older agents do not get the app; reports show them as
-  "not applied" for required apps.
+* **The agent needs 0.49.0 or later.** Older agents do not get the app; the review step counts
+  them.
 * **Only a signed catalog** with a sequence number runs them; the agent drops root risk apps
   from anything else.
 * **No hooks on per user catalogs** ([Per user apps](catalogs.md#per-user-apps)); the server
@@ -137,18 +135,17 @@ SHA-256 values, the parsed package metadata, params and secret names with their 
 package manager and reboot flags, the family matrix, the number of target devices and those
 without `allow_scripts`.
 
+An app with a vendor repository that a software manager saves always needs approval too,
+also with four eyes off.
+
 ## Editing
 
-Opening an app shows the same sections as the stepper. Any change to a root risk app (a
-script, an upload, a param, a secret value, a flag, a catalog entry) waits for approval
-again.
+A root risk app opens in the stepper again, with the same steps. Any change to it (a script,
+an upload, a param, a secret value, a flag, a catalog entry) waits for approval again. Other
+apps open in the app form; its card **Advanced: run scripts** adds hooks and turns the app
+into a root risk app.
 
 ## Who may add software
 
 Admins and [software managers](../roles.md#software-manager) of the tenant; auditors see the
-pages read only. Everyone else sees which role the Config area needs.
-
-## Library items of type Uploaded packages
-
-`com.limdm.artifacts` items keep working. **Move to catalog** turns one into a catalog app
-through the same approval.
+pages read only.

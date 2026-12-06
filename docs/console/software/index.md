@@ -104,12 +104,7 @@ catalog get no updates once it is on.
 
 Since 0.49.0 apps are added with the [Add software](add-software.md) stepper, which also
 covers distribution packages, vendor sources, [uploads and custom scripts](custom-installs.md)
-and [hooks](hooks.md). Its first step searches Flathub; the hits leave out Flatpaks your tenant or a
-shared app has already. For global admins they leave out the Flatpaks of every tenant. **Add to catalog** asks for a catalog (none is preselected) and a
-mode and takes over name, summary, category and icon; the app belongs to the catalog's
-tenant (shared when the catalog is shared) and opens for editing. Adding a required app or
-one with a vendor repository may need [four eyes approval](catalogs.md#four-eyes). The app is
-then created, but sits in no catalog until the second admin approves; do not add it again. The console asks Flathub through the
+and [hooks](hooks.md). Its first step searches Flathub. The console asks Flathub through the
 server, so browsers need no access to Flathub and the strict content security policy stays.
 
 ## Refreshing metadata and icons

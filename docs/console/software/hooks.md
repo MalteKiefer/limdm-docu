@@ -26,8 +26,19 @@ so a device runs exactly the approved text.
 
 Before `check` and `pre`, the agent checks `allow_scripts`; without it the app is refused and
 reported. The app counts as installed only after the whole sequence succeeded. Failures are
-counted per app and phase: after 3 failed tries of a phase the agent stops and the device
-page shows the phase and the count.
+counted per app and phase: after 3 failed tries of a phase the agent stops and reports "the
+pre step failed 3 times, it is not tried again while the app stays assigned to this device"
+(with the phase that failed). Temporary errors (a failed download or secret fetch, a busy
+package manager) are retried without counting.
+
+**Make the check aware of the version.** A check that only tests whether a file or command
+exists still exits 0 after the app changed to a new version, so the new version is never
+installed. Compare the installed version with the one the app wants:
+
+```sh
+#!/bin/sh
+[ "$(/opt/example/bin/example --version 2>/dev/null)" = "example $PARAM_VERSION" ]
+```
 
 **Write hooks that are safe to run again.** A run can stop half way (timeout, reboot, power
 loss) and is repeated: create users and directories only when they are missing, use
@@ -41,7 +52,7 @@ loss) and is repeated: create users and directories only when they are missing, 
 | `pre`, `post`, `uninstall` | 10 minutes | 60 minutes |
 | `install` (custom script) | 30 minutes | 60 minutes |
 | `check` | | 60 seconds, at most once per check |
-| hook with **May use the package manager** | | 15 minutes |
+| hook with **May use the package manager**, in every phase including the install script | | 15 minutes |
 | all hooks of one app together | | 60 minutes |
 
 ## How a hook runs
@@ -52,10 +63,11 @@ loss) and is repeated: create users and directories only when they are missing, 
   by default; use `/bin/sh`.
 * **Containment:** on systemd devices each hook runs as a transient unit (`systemd-run
   --wait --collect`) with a runtime, task and memory limit; no process it starts survives
-  it, and an agent restart does not kill it. On OpenRC and runit the agent kills the hook's
-  process group after every exit, and its cgroup if there is one. Background processes a
-  hook starts are killed when it ends, also after exit 0: start services through the init
-  system instead.
+  it, and an agent restart does not kill it. On OpenRC and runit with cgroup v2 each run gets
+  a cgroup of its own that the agent kills after every exit; a process that survives makes
+  the run fail. Without cgroup v2 the agent kills the hook's process group, which a process
+  started with `setsid` escapes. Background processes a hook starts are killed when it ends,
+  also after exit 0: start services through the init system instead.
 * **Work directory:** a fresh directory under `/var/lib/limdm/work` (mode 0700), set as
   `TMPDIR` and removed afterwards. It works where `/tmp` is mounted `noexec` (CIS).
 * **Environment:** only `PATH`, `LANG`, `LC_ALL=C`, `TMPDIR`, the agent's proxy variables,
@@ -66,9 +78,11 @@ loss) and is repeated: create users and directories only when they are missing, 
   are better declared as package names of the app. When a hook must call the package
   manager, tick **May use the package manager** for it: it then runs under the agent's
   package lock with its own token, for at most 15 minutes. The approver sees the flag. The
-  install step of a custom script always has a token.
-* **Results:** output and exit code go to the device's script results as `<app>:<phase>`,
-  and every run is audited with device, app, phase, SHA-256 of the body, approver and exit
+  install step of a custom script always has a token. The flag is advisory: a hook runs as
+  root and could call the package manager anyway, so the control is the approver reading it.
+* **Results:** output is kept on tmpfs under `/run/limdm/hooks` while the hook runs, never on
+  disk. Output and exit code go to the device's script results as `<app>:<phase>`, and every
+  run is audited as `catalog.hook_run` with device, app, phase, SHA-256 of the body and exit
   code. Values of variables with 8 or more characters are removed from the output before the
   server stores it.
 
@@ -123,13 +137,16 @@ variable (`PARAM_<NAME>`), but:
   and covered by backups like other sealed settings. It never appears in events, logs, the
   audit log, script results, previews, approvals or the signed catalog.
 * **Versioned:** the signed app holds only name and version. A new value raises the version,
-  so the app changes and waits for approval; the approver sees "secret X changed (version 4)",
-  never the value.
+  so the app changes and waits for approval; the approver sees the new version
+  (`secret PARAM_X version 4`), never the value.
 * **Fetched for one run:** the agent asks the server for the values over its mTLS connection
   right before the hook runs. The server answers only for an app in the device's catalog and
   with `allow_scripts` on, and audits the fetch (names and versions, no values). The agent
   aborts when a version differs from the signed one, keeps the values in memory only and
   removes every value from the output before reporting it.
+* **Gone before removal:** when the secret variables of an uninstall hook no longer exist
+  (deleted, or changed after the app left the catalog), the agent skips the hook, removes the
+  package and reports "uninstall script skipped: its secrets are no longer available".
 
 Limits: whoever controls the server or holds the session key can read the values, a hook can
 still leak a value on purpose, and the output filter catches exact matches only (not a
@@ -152,10 +169,10 @@ Exit codes have no meaning for reboots. The agent honors the request only when:
 The reboot uses the notice and deferral of the device's
 [updates declaration](../../library/software/updates.md) (`reboot_notice_minutes`,
 `reboot_max_defers`, `reboot_defer_minutes`); unset values default to a notice of 15 minutes
-and 3 deferrals of 60 minutes. Users see the same desktop notice as for updates. The device
-page shows **Reboot scheduled**, or **Rate limited** when the 24 hour limit holds the request
-back until the next maintenance reboot. A request without **Scripts may ask for a reboot** is ignored and
-reported as an event.
+and 3 deferrals of 60 minutes. Users see the same desktop notice as for updates. When the 24
+hour limit holds the request back, the agent reports "at most one restart for software a day,
+it waits for the next maintenance restart". A request without **Scripts may ask for a
+reboot** is ignored and reported ("the app may not restart the device").
 
 ## Init systems
 
@@ -215,17 +232,18 @@ The review step checks hooks and warns, without blocking, about:
 
 | Symptom | Cause and fix |
 |---|---|
-| "not applied" on a device | agent older than 0.49.0: [update the agent](../../installation/agent/updates.md) |
-| refused, "scripts not allowed" | the device was enrolled without `allow_scripts`; enroll it again with `LIMDM_ALLOW_SCRIPTS=true` |
+| "no: agent older than 0.49" in the review step | [update the agent](../../installation/agent/updates.md) |
+| "software with scripts or uploaded packages installs only on devices enrolled with allow_scripts" | the device was enrolled without `allow_scripts`; enroll it again with `LIMDM_ALLOW_SCRIPTS=true` |
 | app missing on a family in the matrix | no package name or no upload for that family or architecture, or an image based system |
 | "interpreter /bin/bash missing" | use `#!/bin/sh`, or install the interpreter as a dependency first |
 | package manager refused in a hook | the guard refused the call: tick **May use the package manager** or declare the package as a dependency |
 | `systemctl: not found` | OpenRC or runit device: branch on `LIMDM_INIT` |
 | service fails with "permission denied" on Fedora | SELinux label: `install` or `restorecon` |
-| stops after 3 tries | the device page names the failing phase; fix the hook (the change needs approval) |
+| "the ... step failed 3 times, it is not tried again" | fix the hook of that phase (the change needs approval) |
+| new version never installed | the check exits 0 for the old version: make it compare the version |
 | timeout | raise the timeout of the phase (at most 60 minutes, 15 with the package manager flag) |
 | background service gone after the hook | started from the hook: start it through the init system |
 | reboot did not happen | **Scripts may ask for a reboot** not set, the sequence failed, or rate limited (one per 24 hours) |
-| "secret version mismatch" | the value changed after the app was approved: approve the change |
+| "the server sent version N, the signed app names version M" | the value changed after the app was approved: approve the change |
 | `pacman -Syu` replaced the uploaded package | a repository has a package of the same name: rename it in the PKGBUILD |
 | upload refused, names limdm-agent | the package obsoletes, conflicts with, replaces or provides limdm-agent: fix the package metadata |

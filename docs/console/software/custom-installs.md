@@ -38,23 +38,26 @@ apps: package uploads and scripts are not offered there.
 
 The upload step takes any file. The browser sends it in chunks of 16 MiB and resumes after
 an interrupted connection; at most three uploads of a tenant are open at once, and an upload
-left open for 24 hours is discarded. The limit per file is shown as "Up to N MB".
+left open for 24 hours is discarded. The limit is shown as "Up to N MB per file".
 
 The server then:
 
 1. computes the SHA-256 over the whole file;
 2. decides the kind from the content: deb archive, rpm lead, apk (gzip with `.PKGINFO`),
-   pacman or xbps (zstd or xz), Flatpak bundle, script (UTF-8 with `#!`). Other files are
-   refused with an explanation;
+   pacman or xbps (zstd or xz; `.xbps` in the file name means xbps). An app takes these five
+   kinds. Other files are refused with an explanation of what they are (a Windows program, a
+   macOS file). A script belongs in the card **Custom install with a script**, not in an
+   upload;
 3. reads the metadata of rpm, apk and deb packages (name, version, architecture, and what the
    package obsoletes, conflicts with, replaces or provides). For pacman and xbps packages and
-   debs with another compression, the console says "metadata checked on the device";
+   debs with another compression, the console says "The device checks the package metadata before installing.";
 4. refuses any package that names limdm-agent in Obsoletes, Conflicts, Replaces or Provides;
 5. checks size and quota as before ([Package repository](packages.md)).
 
 The console prefills families and architecture from the metadata; you confirm them. Every
 upload declares an architecture (`x86_64`, `aarch64` and so on, or `any`). An `.rpm` asks for
-Fedora, openSUSE or both, a zstd package for Arch or Void.
+Fedora, openSUSE or both. rpm packages built for `x86_64_v2` or `x86_64_v3` are not
+supported; build them for `x86_64`.
 
 ### On the device
 
@@ -89,7 +92,7 @@ makepkg --syncdeps --cleanbuild
 ls *.pkg.tar.zst
 ```
 
-Upload the `.pkg.tar.zst` (not the `-debug` package) and choose **Arch**. Build once per
+Upload the `.pkg.tar.zst` (not the `-debug` package); it installs on Arch and Manjaro. Build once per
 architecture: Pine and other ARM devices need an `aarch64` build.
 
 Give the package a name no repository uses. `pacman -Syu` replaces a local package with a
@@ -103,7 +106,9 @@ A custom script is the install step of the app: the agent runs it like a
 [hook](hooks.md) with a default timeout of 30 minutes (at most 60). Add a check script so
 the agent can tell whether the software is installed: exit code 0 means installed, and the
 remaining steps are skipped. Without a check, the agent records the app as installed after a
-successful run and runs the script again only after a change of the app.
+successful run and runs the script again only after a change of the app. Make the check
+compare the installed version with `$PARAM_VERSION`, otherwise it keeps reporting the old
+version as installed ([Run order](hooks.md#run-order)).
 
 ```sh
 #!/bin/sh
@@ -127,5 +132,7 @@ xbps.
 Removing an app from a catalog uninstalls it only when its mode was Required and it has an
 uninstall hook or a package name. The agent runs the uninstall hook from its last verified
 copy of the app (never from a newer, unapproved one), then removes the package by the name
-it reported, with the same protections as other removals. A device that is offline removes it
+it read from the package on the device, with the same protections as other removals. When it
+knows no name and the app has no uninstall hook, it removes nothing and reports that the
+package must be removed by hand. A device that is offline removes it
 on its next contact.
