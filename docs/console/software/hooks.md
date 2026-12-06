@@ -146,7 +146,8 @@ variable (`PARAM_<NAME>`), but:
   removes every value from the output before reporting it.
 * **Gone before removal:** when the secret variables of an uninstall hook no longer exist
   (deleted, or changed after the app left the catalog), the agent skips the hook, removes the
-  package and reports "uninstall script skipped: its secrets are no longer available".
+  package and reports "removed {name}, its uninstall script was skipped: the secret params
+  of this app are not available".
 
 Limits: whoever controls the server or holds the session key can read the values, a hook can
 still leak a value on purpose, and the output filter catches exact matches only (not a

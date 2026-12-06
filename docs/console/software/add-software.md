@@ -14,7 +14,7 @@ and custom installs are IT tasks, and the console says so.
 ## Step 1: What do you want to install?
 
 On top, **Search Flathub** ("for example Zoom"). An app that is in your library already shows
-first: "{name} is already in your library. Change who gets it" opens it. Below the search,
+first: "{name} is already in your library.", and **Change who gets it** opens it. Below the search,
 under **Or choose where it comes from**, five cards:
 
 | Card | Creates | Root risk |
@@ -83,7 +83,8 @@ catalog at all is fine: the review step then says "Nobody gets this yet. You can
 later under Apps."
 
 For root risk apps, **On request** is disabled ("Not possible for software with scripts or
-uploaded files"), and **Available** notes "Only on devices that allow scripts". The server
+uploaded files"), and a note above the catalogs says once: "Software with scripts or uploaded
+files is not offered on request, and it runs only on devices that allow scripts." The server
 refuses On request for these apps too.
 
 ## Extra instructions (optional)
@@ -107,7 +108,7 @@ catalogs reach nobody) and shows:
 
 The button is **Save**, or **Submit for approval** when a second admin has to approve. After
 submitting, the console says "Waits for approval by a second admin. You find the request
-under Approvals. It appears under Apps once approved." With the single admin risk accepted,
+in the Inbox. It appears under Apps once approved." With the single admin risk accepted,
 it says "Applied right away (single admin risk accepted)."
 
 ## Root risk apps
