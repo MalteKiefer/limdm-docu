@@ -19,6 +19,24 @@ sidebar_position: 2
 | Remote shell | start, end, transcripts | start only when **The helpdesk role may start sessions** is on; own sessions, no transcripts | transcripts only |
 | Decide approvals | yes | no | no |
 
+### Software manager
+
+The role `software` (since 0.49.0, shown as **Software manager**) runs the software pages of
+its tenant without admin rights:
+
+| | Software manager |
+|---|---|
+| Sees | Overview, Devices (read), Compliance (read) and under Software the catalogs, apps, files, requests and preview counts of its tenant |
+| Changes | catalogs, their apps and targets, apps, [Add software](software/add-software.md), uploads, hooks, variables and secret variables, decisions on requests, all within its tenant |
+| Approves | `catalog.*` and `software.*` requests of **another** person in its tenant, never its own, nothing else |
+| Not | the audit log, device commands, remote shell, logs, scripts, users, settings, tenants, Flatpak remotes and store settings |
+
+A [root risk app](software/add-software.md#root-risk-apps) changed by a software manager is
+approved by an admin or another software manager of the tenant, also when the tenant
+accepted the [single admin risk](../concepts/tenants.md#single-admin-risk). A global software
+manager (without a tenant) works on the Default tenant and may share its apps. API tokens can
+have the role too ([Tokens](../api/authentication.md#tokens)).
+
 Device commands of the helpdesk role (`helpdeskCommands` in `internal/server/web.go`, one
 list for console, bulk actions and API): `sync`, `update`, `reboot`, `shutdown`, `lock`,
 `unlock`, `message`, `user_password`, `user_lock`, `user_unlock` and `diagnostics` (collect
@@ -76,6 +94,7 @@ two active global admins. Details: [Four eyes approval](../concepts/four-eyes.md
 | `admin` | everything |
 | `helpdesk` | see devices (within its scope); sync, install updates, restart, shut down, lock and unlock, send a message; reset the password of, lock and unlock local accounts without admin rights on a device (accounts with uid 0, membership in `sudo`, `wheel` or `admin` or a sudoers rule are refused by the server from the inventory and by the agent, which also refuses members of `docker`, `lxd`, `incus-admin`, `libvirt` and `disk`); collect logs (diagnostics); reveal disk recovery keys; a remote shell only when **Settings, Security, Remote shell** allows the helpdesk. Not: scripts, lost mode, wipe, retire, software, creating or deleting accounts, configuration, Settings |
 | `auditor` | read everything including the audit log and Settings, change nothing |
+| `software` | software manager: catalogs, apps, uploads, hooks and variables of its tenant ([Software manager](#software-manager)) |
 
 API tokens have their own roles, among them `metrics` ([Tokens](../api/authentication.md#tokens)).
 
@@ -135,7 +154,7 @@ explicitly in **Users**, with an approval.
 account and as break glass access when OIDC fails:
 
 ```sh
-sudo -u limdm limdm-server local-admin -env /etc/limdm-server/server.env [-role admin|helpdesk|auditor] [-out FILE] add NAME
+sudo -u limdm limdm-server local-admin -env /etc/limdm-server/server.env [-role admin|helpdesk|auditor|software] [-out FILE] add NAME
 limdm-server local-admin -env FILE reset NAME      # new password and TOTP secret
 limdm-server local-admin -env FILE disable NAME    # or enable
 limdm-server local-admin -env FILE list

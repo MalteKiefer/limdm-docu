@@ -53,6 +53,15 @@ sidebar_position: 3
   for these declaration types and for `script`, `wipe` and `lost`, signed commands and
   declarations the agent verifies against pinned keys, device scopes per role, and the hash
   chained [audit log](../concepts/audit-log.md) of every save, approval and command.
+* **Custom installs and hooks** (0.49.0) run code as root: uploaded packages, install
+  scripts and hooks of catalog apps. They always need a second admin (unless a global admin
+  accepted the [single admin risk](../concepts/tenants.md#single-admin-risk) for a tenant),
+  run only from a signed catalog with a sequence number and only with `allow_scripts`.
+  Unsigned `.apk` and openSUSE `.rpm` uploads are installed with `--allow-untrusted` or
+  `--allow-unsigned-rpm` for that one file: the SHA-256 in the signed catalog plus the
+  approval replace the package signature. Plain variables are visible to admins and in
+  results; secret variables are sealed and fetched per run, but the server and a hook can
+  still read them ([Hooks and variables](../console/software/hooks.md#secret-variables)).
 * **SSH sessions of a user who is also logged in locally.** The desktop socket refuses app
   changes, key escrow, SSO confirmation, reboot deferral, ending remote support and journal
   lines from processes in an SSH or

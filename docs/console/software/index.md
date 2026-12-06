@@ -37,7 +37,8 @@ Per app:
 
 | Field | Meaning |
 |---|---|
-| Sources | Flatpak ID (from Flathub or another managed remote) and Debian/Ubuntu or Fedora package names; SUSE devices use the Fedora names. **Install from** sets which comes first, the other is the fallback |
+| Sources | Flatpak ID (from Flathub or another managed remote) and package names; apps created before 0.49 have Debian/Ubuntu and Fedora names (SUSE devices use the Fedora names), newer ones a name per family (debian, fedora, suse, arch, alpine, void). Since 0.49 also [uploaded package files and custom scripts](custom-installs.md). **Install from** sets which comes first, the other is the fallback |
+| Extra instructions | optional [hooks and variables](hooks.md) run before and after the install and before removal |
 | Vendor package repository | for packages the distribution does not ship: repository URL (Debian: suite and components) and the vendor's ASCII armored signing key, for Debian and for Fedora (also used on SUSE) |
 | Also installed when | further package names that count as installed (`firefox-esr`, `code`) |
 | Tenant, shared | the tenant the app belongs to, set on create; apps of the Default tenant can be shared with every tenant ([Tenants and shared catalogs](catalogs.md#tenants-and-shared-catalogs)) |
@@ -101,7 +102,9 @@ catalog get no updates once it is on.
 
 ## Adding apps from Flathub
 
-**Software**, **Add app** searches Flathub; the hits leave out Flatpaks your tenant or a
+Since 0.49.0 apps are added with the [Add software](add-software.md) stepper, which also
+covers distribution packages, vendor sources, [uploads and custom scripts](custom-installs.md)
+and [hooks](hooks.md). Its first step searches Flathub; the hits leave out Flatpaks your tenant or a
 shared app has already. For global admins they leave out the Flatpaks of every tenant. **Add to catalog** asks for a catalog (none is preselected) and a
 mode and takes over name, summary, category and icon; the app belongs to the catalog's
 tenant (shared when the catalog is shared) and opens for editing. Adding a required app or

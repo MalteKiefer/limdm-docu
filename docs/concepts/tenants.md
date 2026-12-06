@@ -171,6 +171,32 @@ Library item and blueprint names are unique per tenant: two tenants can each hav
 called `firewall`, and a name another tenant uses is neither refused nor revealed. The name
 `default` belongs to the Default tenant's baseline blueprint and is refused in other tenants.
 
+## Single admin risk
+
+[Root risk apps](../console/software/add-software.md#root-risk-apps) (uploads, custom
+scripts, hooks) always need a second admin. A tenant with only one admin then waits for a
+global admin. When that is not workable, a **global admin** can accept the single admin risk
+for the tenant: **Tenants**, the tenant, **Accept single admin risk** (API `GET` and
+`PUT /api/v1/tenants/{id}/single-admin-risk`).
+
+* Off by default. Only global admins switch it, never tenant admins or software managers;
+  switching it on needs a reason. The Default tenant can use it too, set from the global view.
+* The change is audited as `tenant.single_admin_risk` with the reason and the old and new
+  state. The tenant page shows who set it and when.
+* Effect: a root risk change by an **admin of that tenant** applies without a second admin,
+  whether four eyes is on or off. Every such apply is audited as `catalog.single_admin_apply`
+  with the SHA-256 of the signed app and the reason, and included in the
+  [evidence export](../compliance/evidence.md) like approvals.
+* Not covered: changes by a [software manager](../console/roles.md#software-manager) still
+  need an admin or another software manager.
+* The software pages of the tenant show a yellow banner ("Software with scripts is released
+  without a second admin (risk accepted by X on Y)"), and the review step of
+  [Add software](../console/software/add-software.md) says "Applied at once (single admin risk
+  accepted)".
+
+This deviates from separation of duties (ISO 27001 A.5.3) for that tenant on purpose; the
+compliance report lists the tenants that accepted it.
+
 ## Limits
 
 * Version history: restoring a deleted library item or blueprint is available in the all
