@@ -41,7 +41,7 @@ loss) and is repeated: create users and directories only when they are missing, 
 | `pre`, `post`, `uninstall` | 10 minutes | 60 minutes |
 | `install` (custom script) | 30 minutes | 60 minutes |
 | `check` | | 60 seconds, at most once per check |
-| hook with **may use the package manager** | | 15 minutes |
+| hook with **May use the package manager** | | 15 minutes |
 | all hooks of one app together | | 60 minutes |
 
 ## How a hook runs
@@ -64,7 +64,7 @@ loss) and is repeated: create users and directories only when they are missing, 
 * **Package manager:** hooks get no package manager token, so the package manager guard
   refuses `apt`, `dnf`, `zypper`, `pacman`, `apk` and `xbps-install` in them. Dependencies
   are better declared as package names of the app. When a hook must call the package
-  manager, tick **may use the package manager** for it: it then runs under the agent's
+  manager, tick **May use the package manager** for it: it then runs under the agent's
   package lock with its own token, for at most 15 minutes. The approver sees the flag. The
   install step of a custom script always has a token.
 * **Results:** output and exit code go to the device's script results as `<app>:<phase>`,
@@ -117,7 +117,8 @@ For passwords, enrollment keys and license keys. A secret variable reaches the h
 variable (`PARAM_<NAME>`), but:
 
 * **Write only:** the console shows only name, version, whether it is set, who set it and
-  when. **Replace** sets a new value, **Clear** removes it. The value is never shown again.
+  when. A new value replaces the stored one; an empty field keeps it; removing the secret
+  variable deletes it. The value is never shown again.
 * **Sealed:** the server stores it encrypted with the session key, resealed on key rotation
   and covered by backups like other sealed settings. It never appears in events, logs, the
   audit log, script results, previews, approvals or the signed catalog.
@@ -144,7 +145,7 @@ echo required > "$LIMDM_REBOOT_FILE"
 
 Exit codes have no meaning for reboots. The agent honors the request only when:
 
-* the app has **allows reboot** set (signed, shown to the approver; a change needs approval),
+* the app has **Scripts may ask for a reboot** set (signed, shown to the approver; a change needs approval),
 * the whole sequence of the app succeeded,
 * no other reboot is pending, and the device had no hook reboot in the last 24 hours.
 
@@ -153,7 +154,7 @@ The reboot uses the notice and deferral of the device's
 `reboot_max_defers`, `reboot_defer_minutes`); unset values default to a notice of 15 minutes
 and 3 deferrals of 60 minutes. Users see the same desktop notice as for updates. The device
 page shows **Reboot scheduled**, or **Rate limited** when the 24 hour limit holds the request
-back until the next maintenance reboot. A request without **allows reboot** is ignored and
+back until the next maintenance reboot. A request without **Scripts may ask for a reboot** is ignored and
 reported as an event.
 
 ## Init systems
@@ -187,7 +188,7 @@ Denials show up in `ausearch -m avc -ts recent` on the device.
 
 ## Package manager locks
 
-A hook with **may use the package manager** runs under LiMDM's lock, but other tools
+A hook with **May use the package manager** runs under LiMDM's lock, but other tools
 (`unattended-upgrades`, PackageKit) may still hold the distribution's lock. Let apt wait
 instead of failing:
 
@@ -218,13 +219,13 @@ The review step checks hooks and warns, without blocking, about:
 | refused, "scripts not allowed" | the device was enrolled without `allow_scripts`; enroll it again with `LIMDM_ALLOW_SCRIPTS=true` |
 | app missing on a family in the matrix | no package name or no upload for that family or architecture, or an image based system |
 | "interpreter /bin/bash missing" | use `#!/bin/sh`, or install the interpreter as a dependency first |
-| package manager refused in a hook | the guard refused the call: tick **may use the package manager** or declare the package as a dependency |
+| package manager refused in a hook | the guard refused the call: tick **May use the package manager** or declare the package as a dependency |
 | `systemctl: not found` | OpenRC or runit device: branch on `LIMDM_INIT` |
 | service fails with "permission denied" on Fedora | SELinux label: `install` or `restorecon` |
 | stops after 3 tries | the device page names the failing phase; fix the hook (the change needs approval) |
 | timeout | raise the timeout of the phase (at most 60 minutes, 15 with the package manager flag) |
 | background service gone after the hook | started from the hook: start it through the init system |
-| reboot did not happen | **allows reboot** not set, the sequence failed, or rate limited (one per 24 hours) |
+| reboot did not happen | **Scripts may ask for a reboot** not set, the sequence failed, or rate limited (one per 24 hours) |
 | "secret version mismatch" | the value changed after the app was approved: approve the change |
 | `pacman -Syu` replaced the uploaded package | a repository has a package of the same name: rename it in the PKGBUILD |
 | upload refused, names limdm-agent | the package obsoletes, conflicts with, replaces or provides limdm-agent: fix the package metadata |

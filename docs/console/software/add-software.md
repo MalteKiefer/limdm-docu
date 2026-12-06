@@ -102,14 +102,15 @@ Accounting. Not available on 3 Alpine computers.") and shows:
 
 * the family matrix with the reason for every family that does not get the app: no package
   name, no fitting upload, architecture mismatch, image based system (Flatpak only), agent
-  too old ("Needs agent 0.49 or later on N devices");
+  too old ("Needs agent 0.49 or newer on N devices");
 * how many target devices lack `allow_scripts` (root risk apps only);
 * hooks collapsed to line count and SHA-256 (the approver sees them in full);
 * warnings from the script check ([Lint warnings](hooks.md#lint-warnings)); they never block.
 
 The button is **Save**, or **Submit for approval** when a second admin has to approve. After
-submitting, the console says "Waiting for approval by a second admin. You find the request
-under Approvals." and the app row carries **Waiting for approval** with the date.
+submitting, the console says "Waits for approval by a second admin. You find the request
+under Approvals." and the app row shows that it waits for approval. With the single admin
+risk accepted, the review step says "Applied right away (single admin risk accepted)".
 
 ## Root risk apps
 

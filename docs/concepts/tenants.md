@@ -189,10 +189,10 @@ for the tenant: **Tenants**, the tenant, **Accept single admin risk** (API `GET`
   [evidence export](../compliance/evidence.md) like approvals.
 * Not covered: changes by a [software manager](../console/roles.md#software-manager) still
   need an admin or another software manager.
-* The software pages of the tenant show a yellow banner ("Software with scripts is released
+* The software pages of the tenant show a yellow banner ("Software with scripts is approved
   without a second admin (risk accepted by X on Y)"), and the review step of
-  [Add software](../console/software/add-software.md) says "Applied at once (single admin risk
-  accepted)".
+  [Add software](../console/software/add-software.md) says "Applied right away (single admin
+  risk accepted)".
 
 This deviates from separation of duties (ISO 27001 A.5.3) for that tenant on purpose; the
 compliance report lists the tenants that accepted it.
