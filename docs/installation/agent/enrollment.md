@@ -74,6 +74,12 @@ fingerprint, no secret. It
 | `LIMDM_TOKEN` | enrollment token |
 | `LIMDM_ALLOW_SCRIPTS=true` | allow remote scripts on this device |
 | `LIMDM_ALLOW_REMOTE_SHELL=true` | allow remote support shells ([Remote shell](../../security/remote-shell.md)) |
+| `LIMDM_KEEP_BUNDLE=true` | keep the enrollment bundle file after enrolling (WireGuard hub only) |
+
+On **Devices, Add device** the console builds the command: the checkboxes under **Options**
+add these variables to it (passed through `sudo --preserve-env`) and set `allow_scripts` and
+`allow_remote_shell` in the shown `enroll.conf`. The remote shell also needs **Remote shell**
+switched on under **Agent** in the device's blueprint.
 
 Running the script again on an enrolled device upgrades the agent; it neither checks nor
 writes the token. To enroll an enrolled device again, see
