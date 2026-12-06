@@ -16,6 +16,9 @@ def test_uninstall_skipped_when_app_leaves_catalog():
 
 def test_comment_only_body_not_a_command():
     assert "Comment lines (starting with `#`) and blank lines do not count as commands" in text
+    assert ("The script has no commands, only the interpreter line, comments or "
+            "blank lines.") in text
+    assert "no commands after the interpreter line" not in text
 
 
 if __name__ == "__main__":

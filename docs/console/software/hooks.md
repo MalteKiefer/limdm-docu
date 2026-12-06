@@ -58,9 +58,9 @@ loss) and is repeated: create users and directories only when they are missing, 
 ## How a hook runs
 
 * **Interpreter:** the first line names it. The editor prefills `#!/bin/sh`, and that line is
-  part of the signed text. A script needs at least one command after it; the server
-  refuses one with only the interpreter line ("The script has no commands after the
-  interpreter line."). Comment lines (starting with `#`) and blank lines do not count as
+  part of the signed text. A script needs at least one command after it; the console
+  refuses one without ("The script has no commands, only the interpreter line, comments or
+  blank lines."), and so does the server. Comment lines (starting with `#`) and blank lines do not count as
   commands, so a body of only `#!/bin/sh` and `# todo` is refused too. The agent checks that the interpreter exists and reports
   "interpreter /bin/bash missing" instead of failing obscurely. Alpine and Void have no bash
   by default; use `/bin/sh`.
