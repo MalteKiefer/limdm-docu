@@ -37,8 +37,14 @@ the label, webhooks receive the code.
 | `logs.guard` | Log store full or archive failed | the disk guard refuses new log lines, or an archive run failed ([Log management](logs/index.md)) | critical, warning |
 | `network.crl_token` | Network CRL token rotated | an admin rotated the bearer token for network CRL downloads | warning |
 | `keys.rotate` | Key rotation started or finished | a key rotation (device CA, network CA, command key, session key) was started or finished, or the webhook signing secret was rotated ([Keys and HSM](../installation/keys.md)) | warning |
+| `backup.failed` | Backup failed, overdue or stored backup damaged | a backup run failed, a stored archive failed its verification, or a schedule's due run has not succeeded for 24 hours (**Backup overdue**) ([Retention of archives](backup/schedules.md#retention-of-archives)) | critical |
+| `backup.config` | Backup recipients or targets changed | a backup recipient or target was added or changed, the last active schedule, off-site target or locked target went away, or outbound jobs were resumed after a restore ([Changes to recipients and targets](backup/index.md#changes-to-recipients-and-targets)). Every enabled global channel gets it, whatever events it chose | critical |
 
 **Send test** delivers an event with the code `test`.
+
+After a restore, while outbound jobs are paused, no channel gets a notice and **Send test**
+answers 409. Notices raised during the pause are discarded, not sent later
+([Outbound jobs after a restore](backup/restore.md#outbound-jobs-after-a-restore)).
 
 ## Channels
 
@@ -121,7 +127,8 @@ global when a global administrator created it in the global view.
 * A tenant channel receives only the events of its tenant's devices.
 * A global channel receives the events of every tenant.
 * Events without a device (`user.role_change`, `approval.request`, `audit.broken`,
-  `network.crl_token`, `keys.rotate`) reach global channels only.
+  `network.crl_token`, `keys.rotate`, `backup.failed`, `backup.config`) reach global channels
+  only.
 
 Tenant accounts see only the **Notifications** tab of the settings, with their own channels;
 they cannot see or change the compliance webhook or the global signing secret.

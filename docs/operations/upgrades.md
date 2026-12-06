@@ -9,10 +9,59 @@ sidebar_position: 8
 
 See [Docker and packages](#docker-and-packages). Read the release notes; migrations run
 automatically and are not reversible: the server packages back up before the upgrade when
-backups are configured ([Before upgrades](backup/schedules.md#before-upgrades)); keep that archive until the
-new version runs.
+recipients and targets are configured ([Before upgrades](backup/schedules.md#before-upgrades)); keep that archive until the
+new version runs. Without configured backups, with Docker, with tarballs and while outbound
+jobs are paused after a restore nothing backs up by itself: run
+`sudo -u limdm limdm-server backup -env /etc/limdm-server/server.env create -reason upgrade`
+first (it needs configured recipients and targets, and resumed outbound jobs), or the upgrade
+has no way back.
 With several instances upgrade one at a time, unless the release notes ask for a full stop
 ([Upgrades](../installation/high-availability.md#upgrades)).
+
+### Upgrading to 0.47: backup and restore {#restore-flags}
+
+Check these before the upgrade (**Breaking** where marked):
+
+1. **Every instance on 0.47.** A restore marks the database so that 0.46 and older refuse to
+   start on it; a restore made with 0.46 or older does not pause the outbound jobs. While 0.46
+   and 0.47 instances run side by side, a 0.46 instance may run one extra key rotation backup
+   (the keys hash changed its format; 0.47 takes the new format over without a run). An
+   instance still on a 0.46 package is upgraded with `LIMDM_SKIP_UPGRADE_BACKUP=1` while the
+   mark is set: its backup before the upgrade runs the old binary, which cannot open the
+   restored database. The resume of the outbound jobs removes the mark.
+2. **Restore scripts** (**Breaking**): `restore -force` only allows a database or CA directory
+   that is not empty. A `LIMDM_SESSION_KEY` that lacks a key of the archive needs
+   `-ignore-session-key`. A restore refuses while another instance sent a heartbeat in the
+   last minute (`-ignore-instances`) and an archive whose signed name differs from its file
+   name (`-accept-name`). `-replay` applies syslog copies only with `-replay-unverified`.
+   Run the commands as `sudo -u limdm limdm-server backup -env /etc/limdm-server/server.env ...`.
+3. **Outbound pause** (**Breaking**): after every restore, backups to targets, log archive
+   uploads and pruning, reports, notifications, webhooks and syslog forwarding stay paused
+   until a global admin resumes them. `backup create` exits 1 meanwhile, and the package
+   upgrade makes no backup. A point in time copy needs `backup pause` before its first start
+   ([Outbound jobs after a restore](backup/restore.md#outbound-jobs-after-a-restore)).
+4. **verify and restore-test** (**Breaking**): `backup verify` exits 1 when the signer is not
+   pinned (pass `-command-key`). `restore-test` and `restore -from` run only on a host with the
+   server's keys; on a new host use `verify` and `restore` of a local file.
+5. **API clients** (**Breaking**): `POST /api/v1/backup/run`, the schedule run and verify
+   answer 202 with `{id, status}`; saving recipients or targets can answer 202 with
+   `approval_id`. `PUT /api/v1/backup` needs `recipients`, `time_zone` and `keep` together
+   (422 otherwise). While outbound jobs are paused, manual runs and tests answer 409, and
+   `POST /api/v1/backup/resume-outbound` answers 409 when nothing is paused
+   ([Endpoints](../api/endpoints.md)).
+6. **Targets** (**Breaking**): SFTP targets may no longer point to loopback or link local
+   addresses (an rclone `serve sftp` on the server itself: run it on another host). Bucket
+   names are validated (S3: 3 to 63 lowercase letters, digits, dots, hyphens, dots only with
+   path style; B2: 6 to 50 letters, digits, hyphens). A stored target with another name keeps
+   running, but every save of the backup settings is refused until that target is fixed:
+   check the targets right after the upgrade.
+7. **Monitoring**: the backup timestamps are now always present (0 while nothing succeeded).
+   Alerts on `absent()` of them no longer fire on a fresh server, and a `> 26h` rule on a 0
+   value fires at once until the first success. Alert per schedule with a limit that fits its
+   interval ([Retention of archives](backup/schedules.md#retention-of-archives)).
+8. **Four eyes**: new backup recipients and new or changed targets wait for a second global
+   admin when four eyes is on (`backup.config` in the inbox); `LIMDM_BACKUP_RECIPIENTS` pins
+   the recipients ([Changes to recipients and targets](backup/index.md#changes-to-recipients-and-targets)).
 
 ### Upgrading to 0.46: software catalogs {#catalogs-046}
 
@@ -56,13 +105,29 @@ Do not rotate the command key until 0.46 is final: after a rotation the old app 
 
 #### Rollback to 0.45 {#rollback-045}
 
-The rollback is a restore of the backup made before the upgrade:
+The rollback is a restore of the backup made before the upgrade. It takes **every tenant**
+back to that moment, not only the catalogs: recovery keys escrowed, devices enrolled,
+WireGuard peers, console accounts and tokens created on 0.46 are lost, except what `-replay`
+applies again (revocations).
 
-1. Decide the pending `catalog.assign` requests, or note them: they do not exist after the
+1. Export what the restore would lose and you need: the recovery keys of devices enrolled or
+   re-encrypted since the upgrade (device page, **Recovery key**), new enrollment tokens, a
+   global audit export for `-replay`.
+2. Decide the pending `catalog.assign` requests, or note them: they do not exist after the
    restore.
-2. Stop every instance, install 0.45 and restore the archive into an empty database with
-   `-replay` ([Restore an archive](backup/restore.md#restore-an-archive)).
-3. `restore` prints the audit entries written after the backup that it did not apply. Every
+3. Stop every instance and install 0.45. The 0.46 database and CA directory are not empty, so
+   restore into a new database and with `-force` for the CA directory:
+
+   ```sh
+   sudo -u limdm limdm-server backup -env /etc/limdm-server/server.env restore \
+     -identity limdm-backup.agekey -command-key HEX \
+     -db postgres:///limdm_045 -force -replay audit-after.jsonl ARCHIVE
+   ```
+
+   Then point `LIMDM_DATABASE_URL` at the new database ([Restore an archive](backup/restore.md#restore-an-archive)).
+   The 0.45 binary does not know the restore flags of later releases; `-force` there also
+   accepts another session key.
+4. `restore` prints the audit entries written after the backup that it did not apply. Every
    catalog, app and request decision made on 0.46 (`catalog.*`) is among them: repeat on 0.45
    what you need.
 
@@ -192,8 +257,8 @@ A later 0.45 agent takes its rules over again.
    prompts on these desktops ([Desktop login (PAM)](../installation/desktop-login.md)).
 5. **Custom compliance checks** may read only the allowlisted osquery tables (no `augeas`;
    osquery 4 or newer); see [Compliance](../compliance/index.md).
-6. **Restore** needs `-command-key` unless it runs on a server with the signing command
-   key ([Restore an archive](backup/restore.md#restore-an-archive)).
+6. **Restore** of a local file needs `-command-key` with the key from your records; only
+   `-from` on the running server compares with its active key ([Restore an archive](backup/restore.md#restore-an-archive)).
 7. **Outbound proxy.** Notifications and backup targets go through `http` or `https`
    proxies only (SOCKS is no longer used), with the target resolved by the server.
 

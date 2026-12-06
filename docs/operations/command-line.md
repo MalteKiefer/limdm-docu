@@ -22,9 +22,11 @@ sidebar_position: 13
 | `audit -key HEX -keyed-from ID verify FILE.jsonl` | verify with a printed key instead of the CA directory (one segment) |
 | `backup [-env FILE] create [-reason TEXT] [-if-configured]` | back up now to the configured targets ([Backup](backup/index.md)) |
 | `backup [-env FILE] list [-from TARGET]` | runs of the history, or the archives on a target |
-| `backup [-env FILE] verify -identity KEY [-command-key HEX] FILE` | decrypt and check an archive against its signed manifest |
-| `backup [-env FILE] restore -identity KEY [-replay FILE] [-window 168h] FILE` | restore into an empty database and CA directory ([Restore an archive](backup/restore.md#restore-an-archive)) |
-| `backup [-env FILE] restore-test -identity KEY [-from TARGET] FILE` | restore into a scratch database, verify, record the result |
+| `backup [-env FILE] verify -identity KEY -command-key HEX FILE` | decrypt and check an archive against its signed manifest; writes nothing ([Backup reference](backup/reference.md#command-line)) |
+| `backup [-env FILE] restore -identity KEY -command-key HEX [-replay FILE] [-window 168h] [-force] [-ignore-session-key] FILE` | restore into an empty database and CA directory ([Restore an archive](backup/restore.md#restore-an-archive)) |
+| `backup [-env FILE] restore-test -identity KEY [-from TARGET] [-command-key HEX] [-ignore-session-key] FILE` | on an installed server: restore into a scratch database, verify, record the result |
+| `backup [-env FILE] pause [-reason TEXT]` | pause the outbound jobs on a point in time copy or drill host before its first start ([Point in time recovery](backup/restore.md#point-in-time-recovery)) |
+| `backup [-env FILE] resume` | resume the outbound jobs paused by a restore ([Outbound jobs after a restore](backup/restore.md#outbound-jobs-after-a-restore)) |
 | `keygen [-out FILE]` | create a release signing key (default `release.key`), print the public key |
 | `sign -key FILE\|-key-env VAR\|-pkcs11 LABEL SHA256SUMS` | sign release checksums ([release key](releases.md#release-key)) |
 | `evidence [-ca DIR \| -key HEX] verify evidence.json` | verify a signed evidence bundle outside the server ([Evidence](../compliance/evidence.md#evidence)) |

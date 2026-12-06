@@ -44,6 +44,13 @@ itself. With the setting off everything runs directly.
   SSO issuer, client ID, client secret, allowed domain or role groups, enabling local login,
   switching off `require_mfa` and changing `mfa_acr`. The audit entry of such a request names
   the settings section and what it weakens, not the whole settings document.
+* **Backup recipients and targets** (`backup.config`, decided by global admins only; the
+  save answers `202`): a new recipient, a new target, or a change of where or how a target
+  writes (endpoint, bucket, prefix, directory, host, user, keys, Object Lock and the other
+  target fields). The inbox lists the changes; the API shows only `what` and `changes`, the stored
+  configuration with its sealed secrets stays on the server. An approval is refused when the backup configuration changed after the
+  request. Every enabled global channel gets the notice, whatever events it chose
+  ([Changes to recipients and targets](../operations/backup/index.md#changes-to-recipients-and-targets)).
 * **Administrators from group mappings:** while the setting is on, a mapping of a directory
   group or OIDC `groups` claim to `admin` is ignored, the person gets the strongest other
   mapped role or none, and accounts from groups do not count as administrators. Add

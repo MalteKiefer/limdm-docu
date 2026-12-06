@@ -39,11 +39,18 @@ Agents must run 0.16 or newer. Runbooks: [Keys and HSM](../installation/keys.md)
 `limdm-server backup restore` restores an archive into an empty database and CA directory
 ([Restore an archive](backup/restore.md#restore-an-archive)):
 
-1. Install the same or a newer server version; keep the agent port closed.
-2. Set `LIMDM_SESSION_KEY` of the backup and a new, empty `LIMDM_DATABASE_URL`.
-3. `limdm-server backup verify`, then `limdm-server backup restore -identity KEY -command-key HEX -replay
-   AUDIT_AFTER_BACKUP FILE`.
-4. Start one instance, check `/readyz` and the audit chain, then open the agent port.
+1. Stop every instance. Install this server version or a newer one on every instance; keep
+   the agent port closed.
+2. Set `LIMDM_SESSION_KEY` of the backup and a new, empty `LIMDM_DATABASE_URL` in
+   `server.env`.
+3. `sudo -u limdm limdm-server backup -env /etc/limdm-server/server.env verify -identity KEY -command-key HEX FILE`,
+   then `sudo -u limdm limdm-server backup -env /etc/limdm-server/server.env restore -identity KEY -command-key HEX -replay AUDIT_AFTER_BACKUP FILE`.
+4. Review the WireGuard admin peers (`limdm-server wg-admin -env FILE list`), start one
+   instance, check `/readyz` and the audit chain, then open the agent and hub ports.
+5. Backups to targets, log archive uploads and pruning, reports, notifications, webhooks,
+   syslog forwarding and S3 package store writes stay paused
+   until a global admin resumes them in the console banner or with `backup resume`. Resume
+   only on the host that replaces production; never on a drill copy.
 
 Devices keep checking in without enrolling again, with these limits:
 

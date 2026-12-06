@@ -11,6 +11,9 @@ companies. Each company is a **tenant** (Mandant). A tenant's admins, helpdesk a
 see only its devices and configuration. The agent is unchanged; a device belongs to the
 tenant of the enrollment token it enrolled with.
 
+Tenants separate access, not storage: all tenants share one database, one CA and one backup.
+A backup and a restore always cover every tenant ([Limits](#limits)).
+
 Multi tenancy is off by default. A single company install sees no change: all data belongs
 to the tenant **Default**, and every existing console user is a global administrator.
 
@@ -35,7 +38,7 @@ variable is switched off again later.
 * **Global only**: server settings (listeners, OIDC, password policy, four eyes, retention,
   remote shell, privacy), the CA and signing keys, the directory (SCIM, Google Workspace,
   role mappings), Flatpak remotes and the store settings, agent releases, the network CA
-  and its CRL, and the Prometheus metrics.
+  and its CRL, the Prometheus metrics, and backups with their history and audit entries.
 
 ## Global administrators (super admins)
 
@@ -175,6 +178,10 @@ called `firewall`, and a name another tenant uses is neither refused nor reveale
   its tenant while that tenant exists; versions saved before 0.27.0 carry no tenant and
   restore into Default.
 * A CA per tenant (device CA or network CA) is not supported.
+* Backup and restore cover the whole installation: one archive holds every tenant, a restore
+  takes every tenant back to the archive, and there is no export, restore or deletion of a
+  single tenant. Data of a removed tenant stays in the archives until they expire by their
+  retention (with Object Lock not before the lock ends) ([Backup, Tenants](../operations/backup/index.md#tenants)).
 * Directory, SSO, Flatpak remotes and the store settings are per installation. App IDs are
   unique across tenants, so an ID in use by another tenant is refused (409). Directory group role
   mappings create global accounts. A directory group assigned to a blueprint applies only to
