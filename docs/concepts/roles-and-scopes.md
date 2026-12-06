@@ -6,7 +6,7 @@ sidebar_position: 7
 
 # Roles and device scopes
 
-Console roles are `admin`, `helpdesk` and `auditor` ([Console users and roles](../console/roles.md#console-users-and-roles)).
+Console roles are `admin`, `helpdesk`, `auditor` and `software` ([Console users and roles](../console/roles.md#console-users-and-roles)).
 Role, scope and tenant are read from the database on every request, so a change or removal
 takes effect immediately. Open event streams check the permissions of their session or API
 token before every poll (every 3 seconds) and end as soon as the role, tenant, device scope
@@ -20,6 +20,10 @@ or scope.
   only with the helpdesk switch of the remote shell setting, never as root or a privileged
   account (**Allow root** applies to admins only), and it sees only its own remote shell
   commands. No wipe, lost mode, scripts, audit log, exports or administration pages.
+* **Software manager** (`software`, since 0.49.0): reads, and manages catalogs, apps,
+  uploads, hooks, variables and secret variables of its tenant; approves software requests of
+  others, never its own. No device commands, scripts, audit log, users or settings
+  ([Software manager](../console/roles.md#software-manager)).
 * **Auditor:** reads, including the audit log and exports; changes nothing. Webhook and CVE
   feed URLs are shown without their secrets, as in the audit log.
 

@@ -29,6 +29,13 @@ itself. With the setting off everything runs directly.
   compliance and so on) are saved directly. Assigning an approved item to a blueprint needs
   no further approval.
 * **Uploaded packages:** an upload becomes installable only after approval.
+* **Root risk apps** (since 0.49.0): an app with an uploaded package, a custom install script
+  or any hook always waits for a second admin, **also with four eyes off**. The request holds
+  the app, all its catalog entries and the SHA-256 of the signed app, which is checked again
+  when it is applied; any change opens a new request, and so does adding the app to a catalog
+  (`catalog.assign`) in every mode. In a tenant with a single admin a global admin decides,
+  unless a global admin accepted the [single admin risk](tenants.md#single-admin-risk) for it
+  ([Root risk apps](../console/software/add-software.md#root-risk-apps)).
 * **Software catalogs:** saving an app that brings a vendor package repository or that a
   catalog holds as required (`catalog.save`); saving a catalog that adds an app as required
   or raises one to required, adds an app with a vendor repository, or changes its targets or
@@ -84,6 +91,9 @@ Before an approval runs, the server checks again:
 * **Nothing changed in between:** an approved settings or account change made against an
   older state is refused instead of undoing the changes saved since (for example a disabled
   account enabled again).
+* **Software managers** decide only `catalog.*` and `software.*` requests of another person
+  in their tenant, never their own and never other actions
+  ([Software manager](../console/roles.md#software-manager)).
 * **Scope limited tokens** (API tokens with `scopes`) cannot approve requests for accounts or
   tokens (`user.add`, `user.update`, `user.reset`, `token.add`).
 

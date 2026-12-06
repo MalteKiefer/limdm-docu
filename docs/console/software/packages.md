@@ -21,9 +21,14 @@ and add it with `com.limdm.repositories`.
 | `rpm` | `.rpm` | `dnf install` / `zypper install --allow-unsigned-rpm` | Fedora, RHEL, SUSE |
 | `apk` | `.apk` | `apk add --allow-untrusted` | Alpine |
 | `pacman` | `.pkg.tar.zst`, `.pkg.tar.xz` | `pacman -U` | Arch |
+| `xbps` | `.xbps` | xbps (since 0.49, catalog apps only) | Void |
 | `flatpak` | `.flatpak` bundle | `flatpak install --system --bundle` | all with Flatpak |
 | `script` | starts with `#!` | the interpreter of its shebang, once | all |
 | `file` | anything | written to `path` with `mode`, owner root | all |
+
+Since 0.49.0 uploads for catalog apps go through the [Add software](add-software.md)
+stepper, which uploads in chunks, finds the kind itself and reads the package metadata
+([Custom installs](custom-installs.md#uploading)). The tab is called **Files**.
 
 The upload checks the start of the file against the kind (deb archive, rpm lead, gzip,
 zstd or xz, `#!`). A package item may list the same software for several families; each

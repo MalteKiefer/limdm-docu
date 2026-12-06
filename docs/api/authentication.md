@@ -11,7 +11,7 @@ Admins create tokens under **Settings**, **API tokens** (`/app/settings?s=tokens
 list but cannot create or revoke; the helpdesk role does not see the page.
 
 * **Name**: up to 100 characters, shown in the audit log, for example `ticket system`.
-* **Role**: `admin`, `helpdesk`, `auditor` or `metrics`. A token can do what its role can do
+* **Role**: `admin`, `helpdesk`, `auditor`, `software` or `metrics`. A token can do what its role can do
   in the console. `auditor` and `metrics` tokens are always read only. `metrics` tokens only
   read [`/metrics`](metrics.md); every other path answers `403`.
 * **Read only**: an admin or helpdesk token that may only read.
@@ -56,7 +56,8 @@ curl -H "Authorization: Bearer $LIMDM_TOKEN" https://mdm.example.com/api/v1/devi
 A token can further be limited to scopes (console form or `scopes` when created through the
 API); without scopes it can do everything its role allows. `read`: the `GET` endpoints of
 devices, commands, library items, blueprints and tags; `commands`: send device commands;
-`library`: change library items, blueprints and devices; `audit`: the audit log; `admin`:
+`library`: change library items, blueprints and devices; `audit`: the audit log; `software`: the software pages (`/api/v1/software/` and
+`/api/v1/packages`); `admin`:
 approvals, exceptions, tokens and tenants. A request outside the scopes answers `403` and is
 audited as `api.denied`. `HEAD` requests need the same scope as `GET` and are audited like
 it. A token with scopes creates only tokens limited to some of its own scopes. Further rules
@@ -75,7 +76,9 @@ Tokens are rotated by creating the successor and deleting the old one (`POST` an
 
 | Level | Roles | Endpoints |
 |---|---|---|
-| read | `admin`, `helpdesk`, `auditor` (read only tokens included) | every `GET` except the audit log |
+| read | `admin`, `helpdesk`, `auditor`, `software` (read only tokens included) | every `GET` except the audit log |
+| software_read | `admin`, `auditor`, `software` | `GET` on catalogs, apps, files and requests of the tenant |
+| software | `admin`, `software`, not read only | changing catalogs, apps, installers (and their preview), uploads and secret variables of the tenant; deciding `catalog.*` and `software.*` requests of others |
 | audit | `admin`, `auditor` | `GET /api/v1/audit` |
 | helpdesk | `admin`, `helpdesk`, not read only | `POST /api/v1/devices/{id}/commands`; the command type decides further |
 | admin | `admin`, not read only | `PATCH`, `POST`, `PUT`, `DELETE` on devices, library items, blueprints, exceptions, tokens and tenants; deciding approvals |

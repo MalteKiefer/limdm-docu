@@ -129,6 +129,9 @@ const sidebars: SidebarsConfig = {
             "id": "console/software/index"
           },
           "items": [
+            "console/software/add-software",
+            "console/software/custom-installs",
+            "console/software/hooks",
             "console/software/requests",
             "console/software/policy",
             "console/software/packages"
