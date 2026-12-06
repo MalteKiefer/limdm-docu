@@ -168,6 +168,21 @@ pushed to devices: losing it means every device enrolls again.
   key differs from that record refuses to start.
 * After a deliberate key change (the file lost or replaced) remove the record:
   `DELETE FROM settings WHERE key = 'wg_hub_key'`. Every device then enrolls again.
+* The archive holds the key, not the hub settings. On a new host keep `LIMDM_WG_ENDPOINT`,
+  the listen port and the address pool, the systemd drop in and the `modules-load.d` entry
+  ([Keep outside the archive](../operations/backup/disaster-recovery.md#keep-outside-the-archive)).
+  Devices dial the endpoint they know: with a DNS name repoint it to the new host; an IP
+  literal must stay the same address. Agents take a new endpoint only over a tunnel that still
+  reaches the server, so a changed endpoint after a restore strands the devices (the server
+  logs a warning and audits `wg.endpoint_change` with the old and the new endpoint) until they
+  enroll again.
+* A restored server whose port or pool differs from the backup's host refuses to start and
+  says so. Set the `LIMDM_WG_*` values of the backup's host; never use `LIMDM_WG_FORCE` after
+  a restore, it revokes every tunnel peer outside the new pool for good.
+* Review the admin peers after a restore before the hub port opens
+  (`limdm-server wg-admin -env FILE list`): peers revoked after the backup are live again unless
+  `-replay` revoked them ([Steps](../operations/backup/restore.md#steps)).
+* `restore-test` checks that the archived `wg-hub.key` matches the hub key the peers use.
 
 ## Turning it off
 

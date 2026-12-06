@@ -16,9 +16,14 @@ B2 are always reached over TLS.
 Layout under the target's prefix:
 
 ```
-logs/t<tenant>/<device>/<YYYY-MM-DD>.ndjson.gz.enc
-logs/t<tenant>/manifests/<YYYY-MM-DD>.json
+logs/[r<id>/]t<tenant>/<device>/<YYYY-MM-DD>.ndjson.gz.enc
+logs/[r<id>/]t<tenant>/manifests/<YYYY-MM-DD>.json
 ```
+
+`r<id>` (12 hex digits) appears only on a server restored from a backup: it is derived from
+the time of the restore, the same on every instance and new with every restore. A restored
+server writes its new days under it and never overwrites the objects of the installation it
+was restored from. Days archived before the restore keep their names without it.
 
 * Objects: one per tenant, device and day, gzip compressed NDJSON (one line per log line
   with time, device, source, unit, priority, host, message, fields and the dedup key),
@@ -57,6 +62,15 @@ logs/t<tenant>/manifests/<YYYY-MM-DD>.json
   `finish` removes the old one. Archived days stay readable throughout.
 * Decrypting an archive needs the database (or its backup, for the data keys) and the CA
   directory or HSM (for the key encryption key).
+* A new data key (the first archived day of a new tenant, **Rotate keys**) triggers a backup
+  at the next hourly check, so a restore keeps it. Without a backup after it, days archived
+  with that key cannot be decrypted after a restore.
+* After a restore of the server, uploads and retention deletes stay paused until a global
+  admin resumes the outbound jobs, and **Run now** answers 409. A drill host or a restored
+  copy would otherwise write to the production target, and its retention would delete days
+  archived before the restore: those objects carry the same names for the copy and for its
+  source. Resume only on the host that replaces production, once the source no longer runs
+  ([Outbound jobs after a restore](../backup/restore.md#outbound-jobs-after-a-restore)).
 
 ### Restore
 

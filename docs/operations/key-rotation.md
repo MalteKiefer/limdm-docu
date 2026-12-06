@@ -88,8 +88,20 @@ still holds the old keys refuses to start. A step waits while an instance starts
    (OIDC client secret, Google key, notification channel secrets, recovery keys, desktop
    login client secrets in library items and their version history) and records
    `keys.reseal`. The console and `keys status` show how many values are left.
-3. `finish session` confirms that nothing depends on an old key. Then keep only the first
-   key in `LIMDM_SESSION_KEY` and restart.
+3. `finish session` confirms that nothing in the database depends on an old key. Then keep
+   only the first key in `LIMDM_SESSION_KEY` and restart.
+4. **Keep the old key offline.** Every archive made before the rotation holds values sealed
+   with the old key, and archives made during the reseal hold both. Store the retired key with
+   the age key's custodian rules (a password safe, not on the server) until the last archive
+   made with it has expired, yearly archives included. To restore such an archive set
+   `LIMDM_SESSION_KEY=<current>,<old>` ([Restore](backup/restore.md#steps)). Without it a
+   restore refuses, and with `-ignore-session-key` the escrowed recovery keys of that archive
+   can never be opened.
+
+The rotation and its finish change the configured session keys, which triggers a backup at
+the next hourly check ([Schedules](backup/schedules.md#schedules)); to be sure right away, run
+`sudo -u limdm limdm-server backup -env /etc/limdm-server/server.env create -reason "key rotation"` after
+the restart of step 3.
 
 A session key rotation does not change the webhook signing secret.
 

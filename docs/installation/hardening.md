@@ -146,9 +146,11 @@ Use either fail2ban or CrowdSec for the same service, not both, to keep bans tra
 
 ### Backups and keys
 
-Back up the database, the device CA and `LIMDM_SESSION_KEY` ([Operations](../operations/index.md)).
-Encrypt the CA and the session key and keep them apart from the database dump; test a
-restore regularly.
+Back up with the built in [backup](../operations/backup/index.md): its archives hold the
+database and the CA directory, encrypted with age. Keep `LIMDM_SESSION_KEY` (and every retired
+one) and the age private key apart from the archives and from each other, with different
+custodians; pin the recipients with `LIMDM_BACKUP_RECIPIENTS` and turn on four eyes, so no
+single admin can redirect archives. Test a restore regularly.
 
 ### Checklist
 

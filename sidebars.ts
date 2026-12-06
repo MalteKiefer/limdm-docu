@@ -362,7 +362,8 @@ const sidebars: SidebarsConfig = {
           "items": [
             "operations/backup/schedules",
             "operations/backup/restore",
-            "operations/backup/reference"
+            "operations/backup/reference",
+            "operations/backup/disaster-recovery"
           ]
         },
         "operations/key-rotation",

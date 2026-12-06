@@ -58,6 +58,12 @@ scrape_configs:
 | `limdm_backup_last_size_bytes` | | Size of the last successful archive |
 | `limdm_backup_last_run_failed` | | 1 when the last backup run failed |
 | `limdm_backup_failures_total` | | Failed backup runs of this instance since its start |
+| `limdm_backup_schedule_last_success_timestamp_seconds` | `schedule` | Start of the last successful run per schedule, 0 for none |
+| `limdm_backup_target_last_success_timestamp_seconds` | `target` | Start of the last run whose archive reached the target, 0 for none: catches an offsite target that fails while a local one works |
+| `limdm_backup_last_verify_failed` | | 1 when the last checksum verification of a stored archive failed |
+| `limdm_backup_last_restore_test_timestamp_seconds` | | Time of the last successful restore test, 0 for none |
+| `limdm_backup_prune_failures_total` | | Retention passes of this instance that could not delete every expired archive |
+| `limdm_backup_outbound_paused` | | 1 while backups to targets, log archive uploads and pruning, reports, notifications, webhooks and syslog forwarding are paused after a restore or `backup pause` |
 | `limdm_http_requests_total` | `listener`, `method`, `code` | Requests since the process started, console and agent listener; per instance, scrape every instance |
 | `limdm_http_request_duration_seconds` | `listener`, `le` | Histogram of request durations (5 ms to 30 s buckets), console and agent listener; per instance |
 
@@ -77,7 +83,10 @@ chain externally. Forwarding runs on one instance, retries unsent entries and co
 from its stored position after a restart or leader change
 ([Background jobs](../installation/high-availability.md#background-jobs)). Both streams are written one
 transaction at a time up to the commit, so ids become visible in order and the position
-(last sent id) cannot skip an entry that committed late.
+(last sent id) cannot skip an entry that committed late. While outbound jobs are paused after
+a restore nothing is forwarded: a restored copy or a drill host would send entries whose ids
+overlap with production's to the production collector, which is also the `-replay` source of
+the next restore. The position stays, and forwarding catches up after the resume.
 
 `tcp+tls://host:6514` sends over TLS (RFC 5425, octet counting, TLS 1.2 or newer); the
 collector's certificate is verified against the system roots, or against the CA certificate

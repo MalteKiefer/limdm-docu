@@ -164,5 +164,10 @@ Alpine secdb (base address). One download limit per feed in MB (1024 when empty,
 Targets (local directory, S3 with Object Lock, Backblaze B2, SFTP, WebDAV) with a connection test,
 the age recipients, the time zone, schedules (every N hours, weekdays at times, monthly,
 cron) with their own targets and retention, and the history of runs with size, checksum verification
-and restore test. **Back up now** starts a run. Only global administrators see the tab;
-restores run on the command line ([Backup](backup/index.md)).
+and restore test. **Back up now** starts a run. New recipients and new or changed targets
+wait for a second global admin when four eyes is on; recipients pinned with
+`LIMDM_BACKUP_RECIPIENTS` are shown read only. **Restore** in the history shows the restore
+command of an archive. Only global administrators see the tab; global auditors see the last
+finished run on Home. Restores run on the command line ([Backup](backup/index.md)); after a
+restore a banner keeps outbound jobs paused until a global admin resumes them
+([Outbound jobs after a restore](backup/restore.md#outbound-jobs-after-a-restore)).

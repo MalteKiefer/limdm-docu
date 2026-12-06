@@ -28,7 +28,7 @@ sidebar_position: 4
 | `GET /api/v1/audit` | audit | `q`, `actor`, `action`, `target`, `from`, `to`, `limit`, `cursor` | `200` page of entries (`id`, `at`, `actor`, `action`, `target`, `detail`, `prev`, `hash`, `tenant_id`), newest first |
 | `GET /api/v1/approvals` | read | `status`, `limit`, `cursor` | `200` page of approval requests (`id`, `action`, `target`, `payload`, `reason`, `requested_by`, `status`, `decided_by`, `decided_at`, `created_at`, `expires_at`), newest first; helpdesk tokens see their own |
 | `GET /api/v1/approvals/{id}` | read | | `200` approval request |
-| `POST /api/v1/approvals/{id}/approve`, `.../reject` | admin | optional `{"reason"}` (up to 500 characters; a console session must give one to reject, `422` otherwise) | `200` approval request with `decision_reason` (and `credentials` of an approved local account or token); `409` for an own, decided or expired request; audited as `approval.approve` or `approval.reject` with the reason |
+| `POST /api/v1/approvals/{id}/approve`, `.../reject` | admin | optional `{"reason"}` (up to 500 characters; a console session must give one to reject, `422` otherwise) | `200` approval request with `decision_reason` (and `credentials` of an approved local account or token); `409` for an own, decided or expired request; audited as `approval.approve` or `approval.reject` with the reason. A `backup.config` request (backup recipients or targets) is decided in the global view only (`409` from a tenant view); its `payload` shows `what` and `changes` (new and removed destination lines), the stored configuration and its base stay on the server; approving it answers `409` when the backup configuration changed after the request |
 | `GET /api/v1/exceptions` | read | | `200` `{"items": [...]}` risk exceptions with `state` |
 | `POST /api/v1/exceptions` | admin | `{"check_id", "mode", "tag", "reason", "owner", "approver", "expires": "YYYY-MM-DD"}` | `201` `{"id"}`; audited as `exception.add`; with four eyes approval on `202` `{"approval_id"}` (the approving admin becomes the approver) |
 | `DELETE /api/v1/exceptions/{id}` | admin | | `204`; audited as `exception.revoke` |
@@ -91,8 +91,8 @@ sidebar_position: 4
 | `PUT /api/v1/software/remotes/{name}`, `POST /api/v1/software/remotes/{name}/{op}` | admin | remote; `op` `allow`, `block`, `filter`, `unmanage` | `200`; audited as `catalog.remote` |
 | `PUT /api/v1/software/settings` | admin | `{"restrict_flathub", "stores_read_only", "only_managed_remotes"}` | `200`; audited as `catalog.settings` |
 | `GET /api/v1/packages` | audit, not device scoped | | `200` uploads of the tenant with `usage` and `snippet`, limits, quota use |
-| `POST /api/v1/packages` | admin, not device scoped | multipart: `name`, `version`, `kind`, `reason`, `file` (up to the upload limit) | `201` `uploaded`, or `pending` with four eyes; audited as `artifact.upload` |
-| `DELETE /api/v1/packages/{id}` | admin, not device scoped | | `204`; `409` while a library item uses it; audited as `artifact.delete` |
+| `POST /api/v1/packages` | admin, not device scoped | multipart: `name`, `version`, `kind`, `reason`, `file` (up to the upload limit) | `201` `uploaded`, or `pending` with four eyes; audited as `artifact.upload`; with an S3 store `409` while outbound jobs are paused after a restore |
+| `DELETE /api/v1/packages/{id}` | admin, not device scoped | | `204`; `409` while a library item uses it; with an S3 store `409` while outbound jobs are paused after a restore; audited as `artifact.delete` |
 | `PUT /api/v1/packages/settings` | admin, global accounts | `{"max_upload_mb", "quota_mb", "quota_count", "store", "s3"}` | `200`; an empty S3 `secret` keeps the stored one; audited as `artifact.settings` |
 | `GET /api/v1/stats/fleet` | read | | `200` devices per status, online, agent versions, OS, one fleet grid cell per device |
 | `GET /api/v1/stats/compliance` | read | `days` (1 to 400, default 30) | `200` score, frameworks, most failing checks, daily history (global view only) |
@@ -127,9 +127,9 @@ sidebar_position: 4
 | `GET /api/v1/logs/context` | read | `id`, `n` | `200` lines before and after a line on the same device |
 | `GET /api/v1/logs/export` | read | as `/logs`, `format` (`ndjson`, `csv`) | `200` at most 100000 lines; audited as `logs.export` |
 | `GET /api/v1/logs/status` | audit | | `200` partitions, store size, disk guard, archive keys, archived days, restores, usage today (global accounts) |
-| `POST /api/v1/logs/keys/rotate` | admin | | `200` new archive data key per tenant; audited as `logs.key_rotate` |
-| `POST /api/v1/logs/archive/run` | admin | | `202` archives finished days in the background; audited as `logs.archive_run` |
-| `POST /api/v1/logs/archive/restore` | admin | | `200` loads an archived `day` (optional `tenant_id`) back into the search; audited as `logs.restore` |
+| `POST /api/v1/logs/keys/rotate` | admin, global | | `200` new archive data key per tenant; audited as `logs.key_rotate` |
+| `POST /api/v1/logs/archive/run` | admin, global | | `202` archives finished days in the background; audited as `logs.archive_run`; `409` while outbound jobs are paused after a restore (not audited) |
+| `POST /api/v1/logs/archive/restore` | admin, global | | `200` loads an archived `day` (optional `tenant_id`) back into the search; audited as `logs.restore` |
 | `GET`, `POST /api/v1/logs/alerts`, `PUT`, `DELETE /api/v1/logs/alerts/{id}`, `POST /api/v1/logs/alerts/{id}/test` | audit (read), admin | | alert rules (query, threshold, window, severity); audited as `logs.alert_save` and `logs.alert_delete` |
 | `GET /api/v1/stats/annotations` | audit | `days` | `200` key rotations, new agent releases (`agent_release.fetch`), blueprint changes and failed backups per day, for the history charts |
 | `GET /api/v1/report-schedules` | audit | | `200` own schedules (admins: all of the tenant view) and the channels a schedule may use |
@@ -238,15 +238,20 @@ for API tokens too:
 | `POST /api/v1/tenants/switch` | read, super admin session | `204`; switches the tenant view; audited as `tenant.switch` |
 | `GET /api/v1/keys` | admin, global | `200` device CA, network CA, command key, session key, webhook secret with active and retiring key and rotation progress |
 | `POST /api/v1/keys/{kind}/{op}` | admin, global | `op` `rotate` (optional `name`) or `finish` (optional `force`); the session key is rotated with `limdm-server keys rotate session` |
-| `GET /api/v1/backup`, `PUT /api/v1/backup` | admin, global | `200` configuration and history; `204` saves recipients, time zone and retention |
-| `POST /api/v1/backup/run` | admin, global | `202` backup now |
-| `POST /api/v1/backup/{id}/verify` | admin, global | `204` archive verified |
-| `PUT`, `DELETE /api/v1/backup/targets/{name}`, `POST .../{name}/test` | admin, global | `204` saved or removed; `200` test result |
+| `GET /api/v1/backup` | admin, global | `200` configuration (targets without secrets), history of the last 50 runs with `command_key` per archive, `recipients_pinned`, the active `command_key` |
+| `PUT /api/v1/backup` | admin, global | body `recipients`, `time_zone`, `keep`, all three required (each replaces the stored value: read them with `GET` first); `204` saved; `202` with `approval_id` when a new recipient waits for four eyes (`backup.config`); `409` while `LIMDM_BACKUP_RECIPIENTS` pins other recipients; `422` with `field` when one of the three is missing; audited as `backup.settings` |
+| `POST /api/v1/backup/run` | admin, global | `202` `{id, status: "running"}`, the history row of the run; `409` while a backup runs, and `409` while outbound jobs are paused after a restore (the `detail` tells which); `422` without recipients or targets; `503` when the database does not answer; audited as `backup.create` or `backup.fail` |
+| `POST /api/v1/backup/{id}/verify` | admin, global | downloads the archive from its targets and compares the SHA-256 (no decryption) in the background: `202` `{id, status: "verifying"}`; the history shows the result, a mismatch is audited as `backup.verify_fail` and notified; `404` unknown or failed run; `409` while it is being verified |
+| `PUT /api/v1/backup/targets/{name}` | admin, global | target with `secret` and `private_key` in plain text (never returned); `204` saved; `202` with `approval_id` when a new target or a change of any field that says where or how it writes (endpoint, region, bucket, prefix, directory, path style, host, port, user, access key, Object Lock, credentials) waits for four eyes; `422` with `field` when the connection changed without a new secret; audited as `backup.settings` |
+| `DELETE /api/v1/backup/targets/{name}` | admin, global | `204` removed (archives stay); `409` while a schedule or the log archive uses it, or while archived log days are stored on it |
+| `POST /api/v1/backup/targets/{name}/test` | admin, global | `200` test result (writes, reads and deletes a probe object); `422` when the target fails; `409` while outbound jobs are paused after a restore |
 | `POST /api/v1/backup/schedules/preview` | admin, global | `200` next runs of a schedule |
-| `PUT`, `DELETE /api/v1/backup/schedules/{name}`, `POST .../{name}/{op}` | admin, global | `204`; `op` `run` (`202`), `pause`, `resume` |
+| `PUT`, `DELETE /api/v1/backup/schedules/{name}`, `POST .../{name}/{op}` | admin, global | `204`; `op` `run` (`202` `{id, status: "running"}` with a `Location` header of the history), `pause`, `resume`; `404` unknown schedule; `409` while a backup runs or outbound jobs are paused; `422` without recipients or targets; audited as `backup.settings` |
+| `GET /api/v1/backup/state` | admin, global | `200` `outbound_paused`, `paused_reason`, `paused_at`: outbound jobs paused after a restore |
+| `POST /api/v1/backup/resume-outbound` | admin, global | `204`; backups to targets, log archive uploads and pruning, reports, notifications, webhooks and syslog forwarding run again, and every global channel gets a `backup.config` notice with the backup configuration changes since the pause; `409` when outbound jobs are not paused; audited as `backup.resume_outbound` |
 | `GET /api/v1/notification-channels` | audit | `200` channels of the tenant view |
 | `POST /api/v1/notification-channels` | admin | `201` channel |
-| `PATCH`, `DELETE /api/v1/notification-channels/{id}`, `POST .../{id}/test` | admin | `204`; switch on or off, delete, send a test |
+| `PATCH`, `DELETE /api/v1/notification-channels/{id}`, `POST .../{id}/test` | admin | `204`; switch on or off, delete, send a test; the test answers `409` while outbound jobs are paused after a restore |
 | `GET /api/v1/directory`, `GET /api/v1/directory/users` | audit, global | `200` groups and connections; people of the directory |
 | `PUT /api/v1/directory/groups/{id}` | admin, global | `204` group mapped to a blueprint with a priority |
 | `POST /api/v1/directory/scim-token` | admin, global | `201` new SCIM token (shown once; the previous one stops working) |
@@ -270,6 +275,13 @@ for API tokens too:
 
 Global pages (settings, keys, backup, directory, agents) refuse tenant accounts and
 accounts with a device scope.
+
+Backups cover the whole installation with every tenant. Restore, restore test and archive
+download exist only on the command line, never in the API
+([Restore](../operations/backup/restore.md)); archives are deleted only by retention (or by
+hand on the target). `verify` in the API compares checksums only. `GET /api/v1/backup`
+returns read only fields (`zone`, `history`, `has_secret` ...) that `PUT` does not take: send
+the input fields, and for `PUT /api/v1/backup` all three of them.
 
 ## Audit filters
 

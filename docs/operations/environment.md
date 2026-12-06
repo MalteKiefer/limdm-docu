@@ -28,7 +28,8 @@ Variables that stay in the environment, and why:
   `LIMDM_TRUSTED_PROXIES` (decides the client address the console network lists check; a
   wrong value in the console could lock everyone out), `LIMDM_GEOIP_URL` (`off` is a host
   level privacy guarantee), `LIMDM_MULTI_TENANT`, `LIMDM_DRAIN_SECONDS` and
-  `LIMDM_SKIP_UPGRADE_BACKUP` (package and shutdown time).
+  `LIMDM_SKIP_UPGRADE_BACKUP` (package and shutdown time), `LIMDM_BACKUP_RECIPIENTS` (who can
+  read every archive: a stolen console session must not add itself).
 
 ## Server
 
@@ -84,7 +85,8 @@ Read by `limdm-server serve` (`ConfigFromEnv`). The package reads them from
 | `LIMDM_WG_CONSOLE_ONLY` | `false` | `true` limits the console to admin peers of the hub ([Console access](../wireguard/console-access.md)). |
 | `LIMDM_WG_TENANT_QUOTA` | `0` | Tunnel addresses one tenant may hold; 0: 1000 per tenant with more than one tenant, else the pool size. |
 | `LIMDM_WG_FORCE` | `false` | `true` for one start turns the hub off or changes its port or pool although devices have a tunnel; refused when nothing needs it. |
-| `TMPDIR` | `/tmp` | Where backup archives and uploads are staged before they go to their target. Needs room for one archive or upload; the Docker example points it at the state volume. |
+| `TMPDIR` | `/tmp`; the deb and rpm unit set `/var/lib/limdm-server/tmp` | Where a backup stages its encrypted table dumps and archives and uploads wait before they go to their target. Needs room for one archive or upload; the server does not check the free space. The restore test does not use it: it stages its decrypted files in `/var/lib/limdm-server/tmp` next to the CA directory. The Docker example points it at the state volume. |
+| `LIMDM_BACKUP_RECIPIENTS` | empty | Optional. age recipients (comma or space separated) that pin the backup recipients: the console and the API show them read only and cannot change them ([Changes to recipients and targets](backup/index.md#changes-to-recipients-and-targets)). |
 
 The server refuses to start when OIDC and local login are both off, when OIDC is set without
 an administrator in `LIMDM_ADMINS`, when `LIMDM_PUBLIC_URL` or `LIMDM_AGENT_URL` is not
