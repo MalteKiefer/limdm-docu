@@ -6,7 +6,7 @@ sidebar_position: 2
 
 # Check catalog
 
-Every built in check of catalog version `2026.12.5`, read from the agent's catalog (`internal/agent/checks.go`). CIS numbers refer to the CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0; BSI to the IT-Grundschutz-Kompendium Edition 2023; ISO to ISO/IEC 27001:2022 Annex A. On other releases and distributions a result names the benchmark as the closest edition (`closest: CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0, map by title on <os> <version>`), so an auditor maps the recommendation by its title. The mapping is explained in [Framework mapping](frameworks.md), levels and results in [Compliance](index.md).
+Every built in check of catalog version `2026.12.6`, read from the agent's catalog (`internal/agent/checks.go`). CIS numbers refer to the CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0; BSI to the IT-Grundschutz-Kompendium Edition 2023; ISO to ISO/IEC 27001:2022 Annex A. On other releases and distributions a result names the benchmark as the closest edition (`closest: CIS Ubuntu Linux 24.04 LTS Benchmark v1.0.0, map by title on <os> <version>`), so an auditor maps the recommendation by its title. The mapping is explained in [Framework mapping](frameworks.md), levels and results in [Compliance](index.md).
 
 Checks marked "report only" have no automatic fix: they show the state, and the hint in their detail says what to change. Several checks added since 0.31 can turn devices non compliant on their first run; exclude them or mark them advisory in the [policy](policy.md) while the fleet is fixed.
 
@@ -61,6 +61,7 @@ Checks marked "report only" have no automatic fix: they show the state, and the 
 | `accounts.uid0` | Only root has UID 0 | 1 | none |
 | `accounts.integrity` | Account and group databases are consistent | 1 | none; reports account database problems: passwords that are not shadowed, duplicate IDs or names, a non empty `shadow` group, home directories missing or open to others |
 | `accounts.admins` | Admin rights only for centrally approved users | 1 | none; lists every account with a route to root that the central login does not mark admin: admin groups (also by primary group), other sudoers groups, users named in sudoers or `/etc/sudoers-rs`, doas rules and root equivalent groups (`docker`, `lxd`, `incus-admin`, `libvirt`, `disk`, `shadow`, `empower`); `na` without central login |
+| `store.sudo` | No sudo for users while the store lock is on | 1 | none (report only); with the [store lock](../console/software/policy.md#store-lock) on, lists every local account other than root with a route to root (sudo, wheel or admin group, sudoers entry, doas, root equivalent groups) that LiMDM does not manage as an admin; managed are central login admins, declared local users in an admin group and principals of declared sudo rules; `na` while the lock is off |
 | `accounts.pwquality` | Password quality (minimum length 14) | 1 | yes; checks `minlen`, `minclass`, `dictcheck`, `maxrepeat` and `enforce_for_root` of `pam_pwquality` (module arguments win), ignores commented lines and covers the `passwd` stack as well (own `pam_unix` line on Arch and Void) |
 | `accounts.nullok` | pam_unix does not accept empty passwords (nullok) | 1 | none (report only); names the PAM file with `nullok`, on authselect systems the feature to enable |
 | `accounts.aging` | Password aging is configured | 1 | none; password aging in `login.defs`, `INACTIVE` in `/etc/default/useradd` and the aging of existing accounts with a password; an unset or future last change fails, the hint includes `chage --lastday` |
@@ -620,6 +621,15 @@ Admin rights only for centrally approved users. Level 1.
 * **BSI:** ORP.4, SYS.2.1, SYS.2.3.A1
 * **ISO/IEC 27001 Annex A:** A.5.15, A.5.18, A.8.2
 * **Remediation:** none; lists every account with a route to root that the central login does not mark admin: admin groups (also by primary group), other sudoers groups, users named in sudoers or `/etc/sudoers-rs`, doas rules and root equivalent groups (`docker`, `lxd`, `incus-admin`, `libvirt`, `disk`, `shadow`, `empower`); `na` without central login
+
+### `store.sudo`
+
+No sudo for users while the store lock is on. Level 1.
+
+* **CIS:** none
+* **BSI:** ORP.4, SYS.2.1, SYS.2.3.A1
+* **ISO/IEC 27001 Annex A:** A.5.15, A.8.2, A.8.19
+* **Remediation:** none (report only); with the [store lock](../console/software/policy.md#store-lock) on, lists every local account other than root with a route to root (sudo, wheel or admin group, sudoers entry, doas, root equivalent groups) that LiMDM does not manage as an admin; managed are central login admins, declared local users in an admin group and principals of declared sudo rules; `na` while the lock is off. Root bypasses the polkit rule and can remove the package manager guards or call `rpm` and `dpkg` directly; detection reports most of it after the fact.
 
 ### `accounts.pwquality`
 

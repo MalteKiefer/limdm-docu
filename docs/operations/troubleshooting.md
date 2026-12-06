@@ -25,5 +25,10 @@ sidebar_position: 14
 | Every request comes from the proxy address (lockouts, network lists, audit) | the proxy is not on loopback: set `LIMDM_TRUSTED_PROXIES` |
 | Instance does not start: "differs from the one the other server instances use" | its `LIMDM_CA_DIR` is not the one of the other instances ([Requirements](../installation/high-availability.md#requirements)) |
 | `/readyz` answers 503 | the reasons are in the body: database unreachable, schema of another version, keys not loaded, audit key outdated after a key rotation (restart the instance), notifications interrupted (reconnects within seconds), shutting down |
+| `dnf`, `apt` or `pacman` stops with "Software is installed through LiMDM on this device (store lock). Ask IT." | the [store lock](../console/software/policy.md#store-lock) is on: install through the catalog or an IT script, or lift the lock in the store policy. The agent's jobs, artifacts, IT scripts and the distribution's automatic updates pass; the support shell from the console does not |
+| Device shows a tamper notice with `package transaction outside LiMDM by ...` | someone installed or removed packages outside the agent while the store lock was on, mostly with `sudo` (zypper and xbps have no guard). `install (no history)` or `change (no history)`: a package changed without a history entry (`rpm -i`, `dpkg -i` with the log switched off). Check the device events, then the check `store.sudo` for accounts with root that LiMDM does not manage |
+| `store lock guard ... removed or changed, restored` | a root user removed, edited or changed the mode of a package manager guard; the agent wrote it back. Agent updates and Python upgrades do not cause it. Same follow up as above |
+| The agent's removal stops with the store lock message | allow the uninstall in the console: the guards go off with the next check in and stay off for the hour |
+| GNOME Software or `fwupdmgr` refuses firmware actions | the store lock denies every fwupd action to users; IT installs firmware with an IT script (`fwupdmgr update` runs as root) |
 
 Root can always log in at the console of a locked device.

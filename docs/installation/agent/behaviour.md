@@ -49,7 +49,9 @@ The agent uses the declared proxy (`com.limdm.proxy`) for its own connections.
   starts the agent when needed. The agent in turn keeps the watchdog timer enabled.
 * Removing the package needs a release from the console (**More actions**, **Agent**,
   **Allow uninstall for 1 hour**); otherwise the package manager stops with an error.
-  Upgrades are not affected.
+  Upgrades are not affected. While the release holds, the [store lock](../../console/software/policy.md#store-lock)'s
+  package manager guards are off, so the removal passes; they come back when the release
+  ends.
 * Everything found and fixed, and every removal attempt, is reported as a tamper event: the
   device page shows a notice, the audit log has an `agent.tamper` entry and the
   notification event `device.tamper` goes out.
