@@ -18,6 +18,15 @@ has no way back.
 With several instances upgrade one at a time, unless the release notes ask for a full stop
 ([Upgrades](../installation/high-availability.md#upgrades)).
 
+### Upgrading to 0.49.1: enrollment tokens and audit chain {#tokens-0491}
+
+1. **Breaking:** enrollment tokens are bound to the session key. Tokens created before 0.49.1
+   are refused; create new ones after the upgrade (they last at most 30 days anyway)
+   ([Enrollment tokens](../installation/agent/enrollment.md#enrollment-tokens)).
+2. The first start records `audit.head`. The first incremental audit verification rescans the
+   whole chain once, and the audit page shows "not verified" until the next full verification
+   ([Audit log](../concepts/audit-log.md)).
+
 ### Upgrading to 0.47: backup and restore {#restore-flags}
 
 Check these before the upgrade (**Breaking** where marked):

@@ -123,7 +123,9 @@ are missing in a build, the page says so: run `scripts/vendor-xterm.sh` and rebu
 Either side can end it: **End session** in the console (the user who started it or an
 admin), closing the browser window, `limdm support end` or `exit` on the device, the
 limits, or the server when the console user is disabled, signed out or revoked, or loses
-the role, tenant, scope or setting. A session that ended before the device picked it up expires its
+the role, tenant, scope or setting. A session opened with root rights ends within a minute
+once the console user loses the admin role or **Sessions may run as root** is turned off
+(since 0.49.1). A session that ended before the device picked it up expires its
 command.
 
 ## Audit and transcripts

@@ -89,7 +89,9 @@ still holds the old keys refuses to start. A step waits while an instance starts
    login client secrets in library items and their version history) and records
    `keys.reseal`. The console and `keys status` show how many values are left.
 3. `finish session` confirms that nothing in the database depends on an old key. Then keep
-   only the first key in `LIMDM_SESSION_KEY` and restart.
+   only the first key in `LIMDM_SESSION_KEY` and restart. Enrollment tokens are not signed
+   again: tokens created before the rotation stop working once the old key is dropped, so
+   create new ones ([Enrollment tokens](../installation/agent/enrollment.md#enrollment-tokens)).
 4. **Keep the old key offline.** Every archive made before the rotation holds values sealed
    with the old key, and archives made during the reseal hold both. Store the retired key with
    the age key's custodian rules (a password safe, not on the server) until the last archive

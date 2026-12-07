@@ -149,7 +149,11 @@ also with four eyes off.
 ## Editing
 
 A root risk app opens in the stepper again, with the same steps. Any change to it (a script,
-an upload, a param, a secret value, a flag, a catalog entry) waits for approval again. Other
+an upload, a param, a secret value, a flag, a catalog entry) waits for approval again. An
+edit takes the app out of every catalog it leaves at **Not in this catalog**, as the approval
+shows; the request binds these removals (field `removed`) and lists entries in catalogs the
+requester cannot edit as kept. An approval whose app sits in a catalog the request does not
+list is refused (since 0.49.1). Other
 apps open in the app form; its card **Advanced: run scripts** adds hooks and turns the app
 into a root risk app.
 

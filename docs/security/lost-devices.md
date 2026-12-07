@@ -54,7 +54,13 @@ agents refuse them.
   which accounts it locked; **Unlock device** releases exactly those (SSO rules may keep
   managed users locked).
 * Terminal and SSH sessions of people end (they cannot be locked); root's stay. While the
-  device is locked, the agent ends such sessions again every minute.
+  device is locked, the agent ends such sessions again every minute. A text console session
+  counts as graphical only while a verified compositor or X server in it drives a display
+  device (`/dev/dri/card*`, `/dev/fb*`, `/dev/nvidia*`). A compositor started from the console
+  without a display (headless or virtual backend, for example `WLR_BACKENDS=headless`,
+  `weston --backend=headless`, `kwin_wayland --virtual`) does not count, and the session ends
+  (since 0.49.1). A compositor started with a display device the user opened (for example Xorg
+  with a dummy driver) still counts as graphical.
 * Graphical sessions are locked, not ended, like on Windows and macOS (unsaved work stays):
   GNOME, KDE Plasma, Xfce, Cinnamon and MATE through logind (Xfce additionally with i3lock),
   compositors and window managers without a logind aware locker (labwc, sway, Hyprland,
@@ -69,7 +75,10 @@ own `disable-lock-screen` setting (`org.gnome.desktop.lockdown`, `org.cinnamon.d
 `org.mate.lockdown`), the agent sets it to `false` in the dconf system database with a lock
 while the device is locked or lost (`/etc/dconf/db/local.d/50-limdm-device-lock`), and removes
 it on unlock. KDE Plasma has no such dconf key; its user restriction `action/lock_screen` in
-`kdeglobals` is not overridden. Every other graphical session gets swaylock or i3lock started by the
+`kdeglobals` is not overridden. On systems where logind leaves `Desktop` empty (Void Linux)
+a session counts as locked by its desktop only when `LockedHint` is set after the request and
+gnome-shell or kwin_wayland drives the display in that session; the user's own
+`XDG_CURRENT_DESKTOP` no longer counts (since 0.49.1). Every other graphical session gets swaylock or i3lock started by the
 agent, even when a locker seems to run already: logind's `LockedHint` (the session owner
 sets it), process names (any program can be called `i3lock`) and a locker's environment
 (a real locker can run on another, nested or virtual display) are not trusted. A second

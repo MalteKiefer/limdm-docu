@@ -20,6 +20,18 @@ and the uses left. With multi tenancy a
 token enrolls into the tenant it was created in, and tokens of a disabled tenant stop
 working ([Tenants](../../concepts/tenants.md)).
 
+Since 0.49.1 every token row carries an HMAC of its hash under the session key
+(`enroll_tokens.mac`); the server refuses a token without a valid one. Whoever can only
+write to the database can therefore not add a token, enroll a device of their own and target
+it with a catalog to fetch secret params. **Breaking:** tokens created before 0.49.1 are
+refused; create new tokens after the upgrade. A token stops working once a
+[session key rotation](../../operations/key-rotation.md#session-key) is finished and the old
+key is dropped from `LIMDM_SESSION_KEY`. Residual risk: the device tenant, tags, blueprint and
+catalog targets stay unsigned, so a database writer who also holds an enrolled device or a
+plaintext token can still target that device and fetch the secret params of its tenant, and
+can revive an expired or used up token whose plaintext they hold. Devices enrolled before
+this binding cannot be told apart.
+
 ### With the WireGuard hub
 
 When the server runs the [WireGuard hub](../../wireguard/index.md), a plain token enrollment

@@ -37,7 +37,9 @@ a device outside the scope is not found (deny by default).
 Device scoped accounts and tokens (scope tags or groups, also an admin token with scope
 tags) never read or change fleet wide configuration: blueprints, the library and its
 templates, previews, version histories, rollbacks and pilots, the compliance policy catalog
-and uploaded packages answer 403. They see the CVE feed state, catalog apps, audit status,
+and uploaded packages answer 403. Since 0.49.1 this includes `GET /api/v1/library-items`,
+`/library-items/{id}`, `/blueprints` and `/blueprints/{id}`, and the global search lists no
+library items and blueprints for them. They see the CVE feed state, catalog apps, audit status,
 risk exceptions and the evidence bundle only for their own devices and tenant, and no log
 alert counts.
 
