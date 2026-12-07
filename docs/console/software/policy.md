@@ -92,7 +92,9 @@ AppImages are not supported on purpose: no signature checks, no updates, no cent
   reports every transaction it did not make as the device event `package transaction outside
   LiMDM by <user>: <action> <packages>`. A transaction counts as the agent's only inside one
   of its run windows, without a user in the record and without a sudo call of the tool in that
-  window; a `sudo dnf install` during an agent run is reported. What no history records
+  window; a `sudo dnf install` during an agent run is reported. Sudo calls and the user of a
+  transaction come only from journal lines of sudo itself (`_UID=0`, `_COMM=sudo`), not from
+  lines a user writes with `logger -t sudo` (since 0.49.1). What no history records
   (`rpm -i`, `dpkg --log=/dev/null`, history switched off) shows as a package new or changed
   in the inventory: the event names the action `install (no history)` or `change (no
   history)` and the user `unknown`. On ostree the layered packages of rpm-ostree are compared.

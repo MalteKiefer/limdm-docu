@@ -22,6 +22,10 @@ sidebar_position: 10
   new, remove the entry, save, add it again and save. Changing the email of an entry counts
   as a new user: the SSO confirmation is forgotten and the local password is locked in the
   same cycle.
+* Since 0.49.1 an SSO confirmation counts only for the email it was made for. After an
+  account is mapped to another email, also while the login item is off or while a
+  confirmation runs, the previous holder's local password no longer works. Confirmations
+  stored before 0.49.1 keep counting.
 * With the login item switched off, the signed device user list still locks, expires and
   logs out removed people and revokes admin rights it no longer grants.
 

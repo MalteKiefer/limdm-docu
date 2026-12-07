@@ -24,6 +24,12 @@ installation from a remote the catalog does not allow are removed on the next cy
 logged as events. `only_managed_remotes` leaves an unmanaged remote enabled while it still has
 installed apps or runtimes, so they keep getting updates, and reports it instead.
 
+With the store lock or `only_managed_remotes` on, a remote in a user's installation that has
+the name of a managed remote but another repository or no signature check is deleted, and its
+apps are removed (since 0.49.1). The device event is `deleted_forged_flatpak_remote`
+("deleted Flatpak remote NAME (USER): not the managed repository"). The agent adds the managed
+remote again when the catalog needs it.
+
 What the store lock covers (fwupd, package manager guards also against `sudo`, detection of
 installs outside LiMDM) and its limits: [Store lock](../../console/software/policy.md#store-lock).
 

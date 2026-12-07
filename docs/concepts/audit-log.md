@@ -47,9 +47,22 @@ current key; an instance with another key refuses to write entries until it rest
 `/readyz` and leaves background jobs to the other instances, so the chain never mixes keys. With an HSM command key the audit key is derived from a
 deterministic Ed25519 signature over the label instead of the seed ([Keys and HSM](../installation/keys.md)).
 
+**Signed end of the chain.** Since 0.49.1 the table `audit_head` keeps the newest entry's id
+and hash with an HMAC under the audit chain key and moves with every entry. Deleting the
+newest entries with database rights leaves the head at a deleted entry, and every
+verification reports the chain broken. The first start with 0.49.1 sets the head from the
+current end of the chain and records it as `audit.head`. Residual risk: deleting the
+`audit_head` row makes the next start sign the current end again; the only trace is its
+`audit.head` entry.
+
 **Verification.** The audit page verifies incrementally from the last checkpoint, a
 background run verifies the whole chain daily, and **Verify whole chain** does it on demand
-(audited as `audit.verify`). A break shows the first changed entry.
+(audited as `audit.verify`). A break shows the first changed entry. The incremental
+checkpoint and the stored result of the full verification carry an HMAC under the audit
+chain key: an unsigned checkpoint is ignored, and a changed result counts as unknown, so it
+no longer hides a break. After the upgrade to 0.49.1 the first incremental verification
+rescans the whole chain once, because existing checkpoints carry no MAC, and the audit page
+shows "not verified" until the next full verification.
 
 **Export and outside verification.** The page filters by text, actor, action, target and
 date and pages through the whole log. **CSV** and **JSON Lines** export the filtered entries
